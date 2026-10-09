@@ -190,7 +190,7 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(body, dict):
                 self.send_json(400, {"error": "json_object_required"})
                 return
-            if self.path == "/api/chat":
+            if self.path in ("/api/chat", "/api/public-chat"):
                 message = body.get("message") or body.get("text") or body.get("prompt")
                 max_message_length = 2000 if is_public_chat else 8000
                 if not isinstance(message, str) or not message.strip() or len(message) > max_message_length:
