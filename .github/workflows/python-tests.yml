@@ -1,4 +1,4 @@
-name: JARVIS Python checks
+name: JARVIS Python and Excel checks
 on:
   workflow_dispatch:
   push:
@@ -8,12 +8,22 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Syntax check
+      - name: Python syntax check
         run: python -m py_compile jarvis_agent_core_v3.py jarvis_cloud.py test_agent_core_v3.py test_cloud_gateway.py
+      - name: Validate Excel add-in manifest XML
+        run: python -c "import xml.etree.ElementTree as ET; ET.parse('excel-addin/manifest.xml'); print('Excel manifest XML is valid')"
+      - name: Check Excel task pane JavaScript syntax
+        run: node --check excel-addin/taskpane.js
       - name: Unit tests
+        env:
+          JARVIS_API_TOKEN: test-only-token
+          AI_API_KEY: ""
+          JARVIS_MEMORY: /tmp/jarvis_ci_memory.json
+          CORS_ALLOWED_ORIGINS: https://addin.example.test
         run: python -m unittest -v test_agent_core_v3 test_cloud_gateway
