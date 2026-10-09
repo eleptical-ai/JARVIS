@@ -126,7 +126,7 @@ def handle_message(message: str):
     else:
         answer, err = ollama_chat(message, memory)
         if answer is None:
-            answer = "JARVIS Core received the task, but the local AI model is not reachable right now."
+            answer = "JARVIS received your task, but the configured AI provider is not reachable or is not configured right now."
             job = new_job(status="degraded", model_error=err)
             return {"status": "degraded", "job_id": job["job_id"], "answer": answer, "error": err}
         job = new_job(result_type="llm", model=MODEL)
