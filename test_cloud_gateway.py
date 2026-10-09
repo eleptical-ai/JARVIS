@@ -4,6 +4,7 @@ import os
 import threading
 import tempfile
 import unittest
+from unittest.mock import patch
 from http.server import ThreadingHTTPServer
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -66,6 +67,31 @@ class CloudGatewayTests(unittest.TestCase):
         self.assertEqual(status, 503)
         self.assertEqual(data["error"], "ai_not_configured")
         self.assertIn("not configured", data["message"])
+
+    def test_public_chat_reaches_agent_without_private_token(self):
+        old_key = cloud.AI_API_KEY
+        old_enabled = cloud.PUBLIC_CHAT_ENABLED
+        try:
+            cloud.AI_API_KEY = "fake-test-provider-key"
+            cloud.PUBLIC_CHAT_ENABLED = True
+            with patch.object(cloud.core, "handle_message", return_value={"answer": "Namaste! Main JARVIS hoon."}) as mocked:
+                status, _, data = self.request("/api/public-chat", {"message": "Namaste"})
+            self.assertEqual(status, 200)
+            self.assertEqual(data["answer"], "Namaste! Main JARVIS hoon.")
+            mocked.assert_called_once_with("Namaste")
+        finally:
+            cloud.AI_API_KEY = old_key
+            cloud.PUBLIC_CHAT_ENABLED = old_enabled
+
+    def test_public_chat_can_be_disabled(self):
+        old_enabled = cloud.PUBLIC_CHAT_ENABLED
+        try:
+            cloud.PUBLIC_CHAT_ENABLED = False
+            status, _, data = self.request("/api/public-chat", {"message": "Namaste"})
+            self.assertEqual(status, 503)
+            self.assertEqual(data["error"], "public_chat_disabled")
+        finally:
+            cloud.PUBLIC_CHAT_ENABLED = old_enabled
 
     def test_chat_requires_token(self):
         status, _, data = self.request("/api/chat", {"message": "calculate 2+2"})
