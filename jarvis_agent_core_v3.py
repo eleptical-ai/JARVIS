@@ -55,6 +55,9 @@ def new_job(status="completed", **extra):
     return item
 
 def safe_calc(expr: str):
+    # Bound input size and exponent magnitude to reduce denial-of-service risk.
+    if not isinstance(expr, str) or not expr.strip() or len(expr) > 200:
+        raise ValueError("expression must be 1-200 characters")
     tree = ast.parse(expr, mode="eval")
     allowed = (ast.Expression, ast.Constant, ast.UnaryOp, ast.UAdd, ast.USub,
                ast.BinOp, ast.Add, ast.Sub, ast.Mult, ast.Div, ast.FloorDiv,
@@ -65,7 +68,13 @@ def safe_calc(expr: str):
             raise ValueError("unsupported expression")
         if isinstance(n, ast.Constant) and (not isinstance(n.value, (int, float)) or isinstance(n.value, bool)):
             raise ValueError("numbers only")
-    return eval(compile(tree, "<calc>", "eval"), {"__builtins__": {}}, {})
+        if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Pow):
+            if not isinstance(n.right, ast.Constant) or not isinstance(n.right.value, (int, float)) or abs(n.right.value) > 100:
+                raise ValueError("exponent magnitude is limited to 100")
+    result = eval(compile(tree, "<calc>", "eval"), {"__builtins__": {}}, {})
+    if isinstance(result, (int, float)) and (abs(result) > 10**100 or (isinstance(result, float) and result != result)):
+        raise ValueError("result magnitude is too large")
+    return result
 
 def ollama_chat(message: str, memory: dict):
     prompt = (
