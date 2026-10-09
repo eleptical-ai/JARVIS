@@ -196,7 +196,15 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(message, str) or not message.strip() or len(message) > max_message_length:
                     self.send_json(400, {"error": "message_required_or_too_long", "message": "Please enter a message within the allowed length."})
                     return
-                self.send_json(200, core.handle_message(message))
+                result = core.handle_message(message)
+                # Do not report a successful HTTP response when the AI provider
+                # is unavailable; the web UI can now show a real failure state.
+                if isinstance(result, dict) and result.get("status") == "degraded":
+                    self.send_json(502, result)
+                elif isinstance(result, dict) and result.get("error"):
+                    self.send_json(502, result)
+                else:
+                    self.send_json(200, result)
             else:
                 jid = body.get("job_id")
                 with core._lock:
