@@ -2,6 +2,7 @@
 import json
 import os
 import threading
+import tempfile
 import unittest
 from http.server import ThreadingHTTPServer
 from urllib.error import HTTPError
@@ -9,6 +10,7 @@ from urllib.request import Request, urlopen
 
 os.environ.setdefault("JARVIS_API_TOKEN", "test-only-token")
 os.environ.setdefault("AI_API_KEY", "")
+os.environ.setdefault("JARVIS_MEMORY", os.path.join(tempfile.gettempdir(), "jarvis_cloud_gateway_test_memory.json"))
 os.environ.setdefault("CORS_ALLOWED_ORIGINS", "https://addin.example.test")
 import jarvis_cloud as cloud
 
