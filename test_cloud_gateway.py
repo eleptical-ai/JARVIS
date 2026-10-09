@@ -51,6 +51,22 @@ class CloudGatewayTests(unittest.TestCase):
         self.assertNotIn("api_key", json.dumps(data).lower())
         self.assertNotIn("test-only-token", json.dumps(data))
 
+    def test_homepage_serves_working_chat_interface(self):
+        with urlopen(self.base + "/", timeout=3) as response:
+            self.assertEqual(response.status, 200)
+            self.assertIn("text/html", response.headers.get("Content-Type", ""))
+            body = response.read().decode("utf-8")
+        self.assertIn("Chat with JARVIS", body)
+        self.assertIn("/api/public-chat", body)
+
+    def test_public_chat_reports_missing_provider_configuration(self):
+        if cloud.AI_API_KEY:
+            self.skipTest("AI provider is configured in this test environment")
+        status, _, data = self.request("/api/public-chat", {"message": "Namaste"})
+        self.assertEqual(status, 503)
+        self.assertEqual(data["error"], "ai_not_configured")
+        self.assertIn("not configured", data["message"])
+
     def test_chat_requires_token(self):
         status, _, data = self.request("/api/chat", {"message": "calculate 2+2"})
         self.assertEqual(status, 401)
