@@ -69,7 +69,9 @@ class Handler(BaseHTTPRequestHandler):
     server_version = "JARVIS-Cloud/1.0"
 
     def send_json(self, status, obj):
-        raw = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+        # A 204 response must not advertise a JSON body; browsers can reject
+        # preflight responses if Content-Length suggests a body that is absent.
+        raw = b"" if status == 204 else json.dumps(obj, ensure_ascii=False).encode("utf-8")
         origin = self.headers.get("Origin", "")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
