@@ -25,6 +25,7 @@ AI_BASE_URL = os.getenv("AI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
 AI_MODEL = os.getenv("AI_MODEL", "gpt-4o-mini")
 ALLOWED_ORIGINS = {x.strip() for x in os.getenv("CORS_ALLOWED_ORIGINS", "").split(",") if x.strip()}
 STATIC_DIR = Path(__file__).resolve().parent / "excel-addin"
+WEB_INDEX = Path(__file__).resolve().parent / "web" / "index.html"
 STATIC_FILES = {
     "/excel/taskpane.html": "taskpane.html",
     "/excel/taskpane.css": "taskpane.css",
@@ -105,6 +106,19 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(204, {})
 
     def do_GET(self):
+        if self.path == "/":
+            try:
+                raw = WEB_INDEX.read_bytes()
+            except OSError:
+                self.send_json(503, {"error": "web_interface_unavailable"})
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(raw)))
+            self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            self.wfile.write(raw)
+            return
         if self.path in STATIC_FILES:
             file_path = STATIC_DIR / STATIC_FILES[self.path]
             try:
