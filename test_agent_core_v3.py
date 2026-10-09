@@ -40,6 +40,10 @@ class CoreTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             core.safe_calc("1+" * 150)
 
+    def test_calculator_bounds_large_bit_shift(self):
+        with self.assertRaises(ValueError):
+            core.safe_calc("1 << 1000000000")
+
     def test_system_time(self):
         result = core.handle_message("what is the current time?")
         self.assertEqual(result["status"], "completed")
