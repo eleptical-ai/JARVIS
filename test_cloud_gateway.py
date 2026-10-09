@@ -103,6 +103,19 @@ class CloudGatewayTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(data["answer"], "2+2 = 4")
 
+    def test_degraded_ai_response_returns_gateway_error(self):
+        degraded = {"status": "degraded", "answer": "AI provider unavailable", "error": "CLOUD_AI_NOT_CONFIGURED"}
+        old_key = cloud.AI_API_KEY
+        try:
+            cloud.AI_API_KEY = "fake-test-provider-key"
+            with patch.object(cloud.core, "handle_message", return_value=degraded):
+                status, _, data = self.request("/api/public-chat", {"message": "Explain gravity"})
+            self.assertEqual(status, 502)
+            self.assertEqual(data["status"], "degraded")
+            self.assertEqual(data["error"], "CLOUD_AI_NOT_CONFIGURED")
+        finally:
+            cloud.AI_API_KEY = old_key
+
     def test_rejects_oversized_or_invalid_json(self):
         status, _, data = self.request("/api/chat", {"message": " " * 9000}, "test-only-token")
         self.assertEqual(status, 400)
