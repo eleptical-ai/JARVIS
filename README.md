@@ -13,7 +13,7 @@ Personal AI assistant project by Vivek Shende.
 
 ## Status: starter implementation, not live
 
-The files have been committed to this private GitHub repository. A live public service has **not** been deployed, and no CI pass result or Excel end-to-end test has yet been confirmed. The hosting account still needs to authorize deployment and generate the server token.
+The files have been committed to this private GitHub repository. The latest observed GitHub Actions run for commit `fa1562b3bc24869409d2ebb4e47cf5b0b184aaa0` completed successfully on 2026-10-09, including the configured CI checks. A live public service has **not** been deployed, and Excel end-to-end testing has not been confirmed. The hosting account still needs to authorize deployment and generate the server token.
 
 ## Important limitations
 
