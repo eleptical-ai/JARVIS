@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+"""JARVIS cloud gateway (stdlib only).
+
+Free-first deployment adapter. Keeps provider API keys on the server, requires an
+API token, restricts CORS to configured origins, and reuses the existing safe
+JARVIS agent core. It never executes approved operating-system actions.
+"""
+from __future__ import annotations
+import json
+import os
+import secrets
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+
+import jarvis_agent_core_v3 as core
+
+HOST = os.getenv("HOST", "0.0.0.0")
+PORT = int(os.getenv("PORT", os.getenv("JARVIS_PORT", "8080")))
+API_TOKEN = os.getenv("JARVIS_API_TOKEN", "")
+AI_API_KEY = os.getenv("AI_API_KEY", "")
+AI_BASE_URL = os.getenv("AI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
+AI_MODEL = os.getenv("AI_MODEL", "gpt-4o-mini")
+ALLOWED_ORIGINS = {x.strip() for x in os.getenv("CORS_ALLOWED_ORIGINS", "").split(",") if x.strip()}
+
+def cloud_chat(message: str, memory: dict):
+    if not AI_API_KEY:
+        return None, "CLOUD_AI_NOT_CONFIGURED"
+    payload = {
+        "model": AI_MODEL,
+        "messages": [
+            {"role": "system", "content": "You are JARVIS, a helpful personal AI assistant. Reply naturally in the user's language (Hindi/Hinglish/English). Do not claim to have used tools unless you did. Ask before high-impact actions."},
+            {"role": "system", "content": "Relevant user memory facts: " + json.dumps(memory.get("facts", [])[-12:], ensure_ascii=False)},
+            {"role": "user", "content": message}
+        ],
+        "temperature": 0.4
+    }
+    req = Request(
+        AI_BASE_URL + "/chat/completions",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json", "Authorization": "Bearer " + AI_API_KEY},
+        method="POST"
+    )
+    try:
+        with urlopen(req, timeout=45) as response:
+            data = json.loads(response.read().decode("utf-8", "replace"))
+        answer = str(data.get("choices", [{}])[0].get("message", {}).get("content", "")).strip()
+        return (answer, None) if answer else (None, "EMPTY_MODEL_RESPONSE")
+    except HTTPError as exc:
+        # Do not expose provider response bodies or secrets to clients.
+        return None, "AI_PROVIDER_HTTP_" + str(exc.code)
+    except (URLError, TimeoutError, OSError, json.JSONDecodeError, IndexError, TypeError, AttributeError) as exc:
+        return None, "AI_PROVIDER_ERROR_" + type(exc).__name__
+
+# The core routes normal chat through this adapter; calculator/time/safe-mode
+# behavior remains in the existing core module.
+core.ollama_chat = cloud_chat
+core.MODEL = AI_MODEL
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "JARVIS-Cloud/1.0"
+
+    def send_json(self, status, obj):
+        raw = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+        origin = self.headers.get("Origin", "")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Cache-Control", "no-store")
+        if origin and (origin in ALLOWED_ORIGINS or "*" in ALLOWED_ORIGINS):
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.end_headers()
+        if status != 204:
+            self.wfile.write(raw)
+
+    def authorized(self):
+        # Refuse to serve chat endpoints if no token was configured.
+        if not API_TOKEN:
+            self.send_json(503, {"error": "server_not_configured", "message": "Set JARVIS_API_TOKEN in hosting environment."})
+            return False
+        supplied = self.headers.get("Authorization", "")
+        if not secrets.compare_digest(supplied, "Bearer " + API_TOKEN):
+            self.send_json(401, {"error": "unauthorized"})
+            return False
+        return True
+
+    def do_OPTIONS(self):
+        origin = self.headers.get("Origin", "")
+        if origin and ALLOWED_ORIGINS and origin not in ALLOWED_ORIGINS and "*" not in ALLOWED_ORIGINS:
+            self.send_json(403, {"error": "origin_not_allowed"})
+        else:
+            self.send_json(204, {})
+
+    def do_GET(self):
+        if self.path != "/api/health":
+            self.send_json(404, {"error": "not_found"})
+            return
+        self.send_json(200, {
+            "service": "JARVIS Cloud Gateway",
+            "core": "online",
+            "auth_required": True,
+            "ai_configured": bool(AI_API_KEY),
+            "model": AI_MODEL,
+            "safe_mode": core.SAFE_MODE,
+            "execution": "approval-only; no operating-system actions are executed"
+        })
+
+    def do_POST(self):
+        if self.path not in ("/api/chat", "/api/approve"):
+            self.send_json(404, {"error": "not_found"})
+            return
+        if not self.authorized():
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length < 1 or length > 64_000:
+                self.send_json(413, {"error": "invalid_body_size"})
+                return
+            body = json.loads(self.rfile.read(length).decode("utf-8"))
+            if not isinstance(body, dict):
+                self.send_json(400, {"error": "json_object_required"})
+                return
+            if self.path == "/api/chat":
+                message = body.get("message") or body.get("text") or body.get("prompt")
+                if not isinstance(message, str) or len(message) > 8000:
+                    self.send_json(400, {"error": "message_required_or_too_long"})
+                    return
+                self.send_json(200, core.handle_message(message))
+            else:
+                jid = body.get("job_id")
+                with core._lock:
+                    job = core._jobs.get(jid)
+                if not job or job.get("status") != "approval_required":
+                    self.send_json(404, {"error": "approval_job_not_found"})
+                    return
+                job["status"] = "approved_not_executed"
+                self.send_json(200, job)
+        except (ValueError, UnicodeDecodeError, json.JSONDecodeError):
+            self.send_json(400, {"error": "invalid_json"})
+        except Exception:
+            self.send_json(500, {"error": "internal_server_error"})
+
+    def log_message(self, fmt, *args):
+        print("[JARVIS-cloud]", fmt % args)
+
+def main():
+    if not API_TOKEN:
+        print("WARNING: JARVIS_API_TOKEN is unset; protected endpoints will return 503.")
+    print(f"JARVIS Cloud Gateway listening on {HOST}:{PORT}")
+    ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
+
+if __name__ == "__main__":
+    main()
