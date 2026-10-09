@@ -31,7 +31,7 @@ MEMORY_FILE = os.getenv("JARVIS_MEMORY", os.path.join(os.path.dirname(__file__),
 
 _jobs: dict[str, dict] = {}
 _lock = threading.Lock()
-DANGEROUS = re.compile(r"\b(delete|remove|format|shutdown|restart|wipe|erase|send money|transfer money|buy|purchase|pay|publish|post|email|message|upload|install|uninstall)\b", re.I)
+DANGEROUS = re.compile(r"\b(delete|remove|format|shutdown|restart|wipe|erase|send money|transfer money|buy|purchase|pay|publish|post|email|upload|install|uninstall)\b", re.I)
 
 def load_memory():
     try:
