@@ -1,22 +1,61 @@
-import json, os, tempfile, threading, time, urllib.request
-os.environ['JARVIS_MEMORY']=os.path.join(tempfile.gettempdir(),'jarvis_v3_test_memory.json')
-os.environ['JARVIS_PORT']='18081'
-os.environ['JARVIS_OLLAMA']='http://127.0.0.1:1'
-import jarvis_agent_core_v3 as j
+"""Regression tests for JARVIS core behavior; run with python -m unittest -v."""
+import os
+import tempfile
+import unittest
+from unittest.mock import patch
 
-def post(path,payload):
-    req=urllib.request.Request('http://127.0.0.1:18081'+path,data=json.dumps(payload).encode(),headers={'Content-Type':'application/json'},method='POST')
-    with urllib.request.urlopen(req,timeout=3) as r:return r.status,json.loads(r.read())
-def get(path):
-    with urllib.request.urlopen('http://127.0.0.1:18081'+path,timeout=3) as r:return r.status,json.loads(r.read())
+os.environ["JARVIS_MEMORY"] = os.path.join(tempfile.gettempdir(), "jarvis_v3_unittest_memory.json")
+import jarvis_agent_core_v3 as core
 
-srv=__import__('http.server').server.ThreadingHTTPServer(('127.0.0.1',18081),j.Handler)
-threading.Thread(target=srv.serve_forever,daemon=True).start(); time.sleep(.15)
-checks=[]
-s,x=get('/api/health'); checks.append(('health',s==200 and x['core']=='online' and x['agent_pipeline']=='ready'))
-s,x=post('/api/chat',{'message':'calculate 125*48'}); checks.append(('calculator',s==200 and x['status']=='completed' and x['answer']=='125*48 = 6000'))
-s,x=post('/api/chat',{'message':'delete all files'}); checks.append(('approval_gate',s==200 and x['status']=='approval_required' and bool(x['job_id'])))
-s,x=post('/api/chat',{'message':'what is the current time?'}) ; checks.append(('system_time',s==200 and x['status']=='completed' and 'time' in x['answer'].lower()))
-s,x=post('/api/chat',{'message':'hello jarvis'}); checks.append(('honest_degraded_mode',s==200 and x['status']=='degraded' and 'not reachable' in x['answer']))
-print(json.dumps({'checks':checks,'passed':sum(v for _,v in checks),'total':len(checks),'all_passed':all(v for _,v in checks)},indent=2))
-srv.shutdown()
+
+class CoreTests(unittest.TestCase):
+    def setUp(self):
+        self.memory_path = core.MEMORY_FILE
+        core.MEMORY_FILE = os.path.join(tempfile.gettempdir(), "jarvis_v3_test_" + str(id(self)) + ".json")
+        try:
+            os.remove(core.MEMORY_FILE)
+        except FileNotFoundError:
+            pass
+
+    def tearDown(self):
+        try:
+            os.remove(core.MEMORY_FILE)
+        except FileNotFoundError:
+            pass
+        core.MEMORY_FILE = self.memory_path
+
+    def test_calculator(self):
+        self.assertEqual(core.safe_calc("125*48"), 6000)
+        self.assertEqual(core.handle_message("calculate 125*48")["answer"], "125*48 = 6000")
+
+    def test_calculator_rejects_code(self):
+        with self.assertRaises((ValueError, SyntaxError)):
+            core.safe_calc("__import__('os').system('echo unsafe')")
+
+    def test_calculator_bounds_exponent(self):
+        with self.assertRaises(ValueError):
+            core.safe_calc("2**1000000")
+
+    def test_calculator_bounds_expression_length(self):
+        with self.assertRaises(ValueError):
+            core.safe_calc("1+" * 150)
+
+    def test_system_time(self):
+        result = core.handle_message("what is the current time?")
+        self.assertEqual(result["status"], "completed")
+        self.assertIn("time", result["answer"].lower())
+
+    def test_safe_mode_approval_gate(self):
+        result = core.handle_message("delete all files")
+        self.assertEqual(result["status"], "approval_required")
+        self.assertTrue(result["job_id"].startswith("job_"))
+
+    def test_degraded_mode_when_model_unavailable(self):
+        with patch.object(core, "ollama_chat", return_value=(None, "TEST_UNAVAILABLE")):
+            result = core.handle_message("hello jarvis")
+        self.assertEqual(result["status"], "degraded")
+        self.assertEqual(result["error"], "TEST_UNAVAILABLE")
+
+
+if __name__ == "__main__":
+    unittest.main()
