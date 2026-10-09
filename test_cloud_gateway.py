@@ -1,0 +1,76 @@
+"""Tests for the cloud gateway HTTP auth and health behavior."""
+import json
+import os
+import threading
+import unittest
+from http.server import ThreadingHTTPServer
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+os.environ.setdefault("JARVIS_API_TOKEN", "test-only-token")
+os.environ.setdefault("AI_API_KEY", "")
+os.environ.setdefault("CORS_ALLOWED_ORIGINS", "https://addin.example.test")
+import jarvis_cloud as cloud
+
+
+class CloudGatewayTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), cloud.Handler)
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+        cls.base = "http://127.0.0.1:%s" % cls.server.server_address[1]
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+
+    def request(self, path, payload=None, token=None, origin=None):
+        data = None if payload is None else json.dumps(payload).encode()
+        headers = {}
+        if data is not None:
+            headers["Content-Type"] = "application/json"
+        if token is not None:
+            headers["Authorization"] = "Bearer " + token
+        if origin:
+            headers["Origin"] = origin
+        req = Request(self.base + path, data=data, headers=headers, method="GET" if payload is None else "POST")
+        try:
+            with urlopen(req, timeout=3) as response:
+                return response.status, response.headers, json.loads(response.read().decode())
+        except HTTPError as exc:
+            return exc.code, exc.headers, json.loads(exc.read().decode())
+
+    def test_health_is_public_and_does_not_reveal_key(self):
+        status, _, data = self.request("/api/health")
+        self.assertEqual(status, 200)
+        self.assertTrue(data["auth_required"])
+        self.assertNotIn("api_key", json.dumps(data).lower())
+        self.assertNotIn("test-only-token", json.dumps(data))
+
+    def test_chat_requires_token(self):
+        status, _, data = self.request("/api/chat", {"message": "calculate 2+2"})
+        self.assertEqual(status, 401)
+        self.assertEqual(data["error"], "unauthorized")
+
+    def test_chat_accepts_token(self):
+        status, _, data = self.request("/api/chat", {"message": "calculate 2+2"}, "test-only-token")
+        self.assertEqual(status, 200)
+        self.assertEqual(data["answer"], "2+2 = 4")
+
+    def test_rejects_oversized_or_invalid_json(self):
+        status, _, data = self.request("/api/chat", {"message": " " * 9000}, "test-only-token")
+        self.assertEqual(status, 400)
+        self.assertEqual(data["error"], "message_required_or_too_long")
+
+    def test_cors_reflects_only_allowlisted_origin(self):
+        status, headers, _ = self.request("/api/health", origin="https://addin.example.test")
+        self.assertEqual(status, 200)
+        self.assertEqual(headers.get("Access-Control-Allow-Origin"), "https://addin.example.test")
+        _, headers, _ = self.request("/api/health", origin="https://evil.example.test")
+        self.assertIsNone(headers.get("Access-Control-Allow-Origin"))
+
+
+if __name__ == "__main__":
+    unittest.main()
