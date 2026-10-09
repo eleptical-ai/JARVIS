@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=Edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JARVIS for Excel</title>
+  <link rel="stylesheet" href="taskpane.css">
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <script defer src="taskpane.js"></script>
+</head>
+<body>
+  <main>
+    <header><h1>JARVIS</h1><p>Excel 2021 · AI assistant</p></header>
+    <label for="endpoint">JARVIS server URL</label>
+    <input id="endpoint" type="url" placeholder="https://your-jarvis-host.example">
+    <label for="token">Access token</label>
+    <input id="token" type="password" autocomplete="off" placeholder="Paste server token">
+    <div class="actions">
+      <button id="save">Save connection</button>
+      <button id="selection">Read selected cells</button>
+    </div>
+    <div id="connection" role="status">Set the server URL and token to connect.</div>
+    <label for="prompt">Ask JARVIS</label>
+    <textarea id="prompt" rows="4" placeholder="e.g. Explain this Excel formula in Hindi"></textarea>
+    <button id="ask">Ask JARVIS</button>
+    <div class="actions">
+      <button id="insert">Insert answer in selected cell</button>
+      <button id="clear">Clear</button>
+    </div>
+    <pre id="answer" aria-live="polite">JARVIS ready.</pre>
+    <small>Keep your token private. Avoid sending confidential workbook data unless you trust your AI provider.</small>
+  </main>
+</body>
+</html>
