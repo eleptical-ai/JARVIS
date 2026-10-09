@@ -5,7 +5,7 @@ This repo now includes a cloud gateway and an Excel task-pane starter. **Files i
 ## Cost rule
 - No paid hosting plan is required for the proposed first attempt.
 - Render's free web service availability, sleep behavior, quotas and terms can change. A free instance may sleep when idle.
-- The gateway does not include free AI inference. Set `AI_API_KEY` only if you already have access to an AI provider/API free quota. API calls can become paid when a provider's free quota ends. Do not enable billing or a paid plan without explicit approval.
+- The gateway does not include free AI inference. `AI_API_KEY` is optional for deployment, but without it general cloud chat will return a degraded-mode response. Set it only if you already have access to an AI provider/API free quota. API calls can become paid when a provider's free quota ends. Do not enable billing or a paid plan without explicit approval.
 - Never commit API keys or the JARVIS token into GitHub, HTML, JavaScript, or chat. Store secrets only in the hosting provider's environment-variable settings.
 
 ## Deploy the API on a free tier
@@ -25,7 +25,7 @@ The cloud service also serves the starter UI from the same HTTPS origin:
 - `/excel/taskpane.css`
 - `/excel/taskpane.js`
 
-This avoids needing a second static hosting provider for the first trial. After deployment, replace the placeholder host URLs in `excel-addin/manifest.xml` with the actual service URL, then add the manifest to Excel using the supported Office add-in sideload/deployment workflow for your Office installation. Because the task pane is same-origin with the API, a separate CORS origin entry is not required for this hosted UI. If you later host the add-in separately, set `CORS_ALLOWED_ORIGINS` to that exact HTTPS origin.
+This avoids needing a second static hosting provider for the first trial. After deployment, replace the placeholder host URLs in `excel-addin/manifest.xml` with the actual service URL (including `/excel/taskpane.html` for the task pane), then add the manifest to Excel using the supported Office add-in sideload/deployment workflow for your Office installation. Because the task pane is same-origin with the API, a separate CORS origin entry is not required for this hosted UI. If you later host the add-in separately, set `CORS_ALLOWED_ORIGINS` to that exact HTTPS origin.
 
 Inside the task pane:
 1. Enter the JARVIS API base URL (without a trailing slash).
