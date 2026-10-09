@@ -66,6 +66,24 @@ class CloudGatewayTests(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertEqual(data["error"], "message_required_or_too_long")
 
+    def test_options_preflight_returns_empty_204_body(self):
+        req = Request(self.base + "/api/chat", headers={
+            "Origin": "https://addin.example.test",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "authorization,content-type",
+        }, method="OPTIONS")
+        with urlopen(req, timeout=3) as response:
+            self.assertEqual(response.status, 204)
+            self.assertEqual(response.read(), b"")
+            self.assertEqual(response.headers.get("Content-Length"), "0")
+            self.assertEqual(response.headers.get("Access-Control-Allow-Origin"), "https://addin.example.test")
+
+    def test_static_taskpane_is_served_without_auth(self):
+        status, headers, body = self.request("/excel/taskpane.html")
+        self.assertEqual(status, 200)
+        self.assertIn("text/html", headers.get("Content-Type", ""))
+        self.assertIn("JARVIS", str(body))
+
     def test_cors_reflects_only_allowlisted_origin(self):
         status, headers, _ = self.request("/api/health", origin="https://addin.example.test")
         self.assertEqual(status, 200)
