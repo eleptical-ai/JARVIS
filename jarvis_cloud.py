@@ -10,6 +10,8 @@ import json
 import mimetypes
 import os
 import secrets
+import time
+import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -26,6 +28,11 @@ AI_MODEL = os.getenv("AI_MODEL", "gpt-4o-mini")
 ALLOWED_ORIGINS = {x.strip() for x in os.getenv("CORS_ALLOWED_ORIGINS", "").split(",") if x.strip()}
 STATIC_DIR = Path(__file__).resolve().parent / "excel-addin"
 WEB_INDEX = Path(__file__).resolve().parent / "web" / "index.html"
+PUBLIC_CHAT_ENABLED = os.getenv("JARVIS_PUBLIC_CHAT", "true").lower() in ("1", "true", "yes", "on")
+PUBLIC_CHAT_LIMIT = int(os.getenv("JARVIS_PUBLIC_CHAT_LIMIT", "8"))
+PUBLIC_CHAT_WINDOW = int(os.getenv("JARVIS_PUBLIC_CHAT_WINDOW_SECONDS", "3600"))
+_PUBLIC_CHAT_HITS = {}
+_PUBLIC_CHAT_LOCK = threading.Lock()
 STATIC_FILES = {
     "/excel/taskpane.html": "taskpane.html",
     "/excel/taskpane.css": "taskpane.css",
@@ -42,7 +49,8 @@ def cloud_chat(message: str, memory: dict):
             {"role": "system", "content": "Relevant user memory facts: " + json.dumps(memory.get("facts", [])[-12:], ensure_ascii=False)},
             {"role": "user", "content": message}
         ],
-        "temperature": 0.4
+        "temperature": 0.4,
+        "max_tokens": 500
     }
     req = Request(
         AI_BASE_URL + "/chat/completions",
@@ -141,6 +149,7 @@ class Handler(BaseHTTPRequestHandler):
             "service": "JARVIS Cloud Gateway",
             "core": "online",
             "auth_required": True,
+            "public_chat_enabled": PUBLIC_CHAT_ENABLED,
             "ai_configured": bool(AI_API_KEY),
             "model": AI_MODEL,
             "safe_mode": core.SAFE_MODE,
@@ -149,10 +158,28 @@ class Handler(BaseHTTPRequestHandler):
         })
 
     def do_POST(self):
-        if self.path not in ("/api/chat", "/api/approve"):
+        if self.path not in ("/api/chat", "/api/approve", "/api/public-chat"):
             self.send_json(404, {"error": "not_found"})
             return
-        if not self.authorized():
+        is_public_chat = self.path == "/api/public-chat"
+        if is_public_chat:
+            if not PUBLIC_CHAT_ENABLED:
+                self.send_json(503, {"error": "public_chat_disabled", "message": "Public chat is disabled by the server owner."})
+                return
+            if not AI_API_KEY:
+                self.send_json(503, {"error": "ai_not_configured", "message": "JARVIS AI provider is not configured on the server yet."})
+                return
+            client_ip = self.client_address[0]
+            now = time.time()
+            with _PUBLIC_CHAT_LOCK:
+                recent = [stamp for stamp in _PUBLIC_CHAT_HITS.get(client_ip, []) if now - stamp < PUBLIC_CHAT_WINDOW]
+                if len(recent) >= max(1, PUBLIC_CHAT_LIMIT):
+                    self.send_json(429, {"error": "rate_limited", "message": "Public chat limit reached. Please try again later."})
+                    _PUBLIC_CHAT_HITS[client_ip] = recent
+                    return
+                recent.append(now)
+                _PUBLIC_CHAT_HITS[client_ip] = recent
+        elif not self.authorized():
             return
         try:
             length = int(self.headers.get("Content-Length", "0"))
@@ -165,8 +192,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if self.path == "/api/chat":
                 message = body.get("message") or body.get("text") or body.get("prompt")
-                if not isinstance(message, str) or len(message) > 8000:
-                    self.send_json(400, {"error": "message_required_or_too_long"})
+                max_message_length = 2000 if is_public_chat else 8000
+                if not isinstance(message, str) or not message.strip() or len(message) > max_message_length:
+                    self.send_json(400, {"error": "message_required_or_too_long", "message": "Please enter a message within the allowed length."})
                     return
                 self.send_json(200, core.handle_message(message))
             else:
