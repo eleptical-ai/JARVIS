@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090d18">
+<meta name="description" content="JARVIS personal AI assistant for Hindi, Hinglish and English.">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
 <title>JARVIS — Personal AI</title>
 <style>
 :root{color-scheme:dark;--bg:#090d18;--panel:#111827;--line:#253147;--muted:#9aa8bd;--text:#edf3ff;--accent:#65d8ff}
@@ -25,5 +28,6 @@ function bubble(text,who){const el=document.createElement('div');el.className='b
 async function health(){try{const r=await fetch('/api/health');const d=await r.json();if(!r.ok)throw Error();const ready=d.core==='online'&&d.ai_configured&&d.public_chat_enabled;healthEl.textContent=ready?'● AI ready':d.core==='online'?'● Server online · AI setup needed':'● Server unavailable';healthEl.style.color=ready?'#b6f4d2':d.core==='online'?'#ffd28a':'#ffb4a9';statusEl.textContent=ready?'AI connected. You can chat now.':!d.public_chat_enabled?'Public chat is disabled by the server owner.':!d.ai_configured?'Server is online, but AI_API_KEY is missing from server configuration.':'Server is unavailable.'}catch{healthEl.textContent='● Connection issue';statusEl.textContent='Could not reach the JARVIS server.'}}
 form.addEventListener('submit',async e=>{e.preventDefault();const message=input.value.trim();if(!message)return; bubble(message,'user');input.value='';send.disabled=true;statusEl.textContent='JARVIS is thinking…';const pending=bubble('Soch raha hoon…','bot');try{const r=await fetch('/api/public-chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message})});const d=await r.json();pending.remove();if(!r.ok){const reason=d.message||d.error||('HTTP '+r.status);bubble('JARVIS error: '+reason,'bot');statusEl.textContent='Request failed ('+r.status+').'}else{bubble(d.answer||d.message||JSON.stringify(d,null,2),'bot');statusEl.textContent=d.status==='completed'?'Done.':'Response received.'}}catch(err){pending.remove();bubble('Connection error. Please try again later.','bot');statusEl.textContent='Connection error.'}finally{send.disabled=false;input.focus()}});
 input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();form.requestSubmit()}});
+if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {})); }
 health();
 </script></body></html>
