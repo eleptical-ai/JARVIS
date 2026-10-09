@@ -37,6 +37,9 @@ STATIC_FILES = {
     "/excel/taskpane.html": "taskpane.html",
     "/excel/taskpane.css": "taskpane.css",
     "/excel/taskpane.js": "taskpane.js",
+    "/manifest.webmanifest": "../web/manifest.webmanifest",
+    "/sw.js": "../web/sw.js",
+    "/icon.svg": "../web/icon.svg",
 }
 
 def cloud_chat(message: str, memory: dict):
