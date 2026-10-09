@@ -71,6 +71,9 @@ def safe_calc(expr: str):
         if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Pow):
             if not isinstance(n.right, ast.Constant) or not isinstance(n.right.value, (int, float)) or abs(n.right.value) > 100:
                 raise ValueError("exponent magnitude is limited to 100")
+        if isinstance(n, ast.BinOp) and isinstance(n.op, (ast.LShift, ast.RShift)):
+            if not isinstance(n.right, ast.Constant) or not isinstance(n.right.value, int) or abs(n.right.value) > 1000:
+                raise ValueError("shift magnitude is limited to 1000")
     result = eval(compile(tree, "<calc>", "eval"), {"__builtins__": {}}, {})
     if isinstance(result, (int, float)) and (abs(result) > 10**100 or (isinstance(result, float) and result != result)):
         raise ValueError("result magnitude is too large")
