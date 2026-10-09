@@ -13,6 +13,6 @@ jobs:
         with:
           python-version: "3.12"
       - name: Syntax check
-        run: python -m py_compile jarvis_agent_core_v3.py jarvis_cloud.py test_agent_core_v3.py
+        run: python -m py_compile jarvis_agent_core_v3.py jarvis_cloud.py test_agent_core_v3.py test_cloud_gateway.py
       - name: Unit tests
-        run: python -m unittest -v test_agent_core_v3.py
+        run: python -m unittest -v test_agent_core_v3 test_cloud_gateway
