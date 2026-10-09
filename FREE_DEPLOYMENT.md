@@ -20,7 +20,12 @@ This repo now includes a cloud gateway and an Excel task-pane starter. **Files i
 7. After deployment, open `https://YOUR-SERVICE/api/health`. This health endpoint is public and reports whether an AI key is configured; it does not reveal the key. Chat endpoints require `Authorization: Bearer YOUR_TOKEN`.
 
 ## Excel 2021 task pane
-The starter UI is in `excel-addin/`. The manifest is a template and contains placeholder URLs until you choose a free HTTPS static host. Host `taskpane.html`, `taskpane.css`, and `taskpane.js` on the same HTTPS origin, update the placeholder URLs in `manifest.xml`, then add the manifest to Excel using the supported Office add-in sideload/deployment workflow for your Office installation. Keep `CORS_ALLOWED_ORIGINS` set to that static host's exact origin.
+The cloud service also serves the starter UI from the same HTTPS origin:
+- `/excel/taskpane.html`
+- `/excel/taskpane.css`
+- `/excel/taskpane.js`
+
+This avoids needing a second static hosting provider for the first trial. After deployment, replace the placeholder host URLs in `excel-addin/manifest.xml` with the actual service URL, then add the manifest to Excel using the supported Office add-in sideload/deployment workflow for your Office installation. Because the task pane is same-origin with the API, a separate CORS origin entry is not required for this hosted UI. If you later host the add-in separately, set `CORS_ALLOWED_ORIGINS` to that exact HTTPS origin.
 
 Inside the task pane:
 1. Enter the JARVIS API base URL (without a trailing slash).
