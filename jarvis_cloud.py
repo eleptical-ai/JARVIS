@@ -7,9 +7,11 @@ JARVIS agent core. It never executes approved operating-system actions.
 """
 from __future__ import annotations
 import json
+import mimetypes
 import os
 import secrets
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -22,6 +24,12 @@ AI_API_KEY = os.getenv("AI_API_KEY", "")
 AI_BASE_URL = os.getenv("AI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
 AI_MODEL = os.getenv("AI_MODEL", "gpt-4o-mini")
 ALLOWED_ORIGINS = {x.strip() for x in os.getenv("CORS_ALLOWED_ORIGINS", "").split(",") if x.strip()}
+STATIC_DIR = Path(__file__).resolve().parent / "excel-addin"
+STATIC_FILES = {
+    "/excel/taskpane.html": "taskpane.html",
+    "/excel/taskpane.css": "taskpane.css",
+    "/excel/taskpane.js": "taskpane.js",
+}
 
 def cloud_chat(message: str, memory: dict):
     if not AI_API_KEY:
@@ -95,6 +103,21 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(204, {})
 
     def do_GET(self):
+        if self.path in STATIC_FILES:
+            file_path = STATIC_DIR / STATIC_FILES[self.path]
+            try:
+                raw = file_path.read_bytes()
+            except OSError:
+                self.send_json(503, {"error": "static_file_unavailable"})
+                return
+            content_type = mimetypes.guess_type(str(file_path))[0] or "application/octet-stream"
+            self.send_response(200)
+            self.send_header("Content-Type", content_type + ("; charset=utf-8" if content_type.startswith("text/") or content_type in ("application/javascript",) else ""))
+            self.send_header("Content-Length", str(len(raw)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(raw)
+            return
         if self.path != "/api/health":
             self.send_json(404, {"error": "not_found"})
             return
@@ -105,7 +128,8 @@ class Handler(BaseHTTPRequestHandler):
             "ai_configured": bool(AI_API_KEY),
             "model": AI_MODEL,
             "safe_mode": core.SAFE_MODE,
-            "execution": "approval-only; no operating-system actions are executed"
+            "execution": "approval-only; no operating-system actions are executed",
+            "excel_taskpane": "/excel/taskpane.html"
         })
 
     def do_POST(self):
