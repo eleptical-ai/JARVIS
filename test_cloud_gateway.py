@@ -79,10 +79,11 @@ class CloudGatewayTests(unittest.TestCase):
             self.assertEqual(response.headers.get("Access-Control-Allow-Origin"), "https://addin.example.test")
 
     def test_static_taskpane_is_served_without_auth(self):
-        status, headers, body = self.request("/excel/taskpane.html")
-        self.assertEqual(status, 200)
-        self.assertIn("text/html", headers.get("Content-Type", ""))
-        self.assertIn("JARVIS", str(body))
+        with urlopen(self.base + "/excel/taskpane.html", timeout=3) as response:
+            self.assertEqual(response.status, 200)
+            self.assertIn("text/html", response.headers.get("Content-Type", ""))
+            body = response.read().decode("utf-8")
+        self.assertIn("JARVIS", body)
 
     def test_cors_reflects_only_allowlisted_origin(self):
         status, headers, _ = self.request("/api/health", origin="https://addin.example.test")
