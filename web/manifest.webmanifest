@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "JARVIS Personal AI",
+  "short_name": "JARVIS",
+  "description": "Personal AI assistant for Hindi, Hinglish and English.",
+  "lang": "en-IN",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#090d18",
+  "theme_color": "#090d18",
+  "categories": ["productivity", "education", "utilities"],
+  "icons": [
+    {"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}
+  ]
+}
