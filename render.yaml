@@ -11,6 +11,10 @@ services:
         generateValue: true
       - key: AI_API_KEY
         sync: false
+      - key: AI_PROVIDER
+        value: openai_compatible
+      - key: ANTHROPIC_BASE_URL
+        value: https://api.anthropic.com
       - key: JARVIS_PUBLIC_CHAT
         value: "true"
       - key: JARVIS_PUBLIC_CHAT_LIMIT
