@@ -66,7 +66,7 @@ class WindowsToolTests(unittest.TestCase):
 
     def test_catalog_is_explicit(self):
         names = {item["name"] for item in tool_catalog()}
-        self.assertEqual(names, {"launch_app", "open_website", "inspect_office_file", "ocr_image"})
+        self.assertEqual(names, {"launch_app", "keyboard_shortcut", "open_website", "inspect_office_file", "update_excel_cell", "ocr_image"})
 
 
 if __name__ == "__main__":
