@@ -1,6 +1,7 @@
 package com.vivekshende.jarvis;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.os.Bundle;
 import android.webkit.WebChromeClient;
 import android.webkit.WebView;
@@ -11,10 +12,13 @@ import android.view.View;
 import android.widget.TextView;
 import android.widget.LinearLayout;
 import android.graphics.Color;
+import android.webkit.ValueCallback;
 
 public class MainActivity extends Activity {
     private static final String APP_URL = "https://jarvis-cloud-0s16.onrender.com/";
     private WebView webView;
+    private ValueCallback<Uri[]> filePathCallback;
+    private static final int FILE_CHOOSER_REQUEST = 701;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -42,10 +46,37 @@ public class MainActivity extends Activity {
                 banner.setText("JARVIS  •  " + (url.startsWith(APP_URL) ? "Cloud client" : "External page blocked"));
             }
         });
-        webView.setWebChromeClient(new WebChromeClient());
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
+                                                       FileChooserParams params) {
+                if (filePathCallback != null) filePathCallback.onReceiveValue(null);
+                filePathCallback = callback;
+                Intent intent = params.createIntent();
+                try {
+                    startActivityForResult(intent, FILE_CHOOSER_REQUEST);
+                    return true;
+                } catch (android.content.ActivityNotFoundException e) {
+                    filePathCallback = null;
+                    return false;
+                }
+            }
+        });
         root.addView(webView, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(root);
         if (state == null) webView.loadUrl(APP_URL); else webView.restoreState(state);
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == FILE_CHOOSER_REQUEST) {
+            if (filePathCallback != null) {
+                Uri[] result = (resultCode == RESULT_OK && data != null && data.getData() != null)
+                    ? new Uri[] { data.getData() } : null;
+                filePathCallback.onReceiveValue(result);
+                filePathCallback = null;
+            }
+            return;
+        }
+        super.onActivityResult(requestCode, resultCode, data);
     }
 
     @Override protected void onSaveInstanceState(Bundle out) {
