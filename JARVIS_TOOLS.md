@@ -48,6 +48,16 @@ JSON body examples:
 
 `date_time` takes an empty arguments object.
 
+## Full-web search adapter
+
+`web_search` queries the public DuckDuckGo HTML search endpoint. Example request:
+
+```json
+{"tool":"web_search","arguments":{"query":"SSC CGL 2026 official notification","limit":5}}
+```
+
+This provider adapter requires outbound internet access from the deployed server. It is subject to provider markup/availability changes and is not a guarantee of exhaustive or authoritative results. Verify important facts against primary sources. No user-supplied destination URL is fetched by this tool.
+
 ## Search
 
 `wiki_search` searches Wikipedia through its public MediaWiki API. Example:
@@ -68,6 +78,7 @@ This is an encyclopedia search adapter, **not yet a general-purpose web search e
 - `unit_convert`: length, mass, volume, and time conversions.
 - `text_sha256`: SHA-256 digest for text.
 - `wiki_search`: Wikipedia article search; limited to encyclopedia results.
+- `web_search`: general web search through DuckDuckGo public HTML results.
 - `csv_inspect`: parse a supplied CSV string, return headers, row count, and first 10 rows (up to 500 rows).
 
 ## Deployment checks
