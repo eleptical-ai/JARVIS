@@ -48,6 +48,19 @@ public class MainActivity extends Activity {
             }
         });
         webView.setWebChromeClient(new WebChromeClient() {
+            @Override public void onPermissionRequest(android.webkit.PermissionRequest request) {
+                runOnUiThread(() -> {
+                    Uri origin = Uri.parse(request.getOrigin().toString());
+                    if ("https".equals(origin.getScheme()) && "jarvis-cloud-0s16.onrender.com".equals(origin.getHost())
+                            && request.getResources().length == 1
+                            && android.webkit.PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(request.getResources()[0])
+                            && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                        request.grant(new String[] { android.webkit.PermissionRequest.RESOURCE_AUDIO_CAPTURE });
+                    } else {
+                        request.deny();
+                    }
+                });
+            }
             @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
                                                        FileChooserParams params) {
                 if (filePathCallback != null) filePathCallback.onReceiveValue(null);
