@@ -120,6 +120,94 @@ def _csv_inspect(args: dict) -> dict:
         raise ValueError("invalid_csv") from exc
 
 
+def _web_search(args: dict) -> dict:
+    """Search the DuckDuckGo HTML endpoint; fixed destination, bounded response and timeout."""
+    from html.parser import HTMLParser
+    from urllib.parse import urlencode, urlparse, parse_qs, unquote
+    from urllib.request import Request, urlopen
+
+    query = args.get("query", "")
+    limit = args.get("limit", 5)
+    if not isinstance(query, str) or not query.strip() or len(query) > 200:
+        raise ValueError("query must contain 1-200 characters")
+    if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 10:
+        raise ValueError("limit must be an integer from 1 to 10")
+
+    class ResultParser(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.results = []
+            self.current = None
+            self.capture = None
+            self.buffer = []
+
+        def handle_starttag(self, tag, attrs):
+            attrs = dict(attrs)
+            classes = attrs.get("class", "").split()
+            if tag == "a" and "result__a" in classes and len(self.results) < limit:
+                self.current = {"title": "", "url": attrs.get("href", "")}
+                self.capture = "title"
+                self.buffer = []
+            elif tag in ("a", "div", "td") and any(x in classes for x in ("result__snippet", "result-snippet")):
+                if self.results and self.capture is None:
+                    self.current = self.results[-1]
+                    self.capture = "snippet"
+                    self.buffer = []
+            elif tag == "a" and self.current is None and "result__a" in classes:
+                self.current = {"title": "", "url": attrs.get("href", "")}
+                self.capture = "title"
+                self.buffer = []
+
+        def handle_data(self, data):
+            if self.capture:
+                self.buffer.append(data)
+
+        def handle_endtag(self, tag):
+            if self.capture and ((self.capture == "title" and tag == "a") or
+                                 (self.capture == "snippet" and tag in ("a", "div", "td"))):
+                text_value = re.sub(r"\\s+", " ", " ".join(self.buffer)).strip()
+                if self.current is not None:
+                    if self.capture == "title":
+                        self.current["title"] = text_value[:300]
+                        if self.current["title"] and self.current["url"]:
+                            self.results.append(self.current)
+                    else:
+                        self.current["snippet"] = text_value[:700]
+                self.current = None
+                self.capture = None
+                self.buffer = []
+
+    params = urlencode({"q": query.strip(), "kl": "us-en"})
+    request = Request("https://html.duckduckgo.com/html/?" + params,
+                      headers={"User-Agent": "Mozilla/5.0 (compatible; JARVISSearch/1.0)",
+                               "Accept": "text/html"})
+    try:
+        with urlopen(request, timeout=8) as response:
+            html = response.read(1_000_000).decode("utf-8", "replace")
+        parser = ResultParser()
+        parser.feed(html)
+    except Exception as exc:
+        raise RuntimeError("web_search_unavailable") from exc
+
+    results = []
+    for item in parser.results[:limit]:
+        url = item["url"]
+        if url.startswith("//"):
+            url = "https:" + url
+        parsed = urlparse(url)
+        if parsed.hostname and parsed.hostname.endswith("duckduckgo.com") and parsed.path.startswith("/l/"):
+            target = parse_qs(parsed.query).get("uddg", [""])[0]
+            if target:
+                url = unquote(target)
+        final = urlparse(url)
+        if final.scheme not in ("http", "https") or not final.hostname:
+            continue
+        results.append({"title": item["title"], "url": url,
+                        "snippet": item.get("snippet", "")})
+    return {"query": query.strip(), "provider": "DuckDuckGo", "results": results,
+            "count": len(results), "note": "Public search adapter; results depend on provider availability and may change."}
+
+
 def _wiki_search(args: dict) -> dict:
     """Search Wikipedia's public API; no API key and no user-controlled destination URL."""
     from urllib.parse import urlencode
@@ -176,6 +264,7 @@ _TOOLS = {
     "unit_convert": {"description": "Convert supported length, mass, volume, and time units", "input": {"value": "number", "from": "unit", "to": "unit"}, "run": _unit_convert},
     "text_sha256": {"description": "Calculate SHA-256 for supplied text", "input": {"text": "string"}, "run": _text_hash},
     "csv_inspect": {"description": "Inspect CSV headers, row count, and a preview of up to 10 rows", "input": {"csv": "string"}, "run": _csv_inspect},
+    "web_search": {"description": "Search the public web through DuckDuckGo HTML results", "input": {"query": "string", "limit": "integer 1-10"}, "run": _web_search},
     "wiki_search": {"description": "Search Wikipedia articles over the public MediaWiki API", "input": {"query": "string", "limit": "integer 1-10"}, "run": _wiki_search},
     "url_validate": {"description": "Validate and parse an HTTP(S) URL without making a network request", "input": {"url": "string"}, "run": _url_validate},
 }
