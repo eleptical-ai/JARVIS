@@ -53,7 +53,7 @@ jobs:
           python-version: "3.12"
       - name: Package desktop client
         run: |
-          python -m pip install --upgrade pip pyinstaller openpyxl python-docx pillow pytesseract
+          python -m pip install --upgrade pip pyinstaller openpyxl python-docx pillow pytesseract pyautogui
           python -m PyInstaller --noconfirm --clean --onefile --windowed --name JARVIS desktop/jarvis_desktop.py
       - uses: actions/upload-artifact@v4
         with:
