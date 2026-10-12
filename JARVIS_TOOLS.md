@@ -1,0 +1,67 @@
+# JARVIS Tool Registry
+
+This is the first integrated tool layer for the existing stdlib-only JARVIS cloud service. It is deliberately allow-listed: it does not run shell commands, arbitrary Python, file mutations, or OS actions.
+
+## Authentication
+
+Use the configured `JARVIS_API_TOKEN` as a bearer token for protected endpoints:
+
+`Authorization: Bearer YOUR_JARVIS_API_TOKEN`
+
+Do not put the token in a public web page, repository, or APK source code.
+
+## List tools
+
+`GET /api/tools`
+
+Returns the registered tool names, descriptions, and expected input shapes.
+
+## Run a tool
+
+`POST /api/tools/run`
+
+JSON body examples:
+
+```json
+{"tool":"calculator","arguments":{"expression":"(12 + 8) * 3"}}
+```
+
+```json
+{"tool":"unit_convert","arguments":{"value":1,"from":"km","to":"m"}}
+```
+
+```json
+{"tool":"text_stats","arguments":{"text":"JARVIS is online. Hello!"}}
+```
+
+```json
+{"tool":"json_format","arguments":{"json":"{\"ok\":true}"}}
+```
+
+```json
+{"tool":"url_validate","arguments":{"url":"https://example.com/path"}}
+```
+
+```json
+{"tool":"text_sha256","arguments":{"text":"sample"}}
+```
+
+`date_time` takes an empty arguments object.
+
+## Current tools
+
+- `calculator`: bounded arithmetic expression evaluator.
+- `date_time`: server-local date, time, and timezone.
+- `text_stats`: basic text statistics.
+- `json_format`: JSON validation and pretty-printing.
+- `url_validate`: parse/validate HTTP(S) URL; does not make a network request.
+- `unit_convert`: length, mass, volume, and time conversions.
+- `text_sha256`: SHA-256 digest for text.
+
+## Deployment checks
+
+The Render build command compiles the Python modules and runs `test_jarvis_tool_registry.py`. A successful Git commit does not itself prove that Render deployed successfully; check the hosting build and the live health endpoint after deployment.
+
+## Planned integration areas
+
+Web search, browser automation, document/OCR/PDF processing, speech input/output, image/media generation, Office integrations, GitHub coding workflows, and mobile/desktop device actions need separate adapters, provider credentials or runtimes, and feature-specific permission checks. They are not claimed as active merely because they appear on this roadmap.
