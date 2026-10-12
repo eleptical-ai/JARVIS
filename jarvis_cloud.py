@@ -273,10 +273,10 @@ class Handler(BaseHTTPRequestHandler):
                         title = str(item.get("title", "")).strip() or "Untitled result"
                         url = str(item.get("url", "")).strip()
                         snippet = str(item.get("snippet", "")).strip()
-                        answer_lines.append(f"{index}. {title}\\n{url}" + (f"\\n{snippet}" if snippet else ""))
+                        answer_lines.append(f"{index}. {title}\n{url}" + (f"\n{snippet}" if snippet else ""))
                     if not search_rows:
                         answer_lines.append("No results were returned. Try a different query or verify the search provider is reachable.")
-                    self.send_json(200, {"status": "completed", "answer": "\\n\\n".join(answer_lines),
+                    self.send_json(200, {"status": "completed", "answer": "\n\n".join(answer_lines),
                                          "search_results": search_rows, "tool": "web_search",
                                          "provider": search_data.get("provider", "DuckDuckGo")})
                     return
