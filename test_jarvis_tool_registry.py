@@ -34,7 +34,7 @@ class ToolRegistryTests(unittest.TestCase):
         self.assertEqual(result["result"]["host"], "example.com")
 
     def test_csv_inspection(self):
-        result = registry.run_tool("csv_inspect", {"csv": "name,score\\nAsha,90\\nRavi,85"})
+        result = registry.run_tool("csv_inspect", {"csv": "name,score\nAsha,90\nRavi,85"})
         self.assertEqual(result["result"]["row_count"], 2)
         self.assertEqual(result["result"]["columns"], ["name", "score"])
 
