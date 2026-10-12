@@ -243,6 +243,91 @@ def _wiki_search(args: dict) -> dict:
             "count": len(results), "note": "Encyclopedia results only; this is not a full-web search."}
 
 
+def _document_extract(args: dict) -> dict:
+    """Extract text from a bounded text/JSON/CSV, DOCX or best-effort text-based PDF upload."""
+    import base64
+    import io
+    import zipfile
+    import xml.etree.ElementTree as ET
+    import zlib
+
+    name = args.get("filename", "document.txt")
+    encoded = args.get("content_base64", "")
+    if not isinstance(name, str) or len(name) > 200:
+        raise ValueError("filename must be at most 200 characters")
+    if not isinstance(encoded, str) or not encoded or len(encoded) > 1_500_000:
+        raise ValueError("content_base64 must contain a file of at most about 1 MB")
+    try:
+        raw = base64.b64decode(encoded, validate=True)
+    except Exception as exc:
+        raise ValueError("invalid_base64") from exc
+    if not raw or len(raw) > 1_000_000:
+        raise ValueError("file must be between 1 byte and 1 MB")
+    ext = name.lower().rsplit(".", 1)[-1] if "." in name else "txt"
+    text_value = ""
+    if ext in ("txt", "md", "csv", "json", "log", "xml", "html"):
+        text_value = raw.decode("utf-8-sig", "replace")
+        if ext == "json":
+            try:
+                text_value = json.dumps(json.loads(text_value), ensure_ascii=False, indent=2)
+            except json.JSONDecodeError as exc:
+                raise ValueError("invalid_json_document") from exc
+        elif ext == "html":
+            text_value = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", text_value)
+            text_value = re.sub(r"(?s)<[^>]+>", " ", text_value)
+            text_value = re.sub(r"\s+", " ", text_value)
+    elif ext == "docx":
+        try:
+            with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+                xml = zf.read("word/document.xml")
+            root = ET.fromstring(xml)
+            text_value = "\n".join("".join(p.itertext()) for p in root.iter()
+                                    if p.tag.endswith("}p"))
+        except Exception as exc:
+            raise ValueError("invalid_docx_document") from exc
+    elif ext == "pdf":
+        # Best-effort extraction for text-based PDFs; scanned/image-only PDFs need OCR.
+        try:
+            pdf = raw.decode("latin-1", "ignore")
+            chunks = []
+            for stream_match in re.finditer(r"stream\r?\n(.*?)\r?\nendstream", pdf, re.S):
+                stream = stream_match.group(1).encode("latin-1", "ignore")
+                prefix = pdf[max(0, stream_match.start()-300):stream_match.start()]
+                if "FlateDecode" in prefix:
+                    try:
+                        stream = zlib.decompress(stream)
+                    except zlib.error:
+                        continue
+                s = stream.decode("latin-1", "ignore")
+                # Extract common PDF text-showing operators; handle literal strings and hex strings.
+                for m in re.finditer(r"\(((?:\\.|[^\\)])*)\)\s*Tj|\[((?:.|\n)*?)\]\s*TJ|<([0-9A-Fa-f\s]+)>\s*Tj", s):
+                    if m.group(1) is not None:
+                        value = re.sub(r"\\([\\()])", r"\1", m.group(1))
+                        value = re.sub(r"\\[nrtbf]", " ", value)
+                        chunks.append(value)
+                    elif m.group(2) is not None:
+                        parts = re.findall(r"\(((?:\\.|[^\\)])*)\)", m.group(2))
+                        chunks.extend(re.sub(r"\\([\\()])", r"\1", p) for p in parts)
+                    elif m.group(3) is not None:
+                        try:
+                            value = bytes.fromhex(re.sub(r"\s+", "", m.group(3)))
+                            chunks.append(value.decode("utf-16-be" if value.startswith(b"\xfe\xff") else "latin-1", "ignore"))
+                        except ValueError:
+                            pass
+            text_value = "\n".join(x for x in chunks if x.strip())
+        except Exception as exc:
+            raise ValueError("pdf_text_extraction_failed") from exc
+        if not text_value.strip():
+            return {"filename": name, "format": ext, "characters": 0, "text": "",
+                    "note": "No extractable text found. This may be a scanned PDF; OCR is not included."}
+    else:
+        raise ValueError("supported formats: txt, md, csv, json, log, xml, html, docx, pdf")
+    text_value = text_value[:MAX_INPUT * 4]
+    return {"filename": name, "format": ext, "characters": len(text_value),
+            "text": text_value, "truncated": len(text_value) >= MAX_INPUT * 4,
+            "note": "PDF extraction is best-effort; scanned PDFs require OCR." if ext == "pdf" else ""}
+
+
 def _url_validate(args: dict) -> dict:
     raw = args.get("url", "")
     if not isinstance(raw, str) or len(raw) > 2048:
@@ -264,6 +349,7 @@ _TOOLS = {
     "unit_convert": {"description": "Convert supported length, mass, volume, and time units", "input": {"value": "number", "from": "unit", "to": "unit"}, "run": _unit_convert},
     "text_sha256": {"description": "Calculate SHA-256 for supplied text", "input": {"text": "string"}, "run": _text_hash},
     "csv_inspect": {"description": "Inspect CSV headers, row count, and a preview of up to 10 rows", "input": {"csv": "string"}, "run": _csv_inspect},
+    "document_extract": {"description": "Extract text from bounded TXT, Markdown, CSV, JSON, DOCX, HTML, XML or best-effort text PDF uploads", "input": {"filename": "string", "content_base64": "base64 string"}, "run": _document_extract},
     "web_search": {"description": "Search the public web through DuckDuckGo HTML results", "input": {"query": "string", "limit": "integer 1-10"}, "run": _web_search},
     "wiki_search": {"description": "Search Wikipedia articles over the public MediaWiki API", "input": {"query": "string", "limit": "integer 1-10"}, "run": _wiki_search},
     "url_validate": {"description": "Validate and parse an HTTP(S) URL without making a network request", "input": {"url": "string"}, "run": _url_validate},
