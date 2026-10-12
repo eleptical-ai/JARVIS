@@ -82,6 +82,15 @@ class ToolRegistryTests(unittest.TestCase):
         })
         self.assertIn("Hello DOCX", result["result"]["text"])
 
+    def test_document_extract_pdf_text_best_effort(self):
+        import base64
+        fake_pdf = b"%PDF-1.4\nstream\n(Hello PDF) Tj\nendstream\n%%EOF"
+        payload = base64.b64encode(fake_pdf).decode()
+        result = registry.run_tool("document_extract", {
+            "filename": "sample.pdf", "content_base64": payload
+        })
+        self.assertIn("Hello PDF", result["result"]["text"])
+
     def test_web_search_rejects_empty_query_without_network(self):
         with self.assertRaises(ValueError):
             registry.run_tool("web_search", {"query": ""})
