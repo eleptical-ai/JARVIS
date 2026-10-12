@@ -1,0 +1,103 @@
+"""HTTP smoke tests for the JARVIS cloud gateway using an ephemeral localhost port."""
+from __future__ import annotations
+
+import base64
+import http.client
+import json
+import threading
+import unittest
+from http.server import ThreadingHTTPServer
+
+import jarvis_cloud
+
+
+class CloudApiTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.original_token = jarvis_cloud.API_TOKEN
+        jarvis_cloud.API_TOKEN = "test-token-only"
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), jarvis_cloud.Handler)
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+        cls.port = cls.server.server_address[1]
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.thread.join(timeout=2)
+        jarvis_cloud.API_TOKEN = cls.original_token
+
+    def request(self, method, path, body=None, token=None):
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=3)
+        headers = {}
+        encoded = None
+        if body is not None:
+            encoded = json.dumps(body).encode("utf-8")
+            headers["Content-Type"] = "application/json"
+        if token is not None:
+            headers["Authorization"] = "Bearer " + token
+        conn.request(method, path, body=encoded, headers=headers)
+        response = conn.getresponse()
+        raw = response.read()
+        status = response.status
+        conn.close()
+        data = json.loads(raw.decode("utf-8")) if raw else {}
+        return status, data
+
+    def test_health_endpoint(self):
+        status, data = self.request("GET", "/api/health")
+        self.assertEqual(status, 200)
+        self.assertEqual(data["service"], "JARVIS Cloud Gateway")
+        self.assertTrue(data["auth_required"])
+
+    def test_tool_catalog_requires_token(self):
+        status, _ = self.request("GET", "/api/tools")
+        self.assertEqual(status, 401)
+        status, data = self.request("GET", "/api/tools", token="test-token-only")
+        self.assertEqual(status, 200)
+        self.assertIn("calculator", {item["name"] for item in data["tools"]})
+
+    def test_calculator_tool_endpoint(self):
+        status, data = self.request(
+            "POST", "/api/tools/run",
+            {"tool": "calculator", "arguments": {"expression": "6 * 7"}},
+            token="test-token-only",
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(data["result"]["result"], 42)
+
+    def test_unknown_tool_is_not_executed(self):
+        status, data = self.request(
+            "POST", "/api/tools/run",
+            {"tool": "shell", "arguments": {"command": "echo unsafe"}},
+            token="test-token-only",
+        )
+        self.assertEqual(status, 404)
+        self.assertEqual(data["error"], "tool_not_found")
+
+    def test_document_text_extraction_endpoint(self):
+        payload = base64.b64encode(b"Cloud API smoke test").decode("ascii")
+        status, data = self.request(
+            "POST", "/api/documents/extract",
+            {"filename": "smoke.txt", "content_base64": payload},
+            token="test-token-only",
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(data["result"]["text"], "Cloud API smoke test")
+
+    def test_document_upload_body_limit(self):
+        # Content-Length is rejected before JSON parsing or document processing.
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=3)
+        conn.request("POST", "/api/documents/extract", body=b"x" * 1_500_001,
+                     headers={"Authorization": "Bearer test-token-only",
+                              "Content-Type": "application/json"})
+        response = conn.getresponse()
+        raw = response.read()
+        conn.close()
+        self.assertEqual(response.status, 413)
+        self.assertEqual(json.loads(raw.decode("utf-8"))["error"], "invalid_body_size")
+
+
+if __name__ == "__main__":
+    unittest.main()
