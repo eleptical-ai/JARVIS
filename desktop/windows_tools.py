@@ -154,6 +154,8 @@ def ocr_image(path: str, language: str = "eng") -> dict:
         raise ValueError("Choose an image file: PNG, JPG, BMP, TIF, or TIFF.")
     if file_path.stat().st_size > 12 * 1024 * 1024:
         raise ValueError("Image is larger than 12 MB.")
+    if language not in {"eng", "hin", "eng+hin"}:
+        raise ValueError("OCR language must be eng, hin, or eng+hin.")
     try:
         from PIL import Image
         import pytesseract
@@ -163,7 +165,7 @@ def ocr_image(path: str, language: str = "eng") -> dict:
         raise RuntimeError("Tesseract OCR engine is not installed on this Windows PC.")
     with Image.open(file_path) as image:
         text = pytesseract.image_to_string(image, lang=language, timeout=20)
-    return {"status": "completed", "filename": file_path.name, "characters": len(text),
+    return {"status": "completed", "filename": file_path.name, "language": language, "characters": len(text),
             "text": text[:20000], "truncated": len(text) > 20000}
 
 
