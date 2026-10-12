@@ -3,7 +3,9 @@ import json
 import os
 import threading
 import tkinter as tk
-from tkinter import scrolledtext
+from tkinter import scrolledtext, filedialog, messagebox, simpledialog
+
+from windows_tools import launch_app, open_website, inspect_office_file, ocr_image
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -14,7 +16,7 @@ class JarvisDesktop:
     def __init__(self, root):
         self.root = root
         root.title("JARVIS Desktop")
-        root.geometry("760x620")
+        root.geometry("900x720")
         root.minsize(520, 420)
         self.server = tk.StringVar(value=DEFAULT_SERVER)
         self.message = tk.StringVar()
@@ -22,6 +24,12 @@ class JarvisDesktop:
         bar = tk.Frame(root); bar.pack(fill="x", padx=12)
         tk.Label(bar, text="Server").pack(side="left")
         tk.Entry(bar, textvariable=self.server).pack(side="left", fill="x", expand=True, padx=8)
+        tools = tk.LabelFrame(root, text="Local tools • read-only by default", padx=8, pady=6)
+        tools.pack(fill="x", padx=12, pady=4)
+        tk.Button(tools, text="Open app", command=self.open_app).pack(side="left", padx=3)
+        tk.Button(tools, text="Open website", command=self.open_site).pack(side="left", padx=3)
+        tk.Button(tools, text="Inspect Excel/Word/CSV", command=self.inspect_file).pack(side="left", padx=3)
+        tk.Button(tools, text="OCR image", command=self.run_ocr).pack(side="left", padx=3)
         self.status = tk.Label(root, text="Ready", anchor="w"); self.status.pack(fill="x", padx=12, pady=4)
         self.log = scrolledtext.ScrolledText(root, wrap="word", state="disabled", font=("Segoe UI", 10))
         self.log.pack(fill="both", expand=True, padx=12, pady=8)
@@ -31,6 +39,60 @@ class JarvisDesktop:
         tk.Button(row, text="Send", command=self.send, width=10).pack(side="right")
         self.entry = entry
         self.write("JARVIS", "Type a message. This client uses the server's public-chat endpoint.")
+
+    def show_local_result(self, title, result):
+        self.write(title, json.dumps(result, ensure_ascii=False, indent=2))
+        self.status.configure(text=result.get("status", "Completed"))
+
+    def open_app(self):
+        alias = simpledialog.askstring("Open approved app", "Choose: notepad, calculator, paint, file explorer, task manager", parent=self.root)
+        if not alias:
+            return
+        try:
+            preview = launch_app(alias, confirmed=False)
+            if preview.get("status") == "approval_required":
+                if not messagebox.askyesno("Confirm action", f"Open {preview['app']} on this computer?", parent=self.root):
+                    self.status.configure(text="Cancelled")
+                    return
+            self.show_local_result("Windows tool", launch_app(alias, confirmed=True))
+        except Exception as exc:
+            messagebox.showerror("Could not open app", str(exc), parent=self.root)
+
+    def open_site(self):
+        url = simpledialog.askstring("Open approved website", "HTTPS URL (allow-list only)", parent=self.root)
+        if not url:
+            return
+        try:
+            preview = open_website(url, confirmed=False)
+            if preview.get("status") == "approval_required":
+                if not messagebox.askyesno("Confirm action", f"Open this site?\n{preview['url']}", parent=self.root):
+                    self.status.configure(text="Cancelled")
+                    return
+            self.show_local_result("Browser tool", open_website(url, confirmed=True))
+        except Exception as exc:
+            messagebox.showerror("Website not allowed", str(exc), parent=self.root)
+
+    def inspect_file(self):
+        path = filedialog.askopenfilename(parent=self.root, title="Select an Office/text file",
+            filetypes=[("Supported documents", "*.xlsx *.xlsm *.csv *.docx *.txt *.md")])
+        if not path:
+            return
+        self.status.configure(text="Inspecting file…")
+        try:
+            self.show_local_result("Document preview", inspect_office_file(path))
+        except Exception as exc:
+            messagebox.showerror("Document inspection failed", str(exc), parent=self.root)
+
+    def run_ocr(self):
+        path = filedialog.askopenfilename(parent=self.root, title="Select an image for OCR",
+            filetypes=[("Images", "*.png *.jpg *.jpeg *.bmp *.tif *.tiff")])
+        if not path:
+            return
+        self.status.configure(text="Running OCR…")
+        try:
+            self.show_local_result("OCR result", ocr_image(path))
+        except Exception as exc:
+            messagebox.showerror("OCR unavailable", str(exc), parent=self.root)
 
     def write(self, who, text):
         self.log.configure(state="normal")
