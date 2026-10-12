@@ -71,7 +71,7 @@ class CloudGatewayTests(unittest.TestCase):
             response.__enter__.return_value.read.return_value = json.dumps({
                 "content": [{"type": "text", "text": "Namaste from Claude"}]
             }).encode("utf-8")
-            with patch.object(cloud, "urlopen", return_value=response.__enter__.return_value) as mocked:
+            with patch.object(cloud, "urlopen", return_value=response) as mocked:
                 answer, error = cloud.cloud_chat("Namaste", {"facts": []})
             self.assertEqual(answer, "Namaste from Claude")
             self.assertIsNone(error)
