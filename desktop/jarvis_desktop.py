@@ -111,9 +111,12 @@ class JarvisDesktop:
             filetypes=[("Images", "*.png *.jpg *.jpeg *.bmp *.tif *.tiff")])
         if not path:
             return
+        language = simpledialog.askstring("OCR language", "Choose eng, hin, or eng+hin", initialvalue="eng+hin", parent=self.root)
+        if language is None:
+            return
         self.status.configure(text="Running OCR…")
         try:
-            self.show_local_result("OCR result", ocr_image(path))
+            self.show_local_result("OCR result", ocr_image(path, language.strip().lower()))
         except Exception as exc:
             messagebox.showerror("OCR unavailable", str(exc), parent=self.root)
 
