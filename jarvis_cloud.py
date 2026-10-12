@@ -169,6 +169,11 @@ class Handler(BaseHTTPRequestHandler):
         })
 
     def do_POST(self):
+        if self.path == "/api/health":
+            self.send_json(200, {"service": "JARVIS Cloud Gateway", "core": "online",
+                                 "auth_required": True, "safe_mode": core.SAFE_MODE,
+                                 "execution": "approval-only; no operating-system actions are executed"})
+            return
         if self.path not in ("/api/chat", "/api/approve", "/api/public-chat", "/api/tools/run", "/api/documents/extract", "/api/documents/analyze"):
             self.send_json(404, {"error": "not_found"})
             return
