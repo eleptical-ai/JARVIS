@@ -65,6 +65,36 @@ def _json_format(args: dict) -> dict:
     return {"valid": True, "formatted": json.dumps(value, ensure_ascii=False, indent=2)}
 
 
+def _unit_convert(args: dict) -> dict:
+    value = args.get("value")
+    source = args.get("from")
+    target = args.get("to")
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        raise ValueError("value must be a finite number")
+    units = {
+        "mm": ("length", 0.001), "cm": ("length", 0.01), "m": ("length", 1.0),
+        "km": ("length", 1000.0), "in": ("length", 0.0254), "ft": ("length", 0.3048),
+        "g": ("mass", 0.001), "kg": ("mass", 1.0), "lb": ("mass", 0.45359237),
+        "mg": ("mass", 0.000001), "ml": ("volume", 0.001), "l": ("volume", 1.0),
+        "sec": ("time", 1.0), "min": ("time", 60.0), "hr": ("time", 3600.0),
+    }
+    if source not in units or target not in units:
+        raise ValueError("supported units: mm, cm, m, km, in, ft, mg, g, kg, lb, ml, l, sec, min, hr")
+    if units[source][0] != units[target][0]:
+        raise ValueError("units must belong to the same dimension")
+    converted = value * units[source][1] / units[target][1]
+    return {"value": value, "from": source, "to": target, "converted": converted}
+
+
+def _text_hash(args: dict) -> dict:
+    import hashlib
+    value = args.get("text", "")
+    if not isinstance(value, str) or len(value) > MAX_INPUT:
+        raise ValueError("text must be a string of at most 8000 characters")
+    raw = value.encode("utf-8")
+    return {"algorithm": "sha256", "hex": hashlib.sha256(raw).hexdigest()}
+
+
 def _url_validate(args: dict) -> dict:
     raw = args.get("url", "")
     if not isinstance(raw, str) or len(raw) > 2048:
@@ -83,6 +113,8 @@ _TOOLS = {
     "date_time": {"description": "Return the server's local date, time, and timezone", "input": {}, "run": _date_time},
     "text_stats": {"description": "Count characters, words, lines, and approximate sentences", "input": {"text": "string"}, "run": _text_stats},
     "json_format": {"description": "Validate and pretty-print JSON text", "input": {"json": "string"}, "run": _json_format},
+    "unit_convert": {"description": "Convert supported length, mass, volume, and time units", "input": {"value": "number", "from": "unit", "to": "unit"}, "run": _unit_convert},
+    "text_sha256": {"description": "Calculate SHA-256 for supplied text", "input": {"text": "string"}, "run": _text_hash},
     "url_validate": {"description": "Validate and parse an HTTP(S) URL without making a network request", "input": {"url": "string"}, "run": _url_validate},
 }
 
