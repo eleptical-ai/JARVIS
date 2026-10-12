@@ -2,6 +2,10 @@
 
 This is the first integrated tool layer for the existing stdlib-only JARVIS cloud service. It is deliberately allow-listed: it does not run shell commands, arbitrary Python, file mutations, or OS actions.
 
+## Automated API smoke tests
+
+`test_jarvis_cloud_api.py` starts the HTTP handler on an ephemeral localhost port and checks the health endpoint, bearer-token protection, registered calculator execution, rejection of unknown tools, document text extraction, and the document upload size limit. GitHub Actions compiles the cloud server and runs both the tool-registry and cloud API test suites. The tests are configured in CI; passing status must be checked in the Actions run after a commit.
+
 ## Authentication
 
 Use the configured `JARVIS_API_TOKEN` as a bearer token for protected endpoints:
