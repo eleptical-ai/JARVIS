@@ -58,6 +58,11 @@ class CloudApiTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn("calculator", {item["name"] for item in data["tools"]})
 
+    def test_tool_catalog_rejects_wrong_token(self):
+        status, data = self.request("GET", "/api/tools", token="wrong-token")
+        self.assertEqual(status, 401)
+        self.assertEqual(data["error"], "unauthorized")
+
     def test_calculator_tool_endpoint(self):
         status, data = self.request(
             "POST", "/api/tools/run",
