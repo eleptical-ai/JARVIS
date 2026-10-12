@@ -6,6 +6,9 @@ on:
     paths:
       - "android/**"
       - "desktop/**"
+      - "web/**"
+      - "jarvis_cloud.py"
+      - "jarvis_tool_registry.py"
       - ".github/workflows/build-clients.yml"
   workflow_dispatch:
 
