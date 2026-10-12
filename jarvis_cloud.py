@@ -25,7 +25,11 @@ HOST = os.getenv("HOST", "0.0.0.0")
 PORT = int(os.getenv("PORT", os.getenv("JARVIS_PORT", "8080")))
 API_TOKEN = os.getenv("JARVIS_API_TOKEN", "")
 AI_API_KEY = os.getenv("AI_API_KEY", "")
+# "anthropic" uses Anthropic's native Messages API. Other values use the
+# OpenAI-compatible chat/completions API. GitHub Copilot credits are not API keys.
+AI_PROVIDER = os.getenv("AI_PROVIDER", "openai_compatible").strip().lower()
 AI_BASE_URL = os.getenv("AI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
+ANTHROPIC_BASE_URL = os.getenv("ANTHROPIC_BASE_URL", "https://api.anthropic.com").rstrip("/")
 AI_MODEL = os.getenv("AI_MODEL", "gpt-4o-mini")
 ALLOWED_ORIGINS = {x.strip() for x in os.getenv("CORS_ALLOWED_ORIGINS", "").split(",") if x.strip()}
 STATIC_DIR = Path(__file__).resolve().parent / "excel-addin"
@@ -47,26 +51,59 @@ STATIC_FILES = {
 def cloud_chat(message: str, memory: dict):
     if not AI_API_KEY:
         return None, "CLOUD_AI_NOT_CONFIGURED"
-    payload = {
-        "model": AI_MODEL,
-        "messages": [
-            {"role": "system", "content": "You are JARVIS, a helpful personal AI assistant. Reply naturally in the user's language (Hindi/Hinglish/English). Do not claim to have used tools unless you did. Ask before high-impact actions."},
-            {"role": "system", "content": "Relevant user memory facts: " + json.dumps(memory.get("facts", [])[-12:], ensure_ascii=False)},
-            {"role": "user", "content": message}
-        ],
-        "temperature": 0.4,
-        "max_tokens": 500
-    }
-    req = Request(
-        AI_BASE_URL + "/chat/completions",
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json", "Authorization": "Bearer " + AI_API_KEY},
-        method="POST"
+
+    system_prompt = (
+        "You are JARVIS, a helpful personal AI assistant. Reply naturally in the user's "
+        "language (Hindi/Hinglish/English). Do not claim to have used tools unless you did. "
+        "Ask before high-impact actions.\n\nRelevant user memory facts: "
+        + json.dumps(memory.get("facts", [])[-12:], ensure_ascii=False)
     )
+    if AI_PROVIDER == "anthropic":
+        payload = {
+            "model": AI_MODEL,
+            "system": system_prompt,
+            "messages": [{"role": "user", "content": message}],
+            "temperature": 0.4,
+            "max_tokens": 500,
+        }
+        req = Request(
+            ANTHROPIC_BASE_URL + "/v1/messages",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "x-api-key": AI_API_KEY,
+                "anthropic-version": "2023-06-01",
+            },
+            method="POST",
+        )
+    else:
+        payload = {
+            "model": AI_MODEL,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": message},
+            ],
+            "temperature": 0.4,
+            "max_tokens": 500,
+        }
+        req = Request(
+            AI_BASE_URL + "/chat/completions",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json", "Authorization": "Bearer " + AI_API_KEY},
+            method="POST",
+        )
     try:
         with urlopen(req, timeout=45) as response:
             data = json.loads(response.read().decode("utf-8", "replace"))
-        answer = str(data.get("choices", [{}])[0].get("message", {}).get("content", "")).strip()
+        if AI_PROVIDER == "anthropic":
+            blocks = data.get("content", [])
+            answer = "\n".join(
+                str(block.get("text", "")).strip()
+                for block in blocks
+                if isinstance(block, dict) and block.get("type") == "text"
+            ).strip()
+        else:
+            answer = str(data.get("choices", [{}])[0].get("message", {}).get("content", "")).strip()
         return (answer, None) if answer else (None, "EMPTY_MODEL_RESPONSE")
     except HTTPError as exc:
         # Do not expose provider response bodies or secrets to clients.
@@ -163,6 +200,7 @@ class Handler(BaseHTTPRequestHandler):
             "public_chat_enabled": PUBLIC_CHAT_ENABLED,
             "ai_configured": bool(AI_API_KEY),
             "model": AI_MODEL,
+            "ai_provider": AI_PROVIDER,
             "safe_mode": core.SAFE_MODE,
             "execution": "approval-only; no operating-system actions are executed",
             "excel_taskpane": "/excel/taskpane.html"
@@ -171,7 +209,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path == "/api/health":
             self.send_json(200, {"service": "JARVIS Cloud Gateway", "core": "online",
-                                 "auth_required": True, "safe_mode": core.SAFE_MODE,
+                                 "auth_required": True, "ai_provider": AI_PROVIDER, "safe_mode": core.SAFE_MODE,
                                  "execution": "approval-only; no operating-system actions are executed"})
             return
         if self.path not in ("/api/chat", "/api/approve", "/api/public-chat", "/api/tools/run", "/api/documents/extract", "/api/documents/analyze"):
