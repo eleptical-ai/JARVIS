@@ -16,6 +16,8 @@ Do not put the token in a public web page, repository, or APK source code.
 
 Returns the registered tool names, descriptions, and expected input shapes.
 
+The root web interface (`/`) now includes a **Toolbox** panel. Enter the server API token in the document panel, choose **Load tool catalog**, select a registered tool, provide its arguments as a JSON object, and choose **Run selected tool**. Results are displayed as JSON. The UI only exposes tools returned by the server's allow-listed registry; it does not enable shell commands or arbitrary OS actions.
+
 ## Run a tool
 
 `POST /api/tools/run`
