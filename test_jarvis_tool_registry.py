@@ -7,7 +7,7 @@ class ToolRegistryTests(unittest.TestCase):
     def test_tool_catalog(self):
         names = {item["name"] for item in registry.list_tools()}
         self.assertTrue({"calculator", "date_time", "text_stats", "json_format",
-                         "url_validate", "unit_convert", "text_sha256", "wiki_search"}.issubset(names))
+                         "url_validate", "unit_convert", "text_sha256", "wiki_search", "csv_inspect"}.issubset(names))
 
     def test_calculator(self):
         result = registry.run_tool("calculator", {"expression": "(12 + 8) * 3"})
@@ -32,6 +32,11 @@ class ToolRegistryTests(unittest.TestCase):
     def test_url_parser_does_not_fetch(self):
         result = registry.run_tool("url_validate", {"url": "https://example.com/path"})
         self.assertEqual(result["result"]["host"], "example.com")
+
+    def test_csv_inspection(self):
+        result = registry.run_tool("csv_inspect", {"csv": "name,score\\nAsha,90\\nRavi,85"})
+        self.assertEqual(result["result"]["row_count"], 2)
+        self.assertEqual(result["result"]["columns"], ["name", "score"])
 
     def test_wiki_search_rejects_empty_query_without_network(self):
         with self.assertRaises(ValueError):
