@@ -41,6 +41,31 @@ def launch_app(alias: str, *, confirmed: bool = False) -> dict:
     return {"status": "completed", "app": key}
 
 
+def keyboard_shortcut(shortcut: str, *, confirmed: bool = False) -> dict:
+    """Send a small allow-list of common keyboard shortcuts after explicit confirmation."""
+    if os.name != "nt":
+        raise RuntimeError("Keyboard automation is available only on Windows.")
+    allowed = {
+        "ctrl+s": ("ctrl", "s"), "ctrl+c": ("ctrl", "c"),
+        "ctrl+v": ("ctrl", "v"), "ctrl+x": ("ctrl", "x"),
+        "ctrl+z": ("ctrl", "z"), "ctrl+y": ("ctrl", "y"),
+        "ctrl+a": ("ctrl", "a"), "ctrl+f": ("ctrl", "f"),
+        "alt+tab": ("alt", "tab"), "win+e": ("win", "e"),
+    }
+    key = str(shortcut).strip().lower().replace(" ", "")
+    if key not in allowed:
+        raise ValueError("Supported shortcuts: " + ", ".join(allowed))
+    if not confirmed:
+        return {"status": "approval_required", "action": "keyboard_shortcut", "shortcut": key}
+    try:
+        import pyautogui
+    except ImportError as exc:
+        raise RuntimeError("Install pyautogui to enable keyboard automation.") from exc
+    pyautogui.FAILSAFE = True
+    pyautogui.hotkey(*allowed[key], interval=0.08)
+    return {"status": "completed", "shortcut": key}
+
+
 def open_website(url: str, *, confirmed: bool = False) -> dict:
     """Open only HTTPS pages on a small allow-list; reject arbitrary destinations."""
     parsed = urlparse(str(url).strip())
@@ -173,6 +198,8 @@ def tool_catalog() -> list[dict]:
     return [
         {"name": "launch_app", "description": "Open an allow-listed Windows app after confirmation",
          "inputs": ["notepad", "calculator", "paint", "file explorer", "task manager"]},
+        {"name": "keyboard_shortcut", "description": "Send an allow-listed keyboard shortcut after confirmation",
+         "shortcuts": ["ctrl+s", "ctrl+c", "ctrl+v", "ctrl+x", "ctrl+z", "ctrl+y", "ctrl+a", "ctrl+f", "alt+tab", "win+e"]},
         {"name": "open_website", "description": "Open allow-listed HTTPS sites after confirmation",
          "hosts": sorted(ALLOWED_WEB_HOSTS)},
         {"name": "inspect_office_file", "description": "Read-only preview for local Excel, Word, CSV, TXT, and Markdown files"},
