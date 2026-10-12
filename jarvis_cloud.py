@@ -250,8 +250,8 @@ class Handler(BaseHTTPRequestHandler):
                 # Explicit search commands use the registered search tool instead of asking
                 # the language model to guess current web results.
                 search_match = None
-                for pattern in (r"(?is)^\\s*(?:web\\s+search|search\\s+web|search)\\s*[:：]\\s*(.+?)\\s*$",
-                                r"(?is)^\\s*search\\s+web\\s+for\\s+(.+?)\\s*$"):
+                for pattern in (r"(?is)^\s*(?:web\s+search|search\s+web|search)\s*[:：]\s*(.+?)\s*$",
+                                r"(?is)^\s*search\s+web\s+for\s+(.+?)\s*$"):
                     search_match = re.match(pattern, message)
                     if search_match:
                         break
