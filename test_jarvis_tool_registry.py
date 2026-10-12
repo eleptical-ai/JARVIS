@@ -7,7 +7,7 @@ class ToolRegistryTests(unittest.TestCase):
     def test_tool_catalog(self):
         names = {item["name"] for item in registry.list_tools()}
         self.assertTrue({"calculator", "date_time", "text_stats", "json_format",
-                         "url_validate", "unit_convert", "text_sha256", "wiki_search", "web_search", "csv_inspect"}.issubset(names))
+                         "url_validate", "unit_convert", "text_sha256", "wiki_search", "web_search", "csv_inspect", "document_extract"}.issubset(names))
 
     def test_calculator(self):
         result = registry.run_tool("calculator", {"expression": "(12 + 8) * 3"})
@@ -37,6 +37,22 @@ class ToolRegistryTests(unittest.TestCase):
         result = registry.run_tool("csv_inspect", {"csv": "name,score\\nAsha,90\\nRavi,85"})
         self.assertEqual(result["result"]["row_count"], 2)
         self.assertEqual(result["result"]["columns"], ["name", "score"])
+
+    def test_document_extract_text(self):
+        import base64
+        payload = base64.b64encode("JARVIS document test".encode()).decode()
+        result = registry.run_tool("document_extract", {
+            "filename": "sample.txt", "content_base64": payload
+        })
+        self.assertEqual(result["result"]["text"], "JARVIS document test")
+
+    def test_document_extract_rejects_unsupported_format(self):
+        import base64
+        payload = base64.b64encode(b"data").decode()
+        with self.assertRaises(ValueError):
+            registry.run_tool("document_extract", {
+                "filename": "sample.exe", "content_base64": payload
+            })
 
     def test_web_search_rejects_empty_query_without_network(self):
         with self.assertRaises(ValueError):
