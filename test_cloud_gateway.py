@@ -19,6 +19,18 @@ import jarvis_cloud as cloud
 class CloudGatewayTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        # Isolate tests from real deployment environment variables. Render may
+        # provide a generated API token and AI key during its build phase.
+        cls.original_config = {
+            "API_TOKEN": cloud.API_TOKEN,
+            "AI_API_KEY": cloud.AI_API_KEY,
+            "ALLOWED_ORIGINS": cloud.ALLOWED_ORIGINS,
+            "PUBLIC_CHAT_ENABLED": cloud.PUBLIC_CHAT_ENABLED,
+        }
+        cloud.API_TOKEN = "test-only-token"
+        cloud.AI_API_KEY = ""
+        cloud.ALLOWED_ORIGINS = {"https://addin.example.test"}
+        cloud.PUBLIC_CHAT_ENABLED = True
         cls.server = ThreadingHTTPServer(("127.0.0.1", 0), cloud.Handler)
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
         cls.thread.start()
@@ -28,6 +40,8 @@ class CloudGatewayTests(unittest.TestCase):
     def tearDownClass(cls):
         cls.server.shutdown()
         cls.server.server_close()
+        for name, value in cls.original_config.items():
+            setattr(cloud, name, value)
 
     def request(self, path, payload=None, token=None, origin=None):
         data = None if payload is None else json.dumps(payload).encode()
