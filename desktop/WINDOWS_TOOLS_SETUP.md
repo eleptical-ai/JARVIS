@@ -21,12 +21,15 @@ Close and reopen JARVIS after installation. If Tesseract was installed to a non-
 ## Current local tools
 
 - **Open app**: launches only Notepad, Calculator, Paint, File Explorer, or Task Manager; asks before launch.
-- **Open website**: opens only allow-listed HTTPS sites; asks before launch.\n- **Keyboard shortcut**: sends a small allow-list of common shortcuts to the currently focused window; asks before sending. Confirm the active window before approval.
+- **Open website**: opens only allow-listed HTTPS sites; asks before launch.
+- **Keyboard shortcut**: sends a small allow-list of common shortcuts to the currently focused window; asks before sending. Confirm the active window before approval.
 - **Inspect Office/text files**: read-only previews of XLSX/XLSM/CSV/DOCX/TXT/MD.
 - **Edit Excel cell**: only XLSX; asks for confirmation and writes a timestamped backup first. Formula-like values are stored as literal text. XLSM macro-enabled files are read-only.
 - **OCR image**: PNG/JPG/BMP/TIFF, bounded file size and execution time; requires Tesseract.
 
-Hindi OCR needs the Tesseract Hindi language data (`hin.traineddata`) installed; `eng+hin` will fail if either language pack is missing.\n\nThe cloud gateway does not import or expose these local Windows tools. There is no arbitrary shell, PowerShell, arbitrary Python, hidden remote desktop, or unattended destructive action. This is an initial safe allow-list, not a claim that every Windows GUI workflow is automated.
+Hindi OCR needs the Tesseract Hindi language data (`hin.traineddata`) installed; `eng+hin` will fail if either language pack is missing.
+
+The cloud gateway does not import or expose these local Windows tools. There is no arbitrary shell, PowerShell, arbitrary Python, hidden remote desktop, or unattended destructive action. This is an initial safe allow-list, not a claim that every Windows GUI workflow is automated.
 
 ## Limits
 
