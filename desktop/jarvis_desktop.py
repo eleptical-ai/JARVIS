@@ -5,7 +5,7 @@ import threading
 import tkinter as tk
 from tkinter import scrolledtext, filedialog, messagebox, simpledialog
 
-from windows_tools import launch_app, open_website, inspect_office_file, update_excel_cell, ocr_image
+from windows_tools import launch_app, open_website, keyboard_shortcut, inspect_office_file, update_excel_cell, ocr_image
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -28,6 +28,7 @@ class JarvisDesktop:
         tools.pack(fill="x", padx=12, pady=4)
         tk.Button(tools, text="Open app", command=self.open_app).pack(side="left", padx=3)
         tk.Button(tools, text="Open website", command=self.open_site).pack(side="left", padx=3)
+        tk.Button(tools, text="Keyboard shortcut", command=self.send_shortcut).pack(side="left", padx=3)
         tk.Button(tools, text="Inspect Excel/Word/CSV", command=self.inspect_file).pack(side="left", padx=3)
         tk.Button(tools, text="Edit Excel cell", command=self.edit_excel_cell).pack(side="left", padx=3)
         tk.Button(tools, text="OCR image", command=self.run_ocr).pack(side="left", padx=3)
@@ -72,6 +73,21 @@ class JarvisDesktop:
             self.show_local_result("Browser tool", open_website(url, confirmed=True))
         except Exception as exc:
             messagebox.showerror("Website not allowed", str(exc), parent=self.root)
+
+    def send_shortcut(self):
+        shortcut = simpledialog.askstring("Windows shortcut", "Choose: Ctrl+S, Ctrl+C, Ctrl+V, Ctrl+X, Ctrl+Z, Ctrl+Y, Ctrl+A, Ctrl+F, Alt+Tab, Win+E", parent=self.root)
+        if not shortcut:
+            return
+        try:
+            preview = keyboard_shortcut(shortcut, confirmed=False)
+            if preview.get("status") == "approval_required":
+                if not messagebox.askyesno("Confirm keyboard action",
+                    f"Send {preview['shortcut']} to the currently focused window?", parent=self.root):
+                    self.status.configure(text="Cancelled")
+                    return
+            self.show_local_result("Keyboard automation", keyboard_shortcut(shortcut, confirmed=True))
+        except Exception as exc:
+            messagebox.showerror("Keyboard automation unavailable", str(exc), parent=self.root)
 
     def inspect_file(self):
         path = filedialog.askopenfilename(parent=self.root, title="Select an Office/text file",
