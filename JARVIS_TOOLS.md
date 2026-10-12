@@ -68,6 +68,16 @@ This provider adapter requires outbound internet access from the deployed server
 
 This is an encyclopedia search adapter, **not yet a general-purpose web search engine**. Results are fetched at request time; the tool does not crawl or download arbitrary URLs.
 
+## Document extraction
+
+`document_extract` accepts a Base64-encoded file and a filename extension, with a 1 MB input limit. Supported formats: TXT, Markdown, CSV, JSON, log, XML, HTML, DOCX, and best-effort text-based PDF. Example:
+
+```json
+{"tool":"document_extract","arguments":{"filename":"notes.txt","content_base64":"SGVsbG8gSkFSVklT"}}
+```
+
+The returned extracted text is capped. PDF support is best-effort and is **not OCR**; scanned/image-only PDFs may return no text. This tool does not save uploads to disk. Do not upload secrets or sensitive documents to an untrusted deployment.
+
 ## Current tools
 
 - `calculator`: bounded arithmetic expression evaluator.
@@ -80,6 +90,7 @@ This is an encyclopedia search adapter, **not yet a general-purpose web search e
 - `wiki_search`: Wikipedia article search; limited to encyclopedia results.
 - `web_search`: general web search through DuckDuckGo public HTML results.
 - `csv_inspect`: parse a supplied CSV string, return headers, row count, and first 10 rows (up to 500 rows).
+- `document_extract`: extract text from bounded common text formats, DOCX and best-effort text PDFs; no OCR.
 
 ## Deployment checks
 
