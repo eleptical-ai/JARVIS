@@ -97,6 +97,7 @@ The web interface at `/` now includes a document upload panel. Enter the API tok
 ```
 
 The returned extracted text is capped. PDF support is best-effort and is **not OCR**; scanned/image-only PDFs may return no text. This tool does not save uploads to disk. Do not upload secrets or sensitive documents to an untrusted deployment.
+For archive safety, DOCX document XML is limited to 5 MB after decompression, and compressed PDF streams have a bounded extraction size. These limits reduce resource-exhaustion risk but are not a substitute for reviewing untrusted uploads.
 
 ## Current tools
 
