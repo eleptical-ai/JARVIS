@@ -39,6 +39,14 @@ python -m py_compile jarvis_agent_core_v3.py jarvis_tool_registry.py jarvis_clou
 python -m unittest -v test_agent_core_v3 test_cloud_gateway test_jarvis_tool_registry test_jarvis_cloud_api
 ```
 
+## AI provider configuration
+
+The cloud gateway supports two provider modes:
+- `AI_PROVIDER=openai_compatible` (default): use `AI_BASE_URL`, `AI_MODEL`, and `AI_API_KEY` with an OpenAI-compatible `/chat/completions` endpoint.
+- `AI_PROVIDER=anthropic`: use `ANTHROPIC_BASE_URL=https://api.anthropic.com`, `AI_MODEL` set to an available Claude model, and `AI_API_KEY` containing an Anthropic Console API key. This mode calls Anthropic's native `/v1/messages` API.
+
+GitHub Copilot's included model usage is not itself an Anthropic API key or a general-purpose token that a Render service can reuse. Use credentials only through their documented provider interface; do not scrape, copy, or repurpose private session tokens. Claude Console API access and billing/credits depend on the account and plan. Never commit a real key to this repository.
+
 ## Render deployment notes
 
 - Keep the service on the free plan unless you explicitly choose otherwise.
