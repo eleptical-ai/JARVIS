@@ -95,6 +95,41 @@ def _text_hash(args: dict) -> dict:
     return {"algorithm": "sha256", "hex": hashlib.sha256(raw).hexdigest()}
 
 
+def _wiki_search(args: dict) -> dict:
+    """Search Wikipedia's public API; no API key and no user-controlled destination URL."""
+    from urllib.parse import urlencode
+    from urllib.request import Request, urlopen
+    query = args.get("query", "")
+    limit = args.get("limit", 5)
+    if not isinstance(query, str) or not query.strip() or len(query) > 200:
+        raise ValueError("query must contain 1-200 characters")
+    if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 10:
+        raise ValueError("limit must be an integer from 1 to 10")
+    params = urlencode({"action": "query", "list": "search", "srsearch": query.strip(),
+                        "format": "json", "utf8": 1, "srlimit": limit})
+    request = Request(
+        "https://en.wikipedia.org/w/api.php?" + params,
+        headers={"User-Agent": "JARVIS-Assistant/1.0 (public encyclopedia search)", "Accept": "application/json"},
+    )
+    try:
+        with urlopen(request, timeout=8) as response:
+            payload = json.loads(response.read(1_000_000).decode("utf-8", "replace"))
+    except Exception as exc:
+        # Keep provider details and network data out of the response.
+        raise RuntimeError("wikipedia_search_unavailable") from exc
+    rows = payload.get("query", {}).get("search", [])
+    results = []
+    for row in rows[:limit]:
+        title = str(row.get("title", ""))[:300]
+        results.append({
+            "title": title,
+            "snippet": re.sub(r"<[^>]*>", "", str(row.get("snippet", "")))[:700],
+            "url": "https://en.wikipedia.org/wiki/" + title.replace(" ", "_"),
+        })
+    return {"query": query.strip(), "provider": "Wikipedia", "results": results,
+            "count": len(results), "note": "Encyclopedia results only; this is not a full-web search."}
+
+
 def _url_validate(args: dict) -> dict:
     raw = args.get("url", "")
     if not isinstance(raw, str) or len(raw) > 2048:
@@ -115,6 +150,7 @@ _TOOLS = {
     "json_format": {"description": "Validate and pretty-print JSON text", "input": {"json": "string"}, "run": _json_format},
     "unit_convert": {"description": "Convert supported length, mass, volume, and time units", "input": {"value": "number", "from": "unit", "to": "unit"}, "run": _unit_convert},
     "text_sha256": {"description": "Calculate SHA-256 for supplied text", "input": {"text": "string"}, "run": _text_hash},
+    "wiki_search": {"description": "Search Wikipedia articles over the public MediaWiki API", "input": {"query": "string", "limit": "integer 1-10"}, "run": _wiki_search},
     "url_validate": {"description": "Validate and parse an HTTP(S) URL without making a network request", "input": {"url": "string"}, "run": _url_validate},
 }
 
