@@ -86,6 +86,7 @@ Example body (Base64 is used to transport file bytes):
 ```
 
 Analysis requires a working AI provider configuration. Files are limited to about 1 MB; scanned PDF OCR is not supported.
+The web interface at `/` now includes a document upload panel. Enter the API token there to call these protected endpoints; the browser stores it in session storage for that tab session, not in the repository. The token is still sent to the JARVIS server in the Authorization header.
 
 ## Document extraction
 
