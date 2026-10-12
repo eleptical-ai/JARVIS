@@ -1,0 +1,42 @@
+import unittest
+
+import jarvis_tool_registry as registry
+
+
+class ToolRegistryTests(unittest.TestCase):
+    def test_tool_catalog(self):
+        names = {item["name"] for item in registry.list_tools()}
+        self.assertTrue({"calculator", "date_time", "text_stats", "json_format",
+                         "url_validate", "unit_convert", "text_sha256"}.issubset(names))
+
+    def test_calculator(self):
+        result = registry.run_tool("calculator", {"expression": "(12 + 8) * 3"})
+        self.assertEqual(result["result"]["result"], 60)
+
+    def test_calculator_rejects_code(self):
+        with self.assertRaises(ValueError):
+            registry.run_tool("calculator", {"expression": "__import__('os').system('whoami')"})
+
+    def test_unit_conversion(self):
+        result = registry.run_tool("unit_convert", {"value": 1, "from": "km", "to": "m"})
+        self.assertEqual(result["result"]["converted"], 1000)
+
+    def test_unit_conversion_rejects_dimensions(self):
+        with self.assertRaises(ValueError):
+            registry.run_tool("unit_convert", {"value": 1, "from": "kg", "to": "m"})
+
+    def test_json_formatter(self):
+        result = registry.run_tool("json_format", {"json": '{"ok":true,"count":2}'})
+        self.assertIn('"ok": true', result["result"]["formatted"])
+
+    def test_url_parser_does_not_fetch(self):
+        result = registry.run_tool("url_validate", {"url": "https://example.com/path"})
+        self.assertEqual(result["result"]["host"], "example.com")
+
+    def test_unknown_tool(self):
+        with self.assertRaises(KeyError):
+            registry.run_tool("shell", {"command": "echo unsafe"})
+
+
+if __name__ == "__main__":
+    unittest.main()
