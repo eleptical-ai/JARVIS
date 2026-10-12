@@ -147,7 +147,7 @@ def update_excel_cell(path: str, sheet_name: str, cell: str, value: str, *, conf
         book.close()
 
 
-def ocr_image(path: str) -> dict:
+def ocr_image(path: str, language: str = "eng") -> dict:
     """OCR local image with optional Tesseract installation; read-only."""
     file_path = Path(path).expanduser().resolve()
     if not file_path.is_file() or file_path.suffix.lower() not in OCR_EXTENSIONS:
@@ -162,7 +162,7 @@ def ocr_image(path: str) -> dict:
     if not shutil.which("tesseract") and not getattr(pytesseract.pytesseract, "tesseract_cmd", ""):
         raise RuntimeError("Tesseract OCR engine is not installed on this Windows PC.")
     with Image.open(file_path) as image:
-        text = pytesseract.image_to_string(image, timeout=20)
+        text = pytesseract.image_to_string(image, lang=language, timeout=20)
     return {"status": "completed", "filename": file_path.name, "characters": len(text),
             "text": text[:20000], "truncated": len(text) > 20000}
 
