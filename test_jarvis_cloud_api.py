@@ -51,6 +51,11 @@ class CloudApiTests(unittest.TestCase):
         self.assertEqual(data["service"], "JARVIS Cloud Gateway")
         self.assertTrue(data["auth_required"])
 
+    def test_health_endpoint_accepts_post_without_processing_body(self):
+        status, data = self.request("POST", "/api/health", {"ignored": True})
+        self.assertEqual(status, 200)
+        self.assertEqual(data["service"], "JARVIS Cloud Gateway")
+
     def test_tool_catalog_requires_token(self):
         status, _ = self.request("GET", "/api/tools")
         self.assertEqual(status, 401)
