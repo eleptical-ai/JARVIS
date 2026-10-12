@@ -273,12 +273,16 @@ def _document_extract(args: dict) -> dict:
             except json.JSONDecodeError as exc:
                 raise ValueError("invalid_json_document") from exc
         elif ext == "html":
+            from html import unescape
             text_value = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", text_value)
             text_value = re.sub(r"(?s)<[^>]+>", " ", text_value)
-            text_value = re.sub(r"\s+", " ", text_value)
+            text_value = re.sub(r"\s+", " ", unescape(text_value))
     elif ext == "docx":
         try:
             with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+                info = zf.getinfo("word/document.xml")
+                if info.file_size > 5_000_000:
+                    raise ValueError("docx document XML exceeds extraction limit")
                 xml = zf.read("word/document.xml")
             root = ET.fromstring(xml)
             text_value = "\n".join("".join(p.itertext()) for p in root.iter()
@@ -295,7 +299,10 @@ def _document_extract(args: dict) -> dict:
                 prefix = pdf[max(0, stream_match.start()-300):stream_match.start()]
                 if "FlateDecode" in prefix:
                     try:
-                        stream = zlib.decompress(stream)
+                        decompressor = zlib.decompressobj()
+                        stream = decompressor.decompress(stream, 2_000_000)
+                        if decompressor.unconsumed_tail:
+                            continue
                     except zlib.error:
                         continue
                 s = stream.decode("latin-1", "ignore")
