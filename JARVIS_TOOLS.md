@@ -48,6 +48,16 @@ JSON body examples:
 
 `date_time` takes an empty arguments object.
 
+## Search
+
+`wiki_search` searches Wikipedia through its public MediaWiki API. Example:
+
+```json
+{"tool":"wiki_search","arguments":{"query":"Chhattisgarh","limit":5}}
+```
+
+This is an encyclopedia search adapter, **not yet a general-purpose web search engine**. Results are fetched at request time; the tool does not crawl or download arbitrary URLs.
+
 ## Current tools
 
 - `calculator`: bounded arithmetic expression evaluator.
@@ -57,6 +67,7 @@ JSON body examples:
 - `url_validate`: parse/validate HTTP(S) URL; does not make a network request.
 - `unit_convert`: length, mass, volume, and time conversions.
 - `text_sha256`: SHA-256 digest for text.
+- `wiki_search`: Wikipedia article search; limited to encyclopedia results.
 
 ## Deployment checks
 
