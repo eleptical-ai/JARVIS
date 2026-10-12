@@ -59,6 +59,33 @@ class CloudGatewayTests(unittest.TestCase):
         except HTTPError as exc:
             return exc.code, exc.headers, json.loads(exc.read().decode())
 
+    def test_anthropic_provider_uses_native_messages_api(self):
+        from unittest.mock import patch, MagicMock
+        old = (cloud.AI_API_KEY, cloud.AI_PROVIDER, cloud.AI_MODEL, cloud.ANTHROPIC_BASE_URL)
+        try:
+            cloud.AI_API_KEY = "test-anthropic-key"
+            cloud.AI_PROVIDER = "anthropic"
+            cloud.AI_MODEL = "claude-test-model"
+            cloud.ANTHROPIC_BASE_URL = "https://api.anthropic.example"
+            response = MagicMock()
+            response.__enter__.return_value.read.return_value = json.dumps({
+                "content": [{"type": "text", "text": "Namaste from Claude"}]
+            }).encode("utf-8")
+            with patch.object(cloud, "urlopen", return_value=response.__enter__.return_value) as mocked:
+                answer, error = cloud.cloud_chat("Namaste", {"facts": []})
+            self.assertEqual(answer, "Namaste from Claude")
+            self.assertIsNone(error)
+            request = mocked.call_args.args[0]
+            self.assertEqual(request.full_url, "https://api.anthropic.example/v1/messages")
+            self.assertEqual(request.get_header("X-api-key"), "test-anthropic-key")
+            self.assertEqual(request.get_header("Anthropic-version"), "2023-06-01")
+            self.assertNotIn("Authorization", request.headers)
+            payload = json.loads(request.data.decode("utf-8"))
+            self.assertEqual(payload["model"], "claude-test-model")
+            self.assertEqual(payload["messages"][0]["content"], "Namaste")
+        finally:
+            cloud.AI_API_KEY, cloud.AI_PROVIDER, cloud.AI_MODEL, cloud.ANTHROPIC_BASE_URL = old
+
     def test_health_is_public_and_does_not_reveal_key(self):
         status, _, data = self.request("/api/health")
         self.assertEqual(status, 200)
