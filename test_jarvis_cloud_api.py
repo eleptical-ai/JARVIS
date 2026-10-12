@@ -99,9 +99,13 @@ class CloudApiTests(unittest.TestCase):
     def test_document_upload_body_limit(self):
         # Content-Length is rejected before JSON parsing or document processing.
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=3)
-        conn.request("POST", "/api/documents/extract", body=b"x" * 1_500_001,
-                     headers={"Authorization": "Bearer test-token-only",
-                              "Content-Type": "application/json"})
+        # Advertise an oversized body without sending it. The handler must
+        # reject from Content-Length alone, before trying to read request bytes.
+        conn.putrequest("POST", "/api/documents/extract")
+        conn.putheader("Content-Length", "1500001")
+        conn.putheader("Authorization", "Bearer test-token-only")
+        conn.putheader("Content-Type", "application/json")
+        conn.endheaders()
         response = conn.getresponse()
         raw = response.read()
         conn.close()
