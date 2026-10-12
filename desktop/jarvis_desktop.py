@@ -5,7 +5,7 @@ import threading
 import tkinter as tk
 from tkinter import scrolledtext, filedialog, messagebox, simpledialog
 
-from windows_tools import launch_app, open_website, inspect_office_file, ocr_image
+from windows_tools import launch_app, open_website, inspect_office_file, update_excel_cell, ocr_image
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -29,6 +29,7 @@ class JarvisDesktop:
         tk.Button(tools, text="Open app", command=self.open_app).pack(side="left", padx=3)
         tk.Button(tools, text="Open website", command=self.open_site).pack(side="left", padx=3)
         tk.Button(tools, text="Inspect Excel/Word/CSV", command=self.inspect_file).pack(side="left", padx=3)
+        tk.Button(tools, text="Edit Excel cell", command=self.edit_excel_cell).pack(side="left", padx=3)
         tk.Button(tools, text="OCR image", command=self.run_ocr).pack(side="left", padx=3)
         self.status = tk.Label(root, text="Ready", anchor="w"); self.status.pack(fill="x", padx=12, pady=4)
         self.log = scrolledtext.ScrolledText(root, wrap="word", state="disabled", font=("Segoe UI", 10))
@@ -82,6 +83,28 @@ class JarvisDesktop:
             self.show_local_result("Document preview", inspect_office_file(path))
         except Exception as exc:
             messagebox.showerror("Document inspection failed", str(exc), parent=self.root)
+
+    def edit_excel_cell(self):
+        path = filedialog.askopenfilename(parent=self.root, title="Choose .xlsx workbook to edit",
+            filetypes=[("Excel workbook", "*.xlsx")])
+        if not path:
+            return
+        sheet = simpledialog.askstring("Excel sheet", "Exact worksheet name", parent=self.root)
+        cell = simpledialog.askstring("Excel cell", "Cell address (e.g. B4)", parent=self.root)
+        value = simpledialog.askstring("New cell value", "Enter value (stored as text)", parent=self.root)
+        if sheet is None or cell is None or value is None:
+            return
+        try:
+            preview = update_excel_cell(path, sheet, cell, value, confirmed=False)
+            details = (f"Workbook: {preview['filename']}\\nSheet: {preview['sheet']}\\n"
+                       f"Cell: {preview['cell']}\\nOld value: {preview['old_value']}\\n"
+                       f"New value: {preview['new_value']}\\n\\nA timestamped backup will be created. Continue?")
+            if not messagebox.askyesno("Confirm Excel edit", details, parent=self.root):
+                self.status.configure(text="Excel edit cancelled")
+                return
+            self.show_local_result("Excel edit", update_excel_cell(path, sheet, cell, value, confirmed=True))
+        except Exception as exc:
+            messagebox.showerror("Excel edit failed", str(exc), parent=self.root)
 
     def run_ocr(self):
         path = filedialog.askopenfilename(parent=self.root, title="Select an image for OCR",
