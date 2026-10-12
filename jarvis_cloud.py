@@ -266,7 +266,19 @@ class Handler(BaseHTTPRequestHandler):
                     except RuntimeError:
                         self.send_json(502, {"error": "web_search_unavailable", "message": "Search provider is unavailable from the server."})
                         return
-                    self.send_json(200, {"status": "completed", "answer": result["result"], "tool": "web_search"})
+                    search_data = result.get("result", {})
+                    search_rows = search_data.get("results", []) if isinstance(search_data, dict) else []
+                    answer_lines = ["Web search results for: " + str(search_data.get("query", search_match.group(1)))]
+                    for index, item in enumerate(search_rows, 1):
+                        title = str(item.get("title", "")).strip() or "Untitled result"
+                        url = str(item.get("url", "")).strip()
+                        snippet = str(item.get("snippet", "")).strip()
+                        answer_lines.append(f"{index}. {title}\\n{url}" + (f"\\n{snippet}" if snippet else ""))
+                    if not search_rows:
+                        answer_lines.append("No results were returned. Try a different query or verify the search provider is reachable.")
+                    self.send_json(200, {"status": "completed", "answer": "\\n\\n".join(answer_lines),
+                                         "search_results": search_rows, "tool": "web_search",
+                                         "provider": search_data.get("provider", "DuckDuckGo")})
                     return
                 result = core.handle_message(message)
                 # Do not report a successful HTTP response when the AI provider
