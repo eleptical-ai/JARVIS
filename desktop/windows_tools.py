@@ -102,6 +102,51 @@ def inspect_office_file(path: str) -> dict:
             "preview": preview, "tables_preview": tables}
 
 
+def update_excel_cell(path: str, sheet_name: str, cell: str, value: str, *, confirmed: bool = False) -> dict:
+    """Update one XLSX cell only after confirmation, preserving a timestamped backup."""
+    import re
+    import shutil
+    from datetime import datetime
+
+    file_path = Path(path).expanduser().resolve()
+    if file_path.suffix.lower() != ".xlsx" or not file_path.is_file():
+        raise ValueError("Only existing .xlsx files can be edited. Macro-enabled .xlsm is read-only.")
+    if file_path.stat().st_size > 10 * 1024 * 1024:
+        raise ValueError("Files above 10 MB are not supported.")
+    if not re.fullmatch(r"[A-Za-z]{1,3}[1-9][0-9]{0,6}", str(cell).strip()):
+        raise ValueError("Cell address must look like A1 or BC123.")
+    if len(str(value)) > 4000:
+        raise ValueError("Cell text is limited to 4000 characters.")
+    try:
+        import openpyxl
+    except ImportError as exc:
+        raise RuntimeError("Excel support missing. Install openpyxl.") from exc
+    book = openpyxl.load_workbook(file_path)
+    try:
+        if sheet_name not in book.sheetnames:
+            raise ValueError("Sheet not found. Available: " + ", ".join(book.sheetnames[:30]))
+        sheet = book[sheet_name]
+        old_value = sheet[str(cell).upper()].value
+        # Treat user input as literal text, not an executable spreadsheet formula.
+        new_value = str(value)
+        if new_value.startswith(("=", "+", "-", "@")):
+            new_value = "'" + new_value
+        if not confirmed:
+            return {"status": "approval_required", "filename": file_path.name,
+                    "sheet": sheet_name, "cell": str(cell).upper(),
+                    "old_value": str(old_value)[:300], "new_value": new_value[:300]}
+        backup = file_path.with_name(file_path.stem + ".jarvis-backup-" +
+                                     datetime.now().strftime("%Y%m%d-%H%M%S-%f") + file_path.suffix)
+        shutil.copy2(file_path, backup)
+        sheet[str(cell).upper()] = new_value
+        book.save(file_path)
+        return {"status": "completed", "filename": file_path.name, "sheet": sheet_name,
+                "cell": str(cell).upper(), "old_value": str(old_value)[:300],
+                "new_value": new_value[:300], "backup": str(backup)}
+    finally:
+        book.close()
+
+
 def ocr_image(path: str) -> dict:
     """OCR local image with optional Tesseract installation; read-only."""
     file_path = Path(path).expanduser().resolve()
@@ -129,5 +174,6 @@ def tool_catalog() -> list[dict]:
         {"name": "open_website", "description": "Open allow-listed HTTPS sites after confirmation",
          "hosts": sorted(ALLOWED_WEB_HOSTS)},
         {"name": "inspect_office_file", "description": "Read-only preview for local Excel, Word, CSV, TXT, and Markdown files"},
+        {"name": "update_excel_cell", "description": "Update one XLSX cell after explicit approval and create a backup first"},
         {"name": "ocr_image", "description": "Read text from local images using optional Tesseract OCR"},
     ]
