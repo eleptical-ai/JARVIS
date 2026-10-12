@@ -68,6 +68,7 @@ This is an encyclopedia search adapter, **not yet a general-purpose web search e
 - `unit_convert`: length, mass, volume, and time conversions.
 - `text_sha256`: SHA-256 digest for text.
 - `wiki_search`: Wikipedia article search; limited to encyclopedia results.
+- `csv_inspect`: parse a supplied CSV string, return headers, row count, and first 10 rows (up to 500 rows).
 
 ## Deployment checks
 
