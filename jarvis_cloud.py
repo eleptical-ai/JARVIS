@@ -18,6 +18,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 import jarvis_agent_core_v3 as core
+import jarvis_tool_registry as tool_registry
 
 HOST = os.getenv("HOST", "0.0.0.0")
 PORT = int(os.getenv("PORT", os.getenv("JARVIS_PORT", "8080")))
@@ -145,6 +146,12 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(raw)
             return
+        if self.path == "/api/tools":
+            if not self.authorized():
+                return
+            tools = tool_registry.list_tools()
+            self.send_json(200, {"tools": tools, "count": len(tools)})
+            return
         if self.path != "/api/health":
             self.send_json(404, {"error": "not_found"})
             return
@@ -161,7 +168,7 @@ class Handler(BaseHTTPRequestHandler):
         })
 
     def do_POST(self):
-        if self.path not in ("/api/chat", "/api/approve", "/api/public-chat"):
+        if self.path not in ("/api/chat", "/api/approve", "/api/public-chat", "/api/tools/run"):
             self.send_json(404, {"error": "not_found"})
             return
         is_public_chat = self.path == "/api/public-chat"
@@ -193,7 +200,18 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(body, dict):
                 self.send_json(400, {"error": "json_object_required"})
                 return
-            if self.path in ("/api/chat", "/api/public-chat"):
+            if self.path == "/api/tools/run":
+                tool_name = body.get("tool")
+                try:
+                    result = tool_registry.run_tool(tool_name, body.get("arguments", {}))
+                except KeyError:
+                    self.send_json(404, {"error": "tool_not_found"})
+                    return
+                except (ValueError, TypeError, json.JSONDecodeError):
+                    self.send_json(400, {"error": "invalid_tool_arguments"})
+                    return
+                self.send_json(200, result)
+            elif self.path in ("/api/chat", "/api/public-chat"):
                 message = body.get("message") or body.get("text") or body.get("prompt")
                 max_message_length = 2000 if is_public_chat else 8000
                 if not isinstance(message, str) or not message.strip() or len(message) > max_message_length:
