@@ -186,8 +186,9 @@ def ocr_image(path: str, language: str = "eng") -> dict:
         import pytesseract
     except ImportError as exc:
         raise RuntimeError("OCR packages missing. Install Pillow and pytesseract.") from exc
-    if not shutil.which("tesseract") and not getattr(pytesseract.pytesseract, "tesseract_cmd", ""):
-        raise RuntimeError("Tesseract OCR engine is not installed on this Windows PC.")
+    tesseract_cmd = str(getattr(pytesseract.pytesseract, "tesseract_cmd", "tesseract"))
+    if not Path(tesseract_cmd).is_file() and not shutil.which(tesseract_cmd):
+        raise RuntimeError("Tesseract OCR engine is not installed or not on PATH.")
     with Image.open(file_path) as image:
         text = pytesseract.image_to_string(image, lang=language, timeout=20)
     return {"status": "completed", "filename": file_path.name, "language": language, "characters": len(text),
