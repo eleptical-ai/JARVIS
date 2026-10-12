@@ -95,6 +95,31 @@ def _text_hash(args: dict) -> dict:
     return {"algorithm": "sha256", "hex": hashlib.sha256(raw).hexdigest()}
 
 
+def _csv_inspect(args: dict) -> dict:
+    import csv
+    import io
+    raw = args.get("csv", "")
+    if not isinstance(raw, str) or not raw.strip() or len(raw) > MAX_INPUT:
+        raise ValueError("csv must contain 1-8000 characters")
+    try:
+        reader = csv.DictReader(io.StringIO(raw))
+        headers = reader.fieldnames or []
+        if not headers or len(headers) > 100:
+            raise ValueError("CSV must have 1-100 header columns")
+        rows = []
+        row_count = 0
+        for row in reader:
+            row_count += 1
+            if row_count <= 10:
+                rows.append(row)
+            if row_count > 500:
+                raise ValueError("CSV is limited to 500 data rows")
+        return {"columns": headers, "column_count": len(headers), "row_count": row_count,
+                "preview": rows, "preview_rows": len(rows)}
+    except csv.Error as exc:
+        raise ValueError("invalid_csv") from exc
+
+
 def _wiki_search(args: dict) -> dict:
     """Search Wikipedia's public API; no API key and no user-controlled destination URL."""
     from urllib.parse import urlencode
@@ -150,6 +175,7 @@ _TOOLS = {
     "json_format": {"description": "Validate and pretty-print JSON text", "input": {"json": "string"}, "run": _json_format},
     "unit_convert": {"description": "Convert supported length, mass, volume, and time units", "input": {"value": "number", "from": "unit", "to": "unit"}, "run": _unit_convert},
     "text_sha256": {"description": "Calculate SHA-256 for supplied text", "input": {"text": "string"}, "run": _text_hash},
+    "csv_inspect": {"description": "Inspect CSV headers, row count, and a preview of up to 10 rows", "input": {"csv": "string"}, "run": _csv_inspect},
     "wiki_search": {"description": "Search Wikipedia articles over the public MediaWiki API", "input": {"query": "string", "limit": "integer 1-10"}, "run": _wiki_search},
     "url_validate": {"description": "Validate and parse an HTTP(S) URL without making a network request", "input": {"url": "string"}, "run": _url_validate},
 }
