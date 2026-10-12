@@ -68,6 +68,25 @@ This provider adapter requires outbound internet access from the deployed server
 
 This is an encyclopedia search adapter, **not yet a general-purpose web search engine**. Results are fetched at request time; the tool does not crawl or download arbitrary URLs.
 
+## Chat command routing
+
+In the authenticated chat endpoint, explicit commands such as `search: SSC CGL 2026 official notification`, `web search: Chhattisgarh latest news`, or `search web for Python tutorials` route to the registered web search tool and return structured results. This depends on the hosting server's outbound internet and the search provider's current availability.
+
+## Document API
+
+Both endpoints require the configured bearer token:
+
+- `POST /api/documents/extract` — extract text and return a bounded preview.
+- `POST /api/documents/analyze` — extract text and ask the configured AI provider for a summary and key points.
+
+Example body (Base64 is used to transport file bytes):
+
+```json
+{"filename":"notes.txt","content_base64":"SGVsbG8gSkFSVklT"}
+```
+
+Analysis requires a working AI provider configuration. Files are limited to about 1 MB; scanned PDF OCR is not supported.
+
 ## Document extraction
 
 `document_extract` accepts a Base64-encoded file and a filename extension, with a 1 MB input limit. Supported formats: TXT, Markdown, CSV, JSON, log, XML, HTML, DOCX, and best-effort text-based PDF. Example:
