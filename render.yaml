@@ -22,9 +22,9 @@ services:
       - key: JARVIS_PUBLIC_CHAT_WINDOW_SECONDS
         value: "3600"
       - key: AI_BASE_URL
-        value: https://api.openai.com/v1
+        value: https://generativelanguage.googleapis.com/v1beta/openai
       - key: AI_MODEL
-        value: gpt-4o-mini
+        value: gemini-3.8-flash
       - key: CORS_ALLOWED_ORIGINS
         value: ""
       - key: JARVIS_SAFE_MODE
