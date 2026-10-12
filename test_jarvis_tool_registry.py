@@ -54,6 +54,34 @@ class ToolRegistryTests(unittest.TestCase):
                 "filename": "sample.exe", "content_base64": payload
             })
 
+    def test_document_extract_decodes_html_entities(self):
+        import base64
+        payload = base64.b64encode(b"<html><body>A &amp; B</body></html>").decode()
+        result = registry.run_tool("document_extract", {
+            "filename": "sample.html", "content_base64": payload
+        })
+        self.assertIn("A & B", result["result"]["text"])
+
+    def test_document_extract_rejects_bad_base64(self):
+        with self.assertRaises(ValueError):
+            registry.run_tool("document_extract", {
+                "filename": "sample.txt", "content_base64": "%%%invalid%%%"
+            })
+
+    def test_document_extract_docx(self):
+        import base64
+        import io
+        import zipfile
+        xml = b'<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Hello DOCX</w:t></w:r></w:p></w:body></w:document>'
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("word/document.xml", xml)
+        payload = base64.b64encode(buffer.getvalue()).decode()
+        result = registry.run_tool("document_extract", {
+            "filename": "sample.docx", "content_base64": payload
+        })
+        self.assertIn("Hello DOCX", result["result"]["text"])
+
     def test_web_search_rejects_empty_query_without_network(self):
         with self.assertRaises(ValueError):
             registry.run_tool("web_search", {"query": ""})
