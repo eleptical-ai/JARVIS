@@ -247,6 +247,25 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(message, str) or not message.strip() or len(message) > max_message_length:
                     self.send_json(400, {"error": "message_required_or_too_long", "message": "Please enter a message within the allowed length."})
                     return
+                # Explicit search commands use the registered search tool instead of asking
+                # the language model to guess current web results.
+                search_match = None
+                for pattern in (r"(?is)^\\s*(?:web\\s+search|search\\s+web|search)\\s*[:：]\\s*(.+?)\\s*$",
+                                r"(?is)^\\s*search\\s+web\\s+for\\s+(.+?)\\s*$"):
+                    search_match = re.match(pattern, message)
+                    if search_match:
+                        break
+                if search_match:
+                    try:
+                        result = tool_registry.run_tool("web_search", {"query": search_match.group(1), "limit": 5})
+                    except ValueError:
+                        self.send_json(400, {"error": "invalid_search_query"})
+                        return
+                    except RuntimeError:
+                        self.send_json(502, {"error": "web_search_unavailable", "message": "Search provider is unavailable from the server."})
+                        return
+                    self.send_json(200, {"status": "completed", "answer": result["result"], "tool": "web_search"})
+                    return
                 result = core.handle_message(message)
                 # Do not report a successful HTTP response when the AI provider
                 # is unavailable; the web UI can now show a real failure state.
