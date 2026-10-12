@@ -1,0 +1,133 @@
+"""Local-only Windows tools for JARVIS desktop.
+
+Actions are allow-listed and require explicit confirmation. This module is never
+imported by the cloud gateway. Optional OCR/Office dependencies fail closed.
+"""
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+import webbrowser
+from pathlib import Path
+from urllib.parse import urlparse
+
+APP_ALIASES = {
+    "notepad": ["notepad.exe"],
+    "calculator": ["calc.exe"],
+    "paint": ["mspaint.exe"],
+    "file explorer": ["explorer.exe"],
+    "task manager": ["taskmgr.exe"],
+}
+ALLOWED_WEB_HOSTS = {
+    "google.com", "www.google.com", "wikipedia.org", "www.wikipedia.org",
+    "github.com", "www.github.com", "support.microsoft.com", "www.microsoft.com",
+}
+OFFICE_EXTENSIONS = {".xlsx", ".xlsm", ".csv", ".docx", ".txt", ".md"}
+OCR_EXTENSIONS = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff"}
+
+
+def launch_app(alias: str, *, confirmed: bool = False) -> dict:
+    """Launch a fixed Windows app alias; no free-form command execution."""
+    key = str(alias).strip().lower()
+    if key not in APP_ALIASES:
+        raise ValueError("App is not in the JARVIS allow-list.")
+    if not confirmed:
+        return {"status": "approval_required", "action": "launch_app", "app": key}
+    if os.name != "nt":
+        raise RuntimeError("Windows app launching is available only on Windows.")
+    subprocess.Popen(APP_ALIASES[key], shell=False, close_fds=True)
+    return {"status": "completed", "app": key}
+
+
+def open_website(url: str, *, confirmed: bool = False) -> dict:
+    """Open only HTTPS pages on a small allow-list; reject arbitrary destinations."""
+    parsed = urlparse(str(url).strip())
+    host = (parsed.hostname or "").lower()
+    if parsed.scheme != "https" or host not in ALLOWED_WEB_HOSTS or parsed.username or parsed.password:
+        raise ValueError("Only allow-listed HTTPS websites are supported.")
+    if not confirmed:
+        return {"status": "approval_required", "action": "open_website", "url": parsed.geturl()}
+    opened = webbrowser.open(parsed.geturl(), new=2)
+    return {"status": "completed" if opened else "not_opened", "url": parsed.geturl()}
+
+
+def inspect_office_file(path: str) -> dict:
+    """Read a local spreadsheet/document and return a bounded preview; never edits files."""
+    file_path = Path(path).expanduser().resolve()
+    if not file_path.is_file() or file_path.suffix.lower() not in OFFICE_EXTENSIONS:
+        raise ValueError("Choose an existing XLSX, XLSM, CSV, DOCX, TXT, or MD file.")
+    if file_path.stat().st_size > 10 * 1024 * 1024:
+        raise ValueError("Files above 10 MB are not supported.")
+    ext = file_path.suffix.lower()
+    if ext in {".txt", ".md"}:
+        text = file_path.read_text(encoding="utf-8", errors="replace")[:12000]
+        return {"status": "completed", "filename": file_path.name, "format": ext[1:],
+                "preview": text, "characters": len(text)}
+    if ext == ".csv":
+        import csv
+        with file_path.open("r", encoding="utf-8-sig", newline="") as handle:
+            rows = list(csv.reader(handle))[:21]
+        return {"status": "completed", "filename": file_path.name, "format": "csv",
+                "rows_preview": rows, "preview_rows": len(rows)}
+    if ext in {".xlsx", ".xlsm"}:
+        try:
+            import openpyxl
+        except ImportError as exc:
+            raise RuntimeError("Spreadsheet support missing. Install openpyxl to enable it.") from exc
+        book = openpyxl.load_workbook(file_path, read_only=True, data_only=True)
+        try:
+            sheets = []
+            for sheet in book.worksheets[:10]:
+                rows = [[cell for cell in row] for row in sheet.iter_rows(min_row=1, max_row=20,
+                                                                          min_col=1, max_col=12,
+                                                                          values_only=True)]
+                sheets.append({"name": sheet.title, "preview": rows})
+            return {"status": "completed", "filename": file_path.name, "format": "excel",
+                    "sheet_count": len(book.sheetnames), "sheets": sheets}
+        finally:
+            book.close()
+    try:
+        from docx import Document
+    except ImportError as exc:
+        raise RuntimeError("Word support missing. Install python-docx to enable it.") from exc
+    document = Document(file_path)
+    paragraphs = [p.text for p in document.paragraphs if p.text.strip()]
+    tables = []
+    for table in document.tables[:5]:
+        tables.append([[cell.text[:500] for cell in row.cells[:12]] for row in table.rows[:20]])
+    preview = "\\n".join(paragraphs)[:12000]
+    return {"status": "completed", "filename": file_path.name, "format": "docx",
+            "preview": preview, "tables_preview": tables}
+
+
+def ocr_image(path: str) -> dict:
+    """OCR local image with optional Tesseract installation; read-only."""
+    file_path = Path(path).expanduser().resolve()
+    if not file_path.is_file() or file_path.suffix.lower() not in OCR_EXTENSIONS:
+        raise ValueError("Choose an image file: PNG, JPG, BMP, TIF, or TIFF.")
+    if file_path.stat().st_size > 12 * 1024 * 1024:
+        raise ValueError("Image is larger than 12 MB.")
+    try:
+        from PIL import Image
+        import pytesseract
+    except ImportError as exc:
+        raise RuntimeError("OCR packages missing. Install Pillow and pytesseract.") from exc
+    if not shutil.which("tesseract") and not getattr(pytesseract.pytesseract, "tesseract_cmd", ""):
+        raise RuntimeError("Tesseract OCR engine is not installed on this Windows PC.")
+    with Image.open(file_path) as image:
+        text = pytesseract.image_to_string(image, timeout=20)
+    return {"status": "completed", "filename": file_path.name, "characters": len(text),
+            "text": text[:20000], "truncated": len(text) > 20000}
+
+
+def tool_catalog() -> list[dict]:
+    return [
+        {"name": "launch_app", "description": "Open an allow-listed Windows app after confirmation",
+         "inputs": ["notepad", "calculator", "paint", "file explorer", "task manager"]},
+        {"name": "open_website", "description": "Open allow-listed HTTPS sites after confirmation",
+         "hosts": sorted(ALLOWED_WEB_HOSTS)},
+        {"name": "inspect_office_file", "description": "Read-only preview for local Excel, Word, CSV, TXT, and Markdown files"},
+        {"name": "ocr_image", "description": "Read text from local images using optional Tesseract OCR"},
+    ]
