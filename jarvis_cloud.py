@@ -193,8 +193,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             length = int(self.headers.get("Content-Length", "0"))
-            if length < 1 or length > 64_000:
-                self.send_json(413, {"error": "invalid_body_size"})
+            max_body_size = 1_500_000 if self.path in ("/api/documents/extract", "/api/documents/analyze") else 64_000
+            if length < 1 or length > max_body_size:
+                self.send_json(413, {"error": "invalid_body_size", "max_bytes": max_body_size})
                 return
             body = json.loads(self.rfile.read(length).decode("utf-8"))
             if not isinstance(body, dict):
