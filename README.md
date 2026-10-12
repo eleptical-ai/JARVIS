@@ -9,6 +9,8 @@ Personal AI assistant project with a free-first cloud gateway and cross-platform
 - `jarvis_tool_registry.py` — allow-listed tools. It does not expose arbitrary shell commands, arbitrary Python, filesystem mutation, or OS control.
 - `web/` — browser-facing JARVIS interface, tool panel, and document upload/extract/analyze UI.
 - `excel-addin/` — Excel task-pane starter and manifest template.
+- `android/` — Android WebView client project; the client build workflow produces a debug APK artifact.
+- `desktop/` — Windows desktop chat client; the client build workflow packages an EXE artifact.
 - `test_agent_core_v3.py`, `test_cloud_gateway.py`, `test_jarvis_tool_registry.py`, `test_jarvis_cloud_api.py` — core, gateway, registry, and HTTP API regression tests.
 - `render.yaml` — free-tier Render blueprint template.
 - `.github/workflows/jarvis-tests.yml` — CI workflow for all four Python test suites.
@@ -18,6 +20,15 @@ Personal AI assistant project with a free-first cloud gateway and cross-platform
 The repository contains the cloud gateway, web UI, allow-listed tools, document extraction/analysis routes, and automated Python test suites. The CI workflow and Render build command are configured to compile the Python files and run all four suites.
 
 **A configured workflow is not the same as a passing workflow.** Check the GitHub Actions page for the latest run result. The live Render endpoint could not be independently verified from this environment, and no claim is made here that deployment, Excel sideloading, Android APK installation, or Windows EXE installation has passed end-to-end testing.
+
+
+## Build client artifacts
+
+Every push that changes `android/`, `desktop/`, or `.github/workflows/build-clients.yml` triggers the **Build JARVIS clients** workflow. It attempts to build:
+- `jarvis-android-debug-apk` — Android debug APK, intended for personal testing and not Play Store release.
+- `jarvis-windows-exe` — Windows desktop EXE, unsigned and not a production installer.
+
+Open the repository's GitHub Actions page and download the artifacts from a successful run. A workflow file being present does not prove a build succeeded; both artifacts must be present in a completed successful run. The Android app wraps the configured cloud web interface and requires the service to be reachable. The Windows client uses the public-chat API and also requires working server-side AI configuration.
 
 ## Run tests locally
 
