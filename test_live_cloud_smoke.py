@@ -1,0 +1,61 @@
+"""Unit tests for the live-cloud smoke check; no network requests are made."""
+import contextlib
+import io
+import unittest
+from unittest.mock import call, patch
+
+from scripts import live_cloud_smoke as smoke
+
+
+HEALTH = {
+    "service": "JARVIS Cloud Gateway",
+    "core": "online",
+    "public_chat_enabled": True,
+    "ai_configured": True,
+    "model": "gemini-3.8-flash",
+}
+
+
+class LiveCloudSmokeTests(unittest.TestCase):
+    @patch.object(smoke, "fetch")
+    def test_health_and_real_chat_are_both_required(self, fetch):
+        fetch.side_effect = [
+            (200, HEALTH),
+            (200, {"status": "completed", "answer": "Live chat check succeeded."}),
+        ]
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            self.assertEqual(smoke.main(), 0)
+        self.assertEqual(fetch.call_args_list, [
+            call("/api/health"),
+            call("/api/public-chat", {
+                "message": "In one short sentence, confirm that the JARVIS live chat check is working."
+            }, timeout=120),
+        ])
+        self.assertIn("PASS health", output.getvalue())
+        self.assertIn("PASS AI chat", output.getvalue())
+        self.assertNotIn("Live chat check succeeded.", output.getvalue())
+
+    @patch.object(smoke, "fetch")
+    def test_fails_if_ai_is_not_configured(self, fetch):
+        fetch.return_value = (200, {**HEALTH, "ai_configured": False})
+        output = io.StringIO()
+        with contextlib.redirect_stderr(output):
+            self.assertEqual(smoke.main(), 1)
+        self.assertIn("AI_API_KEY is not configured", output.getvalue())
+        fetch.assert_called_once_with("/api/health")
+
+    @patch.object(smoke, "fetch")
+    def test_fails_if_chat_is_degraded(self, fetch):
+        fetch.side_effect = [
+            (200, HEALTH),
+            (200, {"status": "degraded", "answer": "fallback"}),
+        ]
+        output = io.StringIO()
+        with contextlib.redirect_stderr(output):
+            self.assertEqual(smoke.main(), 1)
+        self.assertIn("public AI chat returned no usable answer", output.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()

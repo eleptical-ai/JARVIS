@@ -1,0 +1,35 @@
+name: JARVIS live cloud smoke
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 14 * * *"
+  push:
+    branches: [main]
+    paths:
+      - "jarvis_cloud.py"
+      - "jarvis_agent_core_v3.py"
+      - "web/index.html"
+      - "scripts/live_cloud_smoke.py"
+      - "test_live_cloud_smoke.py"
+      - ".github/workflows/live-cloud-smoke.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jarvis-live-cloud-smoke
+  cancel-in-progress: false
+
+jobs:
+  live-cloud-smoke:
+    name: Verify live health and AI chat
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check live Render health and one public AI chat
+        run: python scripts/live_cloud_smoke.py
