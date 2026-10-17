@@ -10,25 +10,32 @@ Personal AI assistant project with a free-first cloud gateway and cross-platform
 - `web/` — browser-facing JARVIS interface, tool panel, and document upload/extract/analyze UI.
 - `excel-addin/` — Excel task-pane starter and manifest template.
 - `android/` — Android WebView client project; the client build workflow produces a debug APK artifact.
-- `desktop/` — Windows desktop chat client; the client build workflow packages an EXE artifact.
+- `desktop/` — Windows desktop chat client and [Windows installation/troubleshooting guide](desktop/INSTALL_WINDOWS.md).
 - `test_agent_core_v3.py`, `test_cloud_gateway.py`, `test_jarvis_tool_registry.py`, `test_jarvis_cloud_api.py` — core, gateway, registry, and HTTP API regression tests.
 - `render.yaml` — free-tier Render blueprint template.
-- `.github/workflows/jarvis-tests.yml` — CI workflow for all four Python test suites.
+- `.github/workflows/jarvis-tests.yml` — CI workflow for Python test suites.
+- `.github/workflows/build-clients.yml` — Windows EXE and Android debug APK build workflow.
 
 ## Current verified scope
 
-The repository contains the cloud gateway, web UI, allow-listed tools, document extraction/analysis routes, and automated Python test suites. The CI workflow and Render build command are configured to compile the Python files and run all four suites.
+The repository contains the cloud gateway, web UI, allow-listed tools, document extraction/analysis routes, and automated Python test suites. CI is configured to compile the Python files and run the regression suites.
 
-**A configured workflow is not the same as a passing workflow.** Check the GitHub Actions page for the latest run result. The live Render endpoint could not be independently verified from this environment, and no claim is made here that deployment, Excel sideloading, Android APK installation, or Windows EXE installation has passed end-to-end testing.
+A configured workflow is not the same as a passing workflow. Check the [GitHub Actions page](https://github.com/vivekshende812/JARVIS/actions) for the latest run result. A successful build does not prove that deployment, Excel sideloading, Android APK installation, or Windows EXE installation has passed end-to-end testing on your device.
 
+## Download and run JARVIS on Windows
 
-## Build client artifacts
+1. Open [Build JARVIS clients](https://github.com/vivekshende812/JARVIS/actions/workflows/build-clients.yml).
+2. Open the newest successful run (green check mark).
+3. Download the `jarvis-windows-exe` artifact and extract its ZIP.
+4. Run `JARVIS.exe` from the extracted folder.
 
-Every push that changes `android/`, `desktop/`, or `.github/workflows/build-clients.yml` triggers the **Build JARVIS clients** workflow. It attempts to build:
+The EXE is a portable, unsigned desktop client, not a signed installer. Windows SmartScreen may warn. Read [desktop/INSTALL_WINDOWS.md](desktop/INSTALL_WINDOWS.md) for first launch, connection checks, local tools, OCR setup, troubleshooting, and security notes.
+
+Every push that changes `android/`, `desktop/`, `web/`, `jarvis_cloud.py`, `jarvis_tool_registry.py`, or the build workflow triggers the client build workflow. It produces:
 - `jarvis-android-debug-apk` — Android debug APK, intended for personal testing and not Play Store release.
 - `jarvis-windows-exe` — Windows desktop EXE, unsigned and not a production installer.
 
-Open the repository's GitHub Actions page and download the artifacts from a successful run. A workflow file being present does not prove a build succeeded; both artifacts must be present in a completed successful run. The Android app wraps the configured cloud web interface and requires the service to be reachable. The Windows client uses the public-chat API and also requires working server-side AI configuration.
+The Windows app uses the configured cloud service for general chat and requires server-side AI provider configuration. The local allow-listed tools are separate from the cloud chat service.
 
 ## Run tests locally
 
@@ -36,25 +43,26 @@ Use Python 3.12 or a compatible recent Python version:
 
 ```bash
 python -m py_compile jarvis_agent_core_v3.py jarvis_tool_registry.py jarvis_cloud.py test_agent_core_v3.py test_cloud_gateway.py test_jarvis_tool_registry.py test_jarvis_cloud_api.py
-python -m unittest -v test_agent_core_v3 test_cloud_gateway test_jarvis_tool_registry test_jarvis_cloud_api
+python -m unittest -v test_agent_core_v3 test_cloud_gateway test_jarvis_tool_registry test_jarvis_cloud_api test_windows_tools test_live_cloud_smoke
 ```
 
 ## AI provider configuration
 
 The cloud gateway supports two provider modes:
-- `AI_PROVIDER=openai_compatible` (default): use `AI_BASE_URL`, `AI_MODEL`, and `AI_API_KEY` with an OpenAI-compatible `/chat/completions` endpoint. The Render blueprint defaults to Google Gemini OpenAI compatibility (`https://generativelanguage.googleapis.com/v1beta/openai`) and `gemini-3.8-flash` as a free-first starting point; check your AI Studio quota and ensure the project/key is on the free tier. This is quota-limited, not unlimited.
+- `AI_PROVIDER=openai_compatible` (default): use `AI_BASE_URL`, `AI_MODEL`, and `AI_API_KEY` with an OpenAI-compatible `/chat/completions` endpoint. The Render blueprint includes example Google Gemini OpenAI-compatibility settings. Check the provider's current quota and account terms; model names and free eligibility can change.
 - `AI_PROVIDER=anthropic`: use `ANTHROPIC_BASE_URL=https://api.anthropic.com`, `AI_MODEL` set to an available Claude model, and `AI_API_KEY` containing an Anthropic Console API key. This mode calls Anthropic's native `/v1/messages` API.
 
-GitHub Copilot's included model usage is not itself an Anthropic API key or a general-purpose token that a Render service can reuse. Use credentials only through their documented provider interface; do not scrape, copy, or repurpose private session tokens. Claude Console API access and billing/credits depend on the account and plan. Never commit a real key to this repository.
+GitHub Copilot's included model usage is not itself an Anthropic API key or a general-purpose token that a Render service can reuse. Use credentials only through their documented provider interface; do not scrape, copy, or repurpose private session tokens. Provider API access and billing/credits depend on the account and plan. Never commit a real key to this repository.
 
 ## Render deployment notes
 
 - Keep the service on the free plan unless you explicitly choose otherwise.
-- Set `AI_API_KEY` only if you have a valid provider key and remaining quota. A provider key is not guaranteed to be free.
-- Render generates `JARVIS_API_TOKEN` from the blueprint setting; keep it secret and do not paste it into public issues or screenshots.
-- The blueprint's default AI endpoint/model are examples. Update them to match the provider configured in the Render dashboard.
-- Use `/api/health` to inspect service status after deployment. A healthy HTTP endpoint alone does not prove AI chat works; test authenticated chat separately.
-- The public-chat route, if enabled, is rate-limited by client IP. Public deployments should add stronger abuse controls and per-user authentication before broad release.
+- Render free-service availability, sleep behavior, quotas, and terms can change.
+- Set `AI_API_KEY` only if you have a valid provider key and have confirmed the quota/price for your account. A provider key is not guaranteed to be free.
+- Keep `JARVIS_API_TOKEN` secret; the blueprint can generate it automatically.
+- Set `CORS_ALLOWED_ORIGINS` to the exact HTTPS origin hosting the Excel task pane, not a wildcard.
+- Use `/api/health` to inspect service status after deployment. A healthy HTTP endpoint does not prove AI chat works or that quota remains.
+- Public chat is rate-limited by client IP. Public deployments should add stronger abuse controls and per-user authentication before broad release.
 
 ## Security and product limitations
 
@@ -63,12 +71,15 @@ GitHub Copilot's included model usage is not itself an Anthropic API key or a ge
 - The Excel manifest contains deployment-specific URLs and must be configured for the actual HTTPS origin before sideloading.
 - The task-pane token field is suitable only for a trusted personal test setup. Do not ship a shared bearer token to a public multi-user client.
 - File-based memory is not tenant-isolated and is not production-ready for multiple users.
-- An installable Android APK and signed Windows EXE are separate build deliverables; they are not considered complete until built and installed/tested on target devices.
+- OCR in the Windows client additionally requires the external Tesseract engine and suitable language data.
+- The Windows EXE is unsigned and is not considered fully installed/tested until run on the target PC.
+- Do not put API keys, bearer tokens, or private service credentials in commits, screenshots, public issues, or chat messages.
 
 ## Free-first next steps
 
-1. Review the latest GitHub Actions result.
+1. Review the latest [GitHub Actions result](https://github.com/vivekshende812/JARVIS/actions).
 2. Confirm Render build and live health status.
-3. Test authenticated AI chat, tools, and document extraction against the deployed service.
-4. Replace Excel manifest placeholders and test the add-in in Excel 2021.
-5. Build and install the Android APK and Windows EXE using their platform toolchains.
+3. Test authenticated API routes, public AI chat, tools, and document extraction against the deployed service.
+4. Replace Excel manifest placeholders and test the add-in in Excel.
+5. Download the latest Windows EXE and test it on the target PC.
+6. Verify provider quota and billing settings before making AI requests you expect to be free.
