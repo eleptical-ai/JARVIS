@@ -6,6 +6,7 @@ import tkinter as tk
 from tkinter import scrolledtext, filedialog, messagebox, simpledialog
 
 from windows_tools import launch_app, open_website, keyboard_shortcut, inspect_office_file, update_excel_cell, ocr_image
+from jarvis_self_improvement import CATEGORIES, build_review, record_feedback
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -32,6 +33,7 @@ class JarvisDesktop:
         tk.Button(tools, text="Inspect Excel/Word/CSV", command=self.inspect_file).pack(side="left", padx=3)
         tk.Button(tools, text="Edit Excel cell", command=self.edit_excel_cell).pack(side="left", padx=3)
         tk.Button(tools, text="OCR image", command=self.run_ocr).pack(side="left", padx=3)
+        tk.Button(tools, text="Self-improvement", command=self.open_improvement_center).pack(side="left", padx=3)
         self.status = tk.Label(root, text="Ready", anchor="w"); self.status.pack(fill="x", padx=12, pady=4)
         self.log = scrolledtext.ScrolledText(root, wrap="word", state="disabled", font=("Segoe UI", 10))
         self.log.pack(fill="both", expand=True, padx=12, pady=8)
@@ -135,6 +137,64 @@ class JarvisDesktop:
             self.show_local_result("OCR result", ocr_image(path, language.strip().lower()))
         except Exception as exc:
             messagebox.showerror("OCR unavailable", str(exc), parent=self.root)
+
+    def open_improvement_center(self):
+        window = tk.Toplevel(self.root)
+        window.title("JARVIS • Self-improvement")
+        window.geometry("680x540")
+        window.transient(self.root)
+
+        tk.Label(window, text="Recursive self-improvement review",
+                 font=("Segoe UI", 13, "bold")).pack(anchor="w", padx=12, pady=(12, 4))
+        tk.Label(window, text=(
+            "Cycle: feedback → review → suggested tests → human-approved code change. "
+            "Feedback stays in a local file; this feature never edits code automatically. "
+            "Do not enter passwords, API keys, tokens, or private documents."
+        ), wraplength=640, justify="left").pack(anchor="w", padx=12, pady=(0, 8))
+
+        category = tk.StringVar(value="accuracy")
+        row = tk.Frame(window); row.pack(fill="x", padx=12)
+        tk.Label(row, text="Category").pack(side="left")
+        tk.OptionMenu(row, category, *CATEGORIES).pack(side="left", padx=8)
+
+        tk.Label(window, text="What should JARVIS improve?").pack(anchor="w", padx=12, pady=(8, 2))
+        entry = tk.Text(window, height=5, wrap="word")
+        entry.pack(fill="x", padx=12)
+
+        output = scrolledtext.ScrolledText(window, height=12, wrap="word", state="disabled")
+        output.pack(fill="both", expand=True, padx=12, pady=8)
+
+        def show_review():
+            review = build_review()
+            lines = [
+                f"Improvement cycle / feedback entries: {review['cycle']}",
+                "Local only: yes | Automatic code changes: no",
+                "",
+            ]
+            if not review["suggestions"]:
+                lines.append("No feedback recorded yet. Add a specific example above.")
+            for item in review["suggestions"]:
+                lines.append(f"{item['category'].title()} ({item['feedback_count']}): {item['suggestion']}")
+            output.configure(state="normal")
+            output.delete("1.0", "end")
+            output.insert("1.0", "\\n".join(lines))
+            output.configure(state="disabled")
+
+        def save_entry():
+            feedback = entry.get("1.0", "end").strip()
+            try:
+                saved = record_feedback(feedback, category.get())
+            except ValueError as exc:
+                messagebox.showwarning("Feedback not saved", str(exc), parent=window)
+                return
+            entry.delete("1.0", "end")
+            show_review()
+            self.status.configure(text=f"Local improvement feedback saved ({saved['count']})")
+
+        buttons = tk.Frame(window); buttons.pack(fill="x", padx=12, pady=(0, 12))
+        tk.Button(buttons, text="Save feedback locally", command=save_entry).pack(side="left")
+        tk.Button(buttons, text="Review suggestions", command=show_review).pack(side="left", padx=8)
+        show_review()
 
     def write(self, who, text):
         self.log.configure(state="normal")
