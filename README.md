@@ -14,6 +14,7 @@ Personal AI assistant project with a free-first cloud gateway and cross-platform
 - `jarvis_self_improvement.py` — bounded local feedback journal and deterministic improvement-review suggestions; it never edits code or uploads feedback.
 - `jarvis_diagnostics.py` — read-only local diagnostics for required project files, Python runtime, and optional packages.
 - `jarvis_project_diff.py` — read-only SHA-256 comparison of two project folders.
+- `jarvis_client_utils.py` — validates desktop server URLs (HTTPS required except localhost development).
 - `JARVIS_DEV_TOOLS.md` — quick-start commands for diagnostics, project comparison, and safe self-improvement.
 - `test_agent_core_v3.py`, `test_cloud_gateway.py`, `test_jarvis_tool_registry.py`, `test_jarvis_cloud_api.py` — core, gateway, registry, and HTTP API regression tests.
 - `render.yaml` — free-tier Render blueprint template.
@@ -60,7 +61,7 @@ The report checks required source files, Python compatibility, and selected opti
 Use Python 3.12 or a compatible recent Python version:
 
 ```bash
-python -m py_compile jarvis_agent_core_v3.py jarvis_tool_registry.py jarvis_cloud.py test_agent_core_v3.py test_cloud_gateway.py test_jarvis_tool_registry.py test_jarvis_cloud_api.py test_jarvis_self_improvement.py test_jarvis_diagnostics.py test_jarvis_project_diff.py
+python -m py_compile jarvis_agent_core_v3.py jarvis_tool_registry.py jarvis_cloud.py test_agent_core_v3.py test_cloud_gateway.py test_jarvis_tool_registry.py test_jarvis_cloud_api.py test_jarvis_self_improvement.py test_jarvis_diagnostics.py test_jarvis_project_diff.py test_jarvis_client_utils.py
 python -m unittest -v test_agent_core_v3 test_cloud_gateway test_jarvis_tool_registry test_jarvis_cloud_api test_jarvis_self_improvement test_windows_tools test_live_cloud_smoke
 ```
 
