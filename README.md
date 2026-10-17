@@ -11,6 +11,7 @@ Personal AI assistant project with a free-first cloud gateway and cross-platform
 - `excel-addin/` — Excel task-pane starter and manifest template.
 - `android/` — Android WebView client project; the client build workflow produces a debug APK artifact.
 - `desktop/` — Windows desktop chat client and [Windows installation/troubleshooting guide](desktop/INSTALL_WINDOWS.md).
+- `jarvis_self_improvement.py` — bounded local feedback journal and deterministic improvement-review suggestions; it never edits code or uploads feedback.
 - `test_agent_core_v3.py`, `test_cloud_gateway.py`, `test_jarvis_tool_registry.py`, `test_jarvis_cloud_api.py` — core, gateway, registry, and HTTP API regression tests.
 - `render.yaml` — free-tier Render blueprint template.
 - `.github/workflows/jarvis-tests.yml` — CI workflow for Python test suites.
@@ -42,9 +43,13 @@ The Windows app uses the configured cloud service for general chat and requires 
 Use Python 3.12 or a compatible recent Python version:
 
 ```bash
-python -m py_compile jarvis_agent_core_v3.py jarvis_tool_registry.py jarvis_cloud.py test_agent_core_v3.py test_cloud_gateway.py test_jarvis_tool_registry.py test_jarvis_cloud_api.py
-python -m unittest -v test_agent_core_v3 test_cloud_gateway test_jarvis_tool_registry test_jarvis_cloud_api test_windows_tools test_live_cloud_smoke
+python -m py_compile jarvis_agent_core_v3.py jarvis_tool_registry.py jarvis_cloud.py test_agent_core_v3.py test_cloud_gateway.py test_jarvis_tool_registry.py test_jarvis_cloud_api.py test_jarvis_self_improvement.py
+python -m unittest -v test_agent_core_v3 test_cloud_gateway test_jarvis_tool_registry test_jarvis_cloud_api test_jarvis_self_improvement test_windows_tools test_live_cloud_smoke
 ```
+
+## Recursive self-improvement (safe mode)
+
+The Windows desktop client includes a **Self-improvement** panel. It records feedback you explicitly enter in `~/.jarvis/self_improvement.json` (or the path set by `JARVIS_IMPROVEMENT_FILE`) and groups recurring themes into suggestions for regression tests and workflow improvements. The journal is bounded to 200 entries and 2,000 characters per entry. It is local-only and does not store chat transcripts, call an AI provider, edit source code, execute commands, or upload feedback. Review suggestions, then make code changes separately with a backup and tests; keep security and approval gates enabled.
 
 ## AI provider configuration
 
