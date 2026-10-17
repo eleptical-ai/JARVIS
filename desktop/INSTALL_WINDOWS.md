@@ -21,7 +21,7 @@ The desktop client defaults to the configured JARVIS cloud URL. It needs an inte
 3. Open `JARVIS.exe`, send a harmless test message such as `Namaste JARVIS, introduce yourself in one sentence.`
 4. If chat fails, note the exact error in the app. A server/provider configuration or quota issue cannot be fixed by reinstalling the EXE alone.
 
-If the default server changes, replace the Server URL in the app with the correct HTTPS base URL, without a trailing slash.
+If the default server changes, use an HTTPS base URL without a trailing slash. HTTP is accepted only for localhost development; do not send private messages to a server you do not control.
 
 ## 3. Available desktop tools
 
@@ -31,14 +31,19 @@ If the default server changes, replace the Server URL in the app with the correc
 - Read a bounded preview of XLSX/XLSM/CSV/DOCX/TXT/MD files.
 - Edit one cell in an XLSX workbook after confirmation; JARVIS creates a timestamped backup first. Formula-like values are stored as text. XLSM files are read-only.
 - OCR supported image files if the Tesseract OCR engine and requested language data are installed.
+- Record feedback and review local improvement suggestions from **Self-improvement**; this does not auto-edit code or upload feedback.
 
 The cloud chat does not gain arbitrary shell, PowerShell, Python, or unrestricted remote-control access from these local tools.
 
-## 4. OCR setup (optional)
+## 4. Recursive self-improvement
+
+Use **Self-improvement** in the desktop app to save concise feedback under accuracy, usability, speed, voice, tools, or other. The journal is stored locally at `%USERPROFILE%\\.jarvis\\self_improvement.json` unless `JARVIS_IMPROVEMENT_FILE` overrides it. It keeps at most 200 entries, with up to 2,000 characters per entry. Do not enter passwords, API keys, tokens, or private documents. The review only suggests improvements; source code changes require a separate review, backup, and tests.
+
+## 5. OCR setup (optional)
 
 The packaged EXE includes Python OCR wrappers and image libraries, but **does not include the external Tesseract executable or its language data**. To enable OCR, install Tesseract from a trusted source and ensure it is on PATH. Hindi OCR requires Hindi language data; `eng+hin` fails if either language pack is missing.
 
-## 5. Free-first and privacy notes
+## 6. Free-first and privacy notes
 
 - No paid plan or billing is required to download/run the EXE itself.
 - Cloud AI calls depend on the server's configured provider. Free quotas may be limited or change; never assume unlimited free use.
@@ -47,7 +52,7 @@ The packaged EXE includes Python OCR wrappers and image libraries, but **does no
 - Use sample documents first. Keep backups before editing important workbooks.
 - The Windows EXE is unsigned, so Windows SmartScreen may warn. Only run a build downloaded from your trusted private repository after reviewing the workflow/source.
 
-## 6. Troubleshooting
+## 7. Troubleshooting
 
 - **EXE does not open:** download the latest successful artifact and extract the ZIP fully before running it.
 - **SmartScreen warning:** verify the download came from your private repository and inspect the Actions run before deciding whether to continue.

@@ -1,12 +1,21 @@
 """Small Windows-friendly JARVIS desktop chat client; standard library only."""
 import json
 import os
+import sys
+from pathlib import Path
 import threading
 import tkinter as tk
 from tkinter import scrolledtext, filedialog, messagebox, simpledialog
 
 from windows_tools import launch_app, open_website, keyboard_shortcut, inspect_office_file, update_excel_cell, ocr_image
+
+# Keep both direct script launches and PyInstaller builds able to import root-level modules.
+PROJECT_ROOT = str(Path(__file__).resolve().parent.parent)
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
+
 from jarvis_self_improvement import CATEGORIES, build_review, record_feedback
+from jarvis_client_utils import normalize_server_url
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -206,6 +215,12 @@ class JarvisDesktop:
         message = self.message.get().strip()
         server = self.server.get().strip().rstrip("/")
         if not message or not server: return
+        try:
+            server = normalize_server_url(server)
+            self.server.set(server)
+        except ValueError as exc:
+            messagebox.showwarning("Invalid server URL", str(exc), parent=self.root)
+            return
         self.message.set("")
         self.write("You", message)
         self.status.configure(text="JARVIS is thinking…")

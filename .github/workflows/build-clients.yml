@@ -9,6 +9,27 @@ on:
       - "web/**"
       - "jarvis_cloud.py"
       - "jarvis_tool_registry.py"
+      - "jarvis_agent_core_v3.py"
+      - "jarvis_self_improvement.py"
+      - "jarvis_diagnostics.py"
+      - "jarvis_project_diff.py"
+      - "jarvis_client_utils.py"
+      - "test_jarvis_diagnostics.py"
+      - "test_jarvis_project_diff.py"
+      - "test_jarvis_client_utils.py"
+      - "test_jarvis_self_improvement.py"
+      - ".github/workflows/build-clients.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "android/**"
+      - "desktop/**"
+      - "web/**"
+      - "jarvis_cloud.py"
+      - "jarvis_tool_registry.py"
+      - "jarvis_agent_core_v3.py"
+      - "jarvis_self_improvement.py"
+      - "test_jarvis_self_improvement.py"
       - ".github/workflows/build-clients.yml"
   workflow_dispatch:
 
@@ -57,6 +78,7 @@ jobs:
         run: >-
           python -m PyInstaller --noconfirm --clean --onefile --windowed
           --name JARVIS
+          --paths .
           --collect-all openpyxl
           --collect-all docx
           --collect-all PIL
