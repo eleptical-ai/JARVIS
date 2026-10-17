@@ -21,7 +21,7 @@ The desktop client defaults to the configured JARVIS cloud URL. It needs an inte
 3. Open `JARVIS.exe`, send a harmless test message such as `Namaste JARVIS, introduce yourself in one sentence.`
 4. If chat fails, note the exact error in the app. A server/provider configuration or quota issue cannot be fixed by reinstalling the EXE alone.
 
-If the default server changes, replace the Server URL in the app with the correct HTTPS base URL, without a trailing slash.
+If the default server changes, use an HTTPS base URL without a trailing slash. HTTP is accepted only for localhost development; do not send private messages to a server you do not control.
 
 ## 3. Available desktop tools
 
