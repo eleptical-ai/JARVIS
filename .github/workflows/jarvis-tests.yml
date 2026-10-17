@@ -25,4 +25,4 @@ jobs:
       - name: Compile all Python modules and tests
         run: python -m py_compile jarvis_agent_core_v3.py jarvis_tool_registry.py jarvis_self_improvement.py jarvis_diagnostics.py jarvis_cloud.py desktop/windows_tools.py desktop/jarvis_desktop.py test_windows_tools.py test_agent_core_v3.py test_cloud_gateway.py test_jarvis_tool_registry.py test_jarvis_cloud_api.py test_jarvis_self_improvement.py test_jarvis_diagnostics.py
       - name: Run all Python test suites
-        run: python -m unittest -v test_agent_core_v3 test_cloud_gateway test_jarvis_tool_registry test_jarvis_cloud_api test_jarvis_self_improvement test_windows_tools test_live_cloud_smoke
+        run: python -m unittest -v test_agent_core_v3 test_cloud_gateway test_jarvis_tool_registry test_jarvis_cloud_api test_jarvis_self_improvement test_jarvis_diagnostics test_windows_tools test_live_cloud_smoke
