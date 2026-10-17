@@ -9,6 +9,21 @@ on:
       - "web/**"
       - "jarvis_cloud.py"
       - "jarvis_tool_registry.py"
+      - "jarvis_agent_core_v3.py"
+      - "jarvis_self_improvement.py"
+      - "test_jarvis_self_improvement.py"
+      - ".github/workflows/build-clients.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "android/**"
+      - "desktop/**"
+      - "web/**"
+      - "jarvis_cloud.py"
+      - "jarvis_tool_registry.py"
+      - "jarvis_agent_core_v3.py"
+      - "jarvis_self_improvement.py"
+      - "test_jarvis_self_improvement.py"
       - ".github/workflows/build-clients.yml"
   workflow_dispatch:
 
