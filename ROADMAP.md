@@ -3,7 +3,7 @@
 This roadmap tracks the next steps toward a reliable personal JARVIS assistant. Items are planned work, not claims that a feature is already implemented or tested.
 
 ## 1. Stabilize the existing project
-- [ ] Review the latest GitHub Actions test and client-build results; fix failing checks.
+- [x] Review the latest GitHub Actions Python test and build checks for the OpenAI integration; latest checks passed on the merged commit.\n- [ ] Verify client-build workflows and install APK/EXE on target devices.
 - [ ] Verify cloud health, authentication, CORS, rate limits, and AI-provider configuration.
 - [ ] Test web chat, memory behavior, allow-listed tools, and document analysis.
 - [ ] Keep risky actions behind explicit approval; do not expose arbitrary shell or code execution.
@@ -27,7 +27,7 @@ This roadmap tracks the next steps toward a reliable personal JARVIS assistant. 
 - [x] Detect common file signatures, calculate SHA-256/MD5 hashes, list bounded printable strings, and preview ZIP/APK metadata without running the file.
 - [x] Register the tool in JARVIS's allow-listed tool registry so the existing `/api/tools` and `/api/tools/run` routes can discover it.
 - [x] Add regression tests for basic analysis and invalid base64 input.
-- [ ] Verify GitHub Actions results and run the regression suite.
+- [x] Verify GitHub Actions Python regression suite for the merged integration; checks passed.\n- [ ] Verify the deployed API and web UI expose and can invoke the tool end-to-end.
 - [ ] Verify the deployed API and web UI expose and can invoke the tool end-to-end.
 - [ ] Consider deeper formats (PE sections/imports, DEX/ELF metadata) only with bounded parsers and tests.
 
@@ -45,15 +45,15 @@ Goal: help the user discover relevant conversations or communities and manage th
 - [ ] Add tests for consent, permissions, rate limits, error handling, and stop behavior.
 
 ## 6. OpenAI Platform: Deep Research + Thinking
-**Status:** Integration plan committed; provider implementation and live verification remain incomplete. See [OPENAI_PLATFORM_INTEGRATION.md](OPENAI_PLATFORM_INTEGRATION.md).
+**Status:** Responses adapter, explicit research routing, mocked tests, and CI/deployment build checks are merged to `main`; live API/deployment verification remains incomplete. See [OPENAI_PLATFORM_INTEGRATION.md](OPENAI_PLATFORM_INTEGRATION.md).
 
-- [ ] Add a dedicated OpenAI Responses API provider adapter while preserving existing provider modes.
+- [x] Add a dedicated OpenAI Responses API provider adapter while preserving existing provider modes.
 - [ ] Configure server-side API credentials safely; never commit keys or bundle them into clients.
-- [ ] Add model-supported reasoning-effort (“thinking”) configuration with validation and useful errors.
-- [ ] Add explicit research mode with web search and usable source citations where supported.
+- [x] Add configurable reasoning-effort (“thinking”) with basic value validation; model-specific compatibility still needs live verification.
+- [x] Add explicit research mode with hosted web search and source citation extraction.
 - [ ] Bound tool calls, timeouts, response sizes, rate limits, and per-request cost.
-- [ ] Test mocked success, authentication failures, quota/rate-limit failures, timeouts, malformed output, citation handling, and secret redaction.
-- [ ] Run the full regression suite and CI workflows; deploy and verify an authenticated real request.
+- [x] Test mocked success, missing keys, invalid reasoning effort, HTTP authentication failure handling, and citation parsing.\n- [ ] Add explicit tests for quota/rate-limit responses, timeouts, and malformed payloads.
+- [x] Run the full Python regression suite and CI workflows on the merged commit.\n- [ ] Configure the server-side OpenAI key/model, deploy, and verify an authenticated live chat and research request.
 - [ ] Document API billing/quotas and rollback steps.
 
 ## 7. Release readiness
