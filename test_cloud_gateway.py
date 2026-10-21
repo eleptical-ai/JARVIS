@@ -59,6 +59,41 @@ class CloudGatewayTests(unittest.TestCase):
         except HTTPError as exc:
             return exc.code, exc.headers, json.loads(exc.read().decode())
 
+    def test_openai_responses_provider_routes_normal_chat(self):
+        old = (cloud.AI_API_KEY, cloud.AI_PROVIDER, cloud.AI_MODEL)
+        try:
+            cloud.AI_API_KEY = "test-openai-key"
+            cloud.AI_PROVIDER = "openai_responses"
+            cloud.AI_MODEL = "test-reasoning-model"
+            with patch.object(cloud.openai_responses, "responses_chat",
+                              return_value=("OpenAI answer", None, [])) as mocked:
+                answer, error = cloud.cloud_chat("Hello", {"facts": []})
+            self.assertEqual(answer, "OpenAI answer")
+            self.assertIsNone(error)
+            mocked.assert_called_once()
+            self.assertEqual(mocked.call_args.args[0], "Hello")
+            self.assertEqual(mocked.call_args.args[2], "test-openai-key")
+            self.assertEqual(mocked.call_args.args[3], "test-reasoning-model")
+            self.assertFalse(mocked.call_args.kwargs.get("research", False))
+        finally:
+            cloud.AI_API_KEY, cloud.AI_PROVIDER, cloud.AI_MODEL = old
+
+    def test_openai_responses_provider_routes_explicit_research(self):
+        old = (cloud.AI_API_KEY, cloud.AI_PROVIDER, cloud.AI_MODEL)
+        try:
+            cloud.AI_API_KEY = "test-openai-key"
+            cloud.AI_PROVIDER = "openai_responses"
+            cloud.AI_MODEL = "test-reasoning-model"
+            with patch.object(cloud.openai_responses, "responses_chat",
+                              return_value=("Research answer", None, [{"title": "Source", "url": "https://example.com"}])) as mocked:
+                answer, error = cloud.cloud_chat("Deep research: latest battery recycling", {"facts": []})
+            self.assertEqual(answer, "Research answer\\n\\nSources:\\n- Source: https://example.com")
+            self.assertIsNone(error)
+            self.assertEqual(mocked.call_args.args[0], "latest battery recycling")
+            self.assertTrue(mocked.call_args.kwargs.get("research"))
+        finally:
+            cloud.AI_API_KEY, cloud.AI_PROVIDER, cloud.AI_MODEL = old
+
     def test_anthropic_provider_uses_native_messages_api(self):
         from unittest.mock import patch, MagicMock
         old = (cloud.AI_API_KEY, cloud.AI_PROVIDER, cloud.AI_MODEL, cloud.ANTHROPIC_BASE_URL)
