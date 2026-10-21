@@ -335,6 +335,12 @@ def _document_extract(args: dict) -> dict:
             "note": "PDF extraction is best-effort; scanned PDFs require OCR." if ext == "pdf" else ""}
 
 
+def _reverse_engineering(args: dict) -> dict:
+    """Delegate to the bounded static-only file analyzer."""
+    from jarvis_reverse_engineering import analyze_file
+    return analyze_file(args)
+
+
 def _url_validate(args: dict) -> dict:
     raw = args.get("url", "")
     if not isinstance(raw, str) or len(raw) > 2048:
@@ -360,6 +366,7 @@ _TOOLS = {
     "web_search": {"description": "Search the public web through DuckDuckGo HTML results", "input": {"query": "string", "limit": "integer 1-10"}, "run": _web_search},
     "wiki_search": {"description": "Search Wikipedia articles over the public MediaWiki API", "input": {"query": "string", "limit": "integer 1-10"}, "run": _wiki_search},
     "url_validate": {"description": "Validate and parse an HTTP(S) URL without making a network request", "input": {"url": "string"}, "run": _url_validate},
+    "reverse_engineering": {"description": "Safely inspect a supplied file (max 5 MiB): identify format, calculate hashes, extract printable strings, and preview ZIP/APK metadata without executing it", "input": {"filename": "string", "content_base64": "base64 string"}, "run": _reverse_engineering},
 }
 
 
