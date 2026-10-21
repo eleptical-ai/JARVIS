@@ -7,7 +7,7 @@ class ToolRegistryTests(unittest.TestCase):
     def test_tool_catalog(self):
         names = {item["name"] for item in registry.list_tools()}
         self.assertTrue({"calculator", "date_time", "text_stats", "json_format",
-                         "url_validate", "unit_convert", "text_sha256", "wiki_search", "web_search", "csv_inspect", "document_extract", "reverse_engineering"}.issubset(names))
+                         "url_validate", "unit_convert", "text_sha256", "wiki_search", "web_search", "csv_inspect", "document_extract", "reverse_engineering", "reverse_engagement"}.issubset(names))
 
     def test_calculator(self):
         result = registry.run_tool("calculator", {"expression": "(12 + 8) * 3"})
@@ -110,6 +110,28 @@ class ToolRegistryTests(unittest.TestCase):
     def test_reverse_engineering_rejects_bad_base64(self):
         with self.assertRaises(ValueError):
             registry.run_tool("reverse_engineering", {"filename": "sample.bin", "content_base64": "%%%"})
+
+    def test_reverse_engagement_returns_review_only_suggestion(self):
+        result = registry.run_tool("reverse_engagement", {
+            "post_text": "We learned that small experiments improve product onboarding.",
+            "goal": "ask_question",
+            "tone": "curious",
+            "platform": "LinkedIn",
+            "audience_context": "Product designers"
+        })
+        data = result["result"]
+        self.assertEqual(data["mode"], "suggestion_only")
+        self.assertFalse(data["sent"])
+        self.assertTrue(data["requires_user_review"])
+        self.assertEqual(data["platform"], "LinkedIn")
+        self.assertEqual(len(data["draft_replies"]), 1)
+        self.assertTrue(data["engagement_plan"])
+
+    def test_reverse_engagement_rejects_invalid_goal_and_empty_post(self):
+        with self.assertRaises(ValueError):
+            registry.run_tool("reverse_engagement", {"post_text": "hello", "goal": "mass_follow"})
+        with self.assertRaises(ValueError):
+            registry.run_tool("reverse_engagement", {"post_text": " "})
 
     def test_unknown_tool(self):
         with self.assertRaises(KeyError):
