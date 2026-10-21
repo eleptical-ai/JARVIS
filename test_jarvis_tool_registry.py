@@ -7,7 +7,7 @@ class ToolRegistryTests(unittest.TestCase):
     def test_tool_catalog(self):
         names = {item["name"] for item in registry.list_tools()}
         self.assertTrue({"calculator", "date_time", "text_stats", "json_format",
-                         "url_validate", "unit_convert", "text_sha256", "wiki_search", "web_search", "csv_inspect", "document_extract"}.issubset(names))
+                         "url_validate", "unit_convert", "text_sha256", "wiki_search", "web_search", "csv_inspect", "document_extract", "reverse_engineering"}.issubset(names))
 
     def test_calculator(self):
         result = registry.run_tool("calculator", {"expression": "(12 + 8) * 3"})
@@ -98,6 +98,18 @@ class ToolRegistryTests(unittest.TestCase):
     def test_wiki_search_rejects_empty_query_without_network(self):
         with self.assertRaises(ValueError):
             registry.run_tool("wiki_search", {"query": ""})
+
+    def test_reverse_engineering_static_analysis(self):
+        import base64
+        payload = base64.b64encode(b\"MZ\" + b\"hello world\" + b\"powershell\").decode()
+        result = registry.run_tool(\"reverse_engineering\", {\"filename\": \"sample.exe\", \"content_base64\": payload})
+        self.assertEqual(result[\"result\"][\"file_type\"], \"PE/DOS executable (MZ header; PE signature not fully validated)\")
+        self.assertFalse(result[\"result\"][\"executed\"])
+        self.assertTrue(result[\"result\"][\"indicators\"])
+
+    def test_reverse_engineering_rejects_bad_base64(self):
+        with self.assertRaises(ValueError):
+            registry.run_tool(\"reverse_engineering\", {\"filename\": \"sample.bin\", \"content_base64\": \"%%%\"})
 
     def test_unknown_tool(self):
         with self.assertRaises(KeyError):
