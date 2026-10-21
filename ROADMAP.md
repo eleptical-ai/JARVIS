@@ -32,16 +32,16 @@ This roadmap tracks the next steps toward a reliable personal JARVIS assistant. 
 - [ ] Consider deeper formats (PE sections/imports, DEX/ELF metadata) only with bounded parsers and tests.
 
 ## 5. Reverse Engagement Tool
-**Status:** Planned — requirements and supported platforms need to be confirmed.
+**Status:** A safe suggestion-only prototype is registered and covered by unit tests. Platform integrations, live discovery, and publishing are not implemented.
 
 Goal: help the user discover relevant conversations or communities and manage thoughtful, user-approved engagement, rather than automatically spamming people.
 
-- [ ] Confirm what “reverse engagement” means for this project and which platforms are in scope.
+- [x] Define an initial safe scope: user-supplied public-post text to reply suggestions and an engagement plan, with no automated posting.\n- [ ] Confirm target platforms and what platform-specific discovery means for this project.
 - [ ] Define permitted actions (for example: find relevant public posts/accounts, prepare reply suggestions, or track engagement outcomes).
 - [ ] Use official APIs and platform rules; do not scrape private data, bypass access controls, or automate likes/follows/comments/messages in ways that violate platform policies.
 - [ ] Require user review and confirmation before any post, comment, follow, or message is sent.
 - [ ] Add rate limits, duplicate-action prevention, audit logs, and a clear pause/stop control.
-- [ ] Start in read-only / suggestion mode; test with mock data before enabling any approved integrations.
+- [x] Start in suggestion-only mode; add unit tests for the draft output and invalid inputs.\n- [ ] Test the deployed `/api/tools` and `/api/tools/run` path end-to-end.
 - [ ] Add tests for consent, permissions, rate limits, error handling, and stop behavior.
 
 ## 6. OpenAI Platform: Deep Research + Thinking
