@@ -360,7 +360,7 @@ def _reverse_engagement(args: dict) -> dict:
         raise ValueError("platform must be a string of at most 60 characters")
     if not isinstance(context, str) or len(context) > 500:
         raise ValueError("audience_context must be a string of at most 500 characters")
-    clean = re.sub(r"\\s+", " ", post).strip()
+    clean = re.sub(r"\s+", " ", post).strip()
     excerpt = clean[:180] + ("…" if len(clean) > 180 else "")
     tone_openers = {
         "friendly": "I like the way you framed this.",
