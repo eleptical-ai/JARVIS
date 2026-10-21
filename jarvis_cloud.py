@@ -60,7 +60,7 @@ def cloud_chat(message: str, memory: dict):
         + json.dumps(memory.get("facts", [])[-12:], ensure_ascii=False)
     )
     if AI_PROVIDER == "openai_responses":
-        research_match = re.match(r"(?is)^\\s*(?:deep\\s+research|research)\\s*[:：]\\s*(.+?)\\s*$", message)
+        research_match = re.match(r"(?is)^\s*(?:deep\s+research|research)\s*[:：]\s*(.+?)\s*$", message)
         answer, error, citations = openai_responses.responses_chat(
             research_match.group(1) if research_match else message,
             system_prompt, AI_API_KEY, AI_MODEL, research=bool(research_match)
@@ -68,7 +68,7 @@ def cloud_chat(message: str, memory: dict):
         if answer is None:
             return None, error
         if research_match and citations:
-            answer += "\\n\\nSources:\\n" + "\\n".join(
+            answer += "\n\nSources:\n" + "\n".join(
                 f"- {item['title']}: {item['url']}" for item in citations
             )
         return answer, None
