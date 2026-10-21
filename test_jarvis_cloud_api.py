@@ -68,6 +68,50 @@ class CloudApiTests(unittest.TestCase):
         self.assertEqual(status, 401)
         self.assertEqual(data["error"], "unauthorized")
 
+    def test_protected_endpoint_returns_503_when_server_token_unconfigured(self):
+        original = jarvis_cloud.API_TOKEN
+        try:
+            jarvis_cloud.API_TOKEN = ""
+            status, data = self.request("GET", "/api/tools")
+            self.assertEqual(status, 503)
+            self.assertEqual(data["error"], "server_not_configured")
+        finally:
+            jarvis_cloud.API_TOKEN = original
+
+    def test_invalid_json_returns_client_error_without_traceback(self):
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=3)
+        conn.request(
+            "POST", "/api/tools/run", body=b"{not-json",
+            headers={"Authorization": "Bearer test-token-only", "Content-Type": "application/json"},
+        )
+        response = conn.getresponse()
+        raw = response.read()
+        status = response.status
+        conn.close()
+        self.assertEqual(status, 400)
+        self.assertEqual(json.loads(raw.decode("utf-8"))["error"], "invalid_json")
+
+    def test_cors_allows_only_configured_origin(self):
+        original = set(jarvis_cloud.ALLOWED_ORIGINS)
+        try:
+            jarvis_cloud.ALLOWED_ORIGINS = {"https://jarvis.example"}
+            def request_origin(origin):
+                conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=3)
+                conn.request("GET", "/api/health", headers={"Origin": origin})
+                response = conn.getresponse()
+                headers = dict(response.getheaders())
+                response.read()
+                conn.close()
+                return response.status, headers
+            status, allowed_headers = request_origin("https://jarvis.example")
+            self.assertEqual(status, 200)
+            self.assertEqual(allowed_headers.get("Access-Control-Allow-Origin"), "https://jarvis.example")
+            status, blocked_headers = request_origin("https://evil.example")
+            self.assertEqual(status, 200)
+            self.assertNotIn("Access-Control-Allow-Origin", blocked_headers)
+        finally:
+            jarvis_cloud.ALLOWED_ORIGINS = original
+
     def test_calculator_tool_endpoint(self):
         status, data = self.request(
             "POST", "/api/tools/run",
