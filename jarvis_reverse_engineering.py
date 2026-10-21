@@ -29,11 +29,11 @@ INDICATORS = {
 def _format(data: bytes) -> str:
     if data.startswith(b"MZ"):
         return "PE/DOS executable (MZ header; PE signature not fully validated)"
-    if data.startswith(b"\\x7fELF"):
+    if data.startswith(b"\x7fELF"):
         return "ELF executable or object"
-    if data.startswith(b"PK\\x03\\x04") or data.startswith(b"PK\\x05\\x06") or data.startswith(b"PK\\x07\\x08"):
+    if data.startswith(b"PK\x03\x04") or data.startswith(b"PK\x05\x06") or data.startswith(b"PK\x07\x08"):
         return "ZIP-compatible archive (may be APK/JAR)"
-    if data.startswith(b"\\xfe\\xed\\xfa\\xce") or data.startswith(b"\\xce\\xfa\\xed\\xfe") or data.startswith(b"\\xfe\\xed\\xfa\\xcf") or data.startswith(b"\\xcf\\xfa\\xed\\xfe") or data.startswith(b"\\xca\\xfe\\xba\\xbe"):
+    if data.startswith(b"\xfe\xed\xfa\xce") or data.startswith(b"\xce\xfa\xed\xfe") or data.startswith(b"\xfe\xed\xfa\xcf") or data.startswith(b"\xcf\xfa\xed\xfe") or data.startswith(b"\xca\xfe\xba\xbe"):
         return "Mach-O or universal binary"
     if data.startswith(b"%PDF-"):
         return "PDF document"
@@ -105,7 +105,7 @@ def analyze_file(args: dict) -> dict:
             break
     result["strings"] = strings
 
-    if raw.startswith((b"PK\\x03\\x04", b"PK\\x05\\x06", b"PK\\x07\\x08")):
+    if raw.startswith((b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08")):
         try:
             with zipfile.ZipFile(io.BytesIO(raw)) as archive:
                 infos = archive.infolist()
