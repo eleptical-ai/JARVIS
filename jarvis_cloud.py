@@ -341,10 +341,10 @@ class Handler(BaseHTTPRequestHandler):
                 # Send ordinary chat through the configured cloud provider so OpenAI Responses,
                 # reasoning settings, and explicit research mode are actually reachable.
                 deterministic = bool(re.match(
-                    r"(?is)^\\s*(?:(?:calculate|calc)\\s+|what(?:'s| is)\\s+(?:the )?(?:date|time)|(?:date|time)\\??$)",
+                    r"(?is)^\s*(?:(?:calculate|calc)\s+|what(?:'s| is)\s+(?:the )?(?:date|time)|(?:date|time)\??$)",
                     message
                 ))
-                if deterministic or not AI_API_KEY:
+                if deterministic or core.DANGEROUS.search(message) or not AI_API_KEY:
                     result = core.handle_message(message)
                 else:
                     answer, error = cloud_chat(message, {"facts": []})
