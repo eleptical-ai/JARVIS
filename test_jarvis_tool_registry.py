@@ -100,8 +100,8 @@ class ToolRegistryTests(unittest.TestCase):
         from unittest.mock import patch
 
         html = (
-            b'<a class="result__a" href="https://example.com">Hello   search\\n  result</a>'
-            b'<div class="result__snippet">A   useful\\n snippet</div>'
+            b'<a class="result__a" href="https://example.com">Hello   search\n  result</a>'
+            b'<div class="result__snippet">A   useful\n snippet</div>'
         )
         with patch("urllib.request.urlopen", return_value=io.BytesIO(html)):
             result = registry.run_tool("web_search", {"query": "jarvis", "limit": 1})
