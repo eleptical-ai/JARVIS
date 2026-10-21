@@ -3,7 +3,8 @@
 This roadmap tracks the next steps toward a reliable personal JARVIS assistant. Items are planned work, not claims that a feature is already implemented or tested.
 
 ## 1. Stabilize the existing project
-- [x] Review the latest GitHub Actions Python test and build checks for the OpenAI integration; latest checks passed on the merged commit.\n- [ ] Verify client-build workflows and install APK/EXE on target devices.
+- [x] Review the latest GitHub Actions Python test and build checks for the OpenAI integration; latest checks passed on the merged commit.
+- [ ] Verify client-build workflows and install APK/EXE on target devices.
 - [ ] Verify cloud health, authentication, CORS, rate limits, and AI-provider configuration.
 - [ ] Test web chat, memory behavior, allow-listed tools, and document analysis.
 - [ ] Keep risky actions behind explicit approval; do not expose arbitrary shell or code execution.
@@ -27,7 +28,7 @@ This roadmap tracks the next steps toward a reliable personal JARVIS assistant. 
 - [x] Detect common file signatures, calculate SHA-256/MD5 hashes, list bounded printable strings, and preview ZIP/APK metadata without running the file.
 - [x] Register the tool in JARVIS's allow-listed tool registry so the existing `/api/tools` and `/api/tools/run` routes can discover it.
 - [x] Add regression tests for basic analysis and invalid base64 input.
-- [x] Verify GitHub Actions Python regression suite for the merged integration; checks passed.\n- [ ] Verify the deployed API and web UI expose and can invoke the tool end-to-end.
+- [x] Verify GitHub Actions Python regression suite for the merged integration; checks passed.
 - [ ] Verify the deployed API and web UI expose and can invoke the tool end-to-end.
 - [ ] Consider deeper formats (PE sections/imports, DEX/ELF metadata) only with bounded parsers and tests.
 
@@ -36,12 +37,14 @@ This roadmap tracks the next steps toward a reliable personal JARVIS assistant. 
 
 Goal: help the user discover relevant conversations or communities and manage thoughtful, user-approved engagement, rather than automatically spamming people.
 
-- [x] Define an initial safe scope: user-supplied public-post text to reply suggestions and an engagement plan, with no automated posting.\n- [ ] Confirm target platforms and what platform-specific discovery means for this project.
+- [x] Define an initial safe scope: user-supplied public-post text to reply suggestions and an engagement plan, with no automated posting.
+- [ ] Confirm target platforms and what platform-specific discovery means for this project.
 - [ ] Define permitted actions (for example: find relevant public posts/accounts, prepare reply suggestions, or track engagement outcomes).
 - [ ] Use official APIs and platform rules; do not scrape private data, bypass access controls, or automate likes/follows/comments/messages in ways that violate platform policies.
 - [ ] Require user review and confirmation before any post, comment, follow, or message is sent.
 - [ ] Add rate limits, duplicate-action prevention, audit logs, and a clear pause/stop control.
-- [x] Start in suggestion-only mode; add unit tests for the draft output and invalid inputs.\n- [ ] Test the deployed `/api/tools` and `/api/tools/run` path end-to-end.
+- [x] Start in suggestion-only mode; add unit tests for the draft output and invalid inputs.
+- [ ] Test the deployed `/api/tools` and `/api/tools/run` path end-to-end.
 - [ ] Add tests for consent, permissions, rate limits, error handling, and stop behavior.
 
 ## 6. OpenAI Platform: Deep Research + Thinking
@@ -52,8 +55,10 @@ Goal: help the user discover relevant conversations or communities and manage th
 - [x] Add configurable reasoning-effort (“thinking”) with basic value validation; model-specific compatibility still needs live verification.
 - [x] Add explicit research mode with hosted web search and source citation extraction.
 - [ ] Bound tool calls, timeouts, response sizes, rate limits, and per-request cost.
-- [x] Test mocked success, missing keys, invalid reasoning effort, HTTP authentication failure handling, and citation parsing.\n- [ ] Add explicit tests for quota/rate-limit responses, timeouts, and malformed payloads.
-- [x] Run the full Python regression suite and CI workflows on the merged commit.\n- [ ] Configure the server-side OpenAI key/model, deploy, and verify an authenticated live chat and research request.
+- [x] Test mocked success, missing keys, invalid reasoning effort, HTTP authentication failure handling, and citation parsing.
+- [ ] Add explicit tests for quota/rate-limit responses, timeouts, and malformed payloads.
+- [x] Run the full Python regression suite and CI workflows on the merged commit.
+- [ ] Configure the server-side OpenAI key/model, deploy, and verify an authenticated live chat and research request.
 - [ ] Document API billing/quotas and rollback steps.
 
 ## 7. Release readiness
