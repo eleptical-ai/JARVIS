@@ -337,7 +337,21 @@ class Handler(BaseHTTPRequestHandler):
                                          "search_results": search_rows, "tool": "web_search",
                                          "provider": search_data.get("provider", "DuckDuckGo")})
                     return
-                result = core.handle_message(message)
+                # Keep deterministic local commands and approval-gated actions in the core.
+                # Send ordinary chat through the configured cloud provider so OpenAI Responses,
+                # reasoning settings, and explicit research mode are actually reachable.
+                deterministic = bool(re.match(
+                    r"(?is)^\\s*(?:(?:calculate|calc)\\s+|what(?:'s| is)\\s+(?:the )?(?:date|time)|(?:date|time)\\??$)",
+                    message
+                ))
+                if deterministic or not AI_API_KEY:
+                    result = core.handle_message(message)
+                else:
+                    answer, error = cloud_chat(message, {"facts": []})
+                    if answer is None:
+                        result = {"status": "degraded", "answer": "JARVIS could not complete the request using the configured AI provider.", "error": error}
+                    else:
+                        result = {"status": "completed", "answer": answer, "provider": AI_PROVIDER, "model": AI_MODEL}
                 # Do not report a successful HTTP response when the AI provider
                 # is unavailable; the web UI can now show a real failure state.
                 if isinstance(result, dict) and result.get("status") == "degraded":
