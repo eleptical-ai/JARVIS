@@ -87,7 +87,7 @@ class CloudGatewayTests(unittest.TestCase):
             with patch.object(cloud.openai_responses, "responses_chat",
                               return_value=("Research answer", None, [{"title": "Source", "url": "https://example.com"}])) as mocked:
                 answer, error = cloud.cloud_chat("Deep research: latest battery recycling", {"facts": []})
-            self.assertEqual(answer, "Research answer\\n\\nSources:\\n- Source: https://example.com")
+            self.assertEqual(answer, "Research answer\n\nSources:\n- Source: https://example.com")
             self.assertIsNone(error)
             self.assertEqual(mocked.call_args.args[0], "latest battery recycling")
             self.assertTrue(mocked.call_args.kwargs.get("research"))
