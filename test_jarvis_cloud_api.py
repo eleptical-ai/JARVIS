@@ -113,5 +113,51 @@ class CloudApiTests(unittest.TestCase):
         self.assertEqual(json.loads(raw.decode("utf-8"))["error"], "invalid_body_size")
 
 
+    def test_reverse_engineering_tool_endpoint_is_static_only(self):
+        payload = base64.b64encode(b"MZ sample powershell string").decode("ascii")
+        status, data = self.request(
+            "POST", "/api/tools/run",
+            {"tool": "reverse_engineering", "arguments": {
+                "filename": "sample.exe", "content_base64": payload
+            }},
+            token="test-token-only",
+        )
+        self.assertEqual(status, 200)
+        result = data["result"]
+        self.assertEqual(result["analysis_mode"], "static_only")
+        self.assertFalse(result["executed"])
+        self.assertEqual(result["file_type"], "PE/DOS executable (MZ header; PE signature not fully validated)")
+        self.assertTrue(result["sha256"])
+
+    def test_reverse_engagement_tool_endpoint_never_publishes(self):
+        status, data = self.request(
+            "POST", "/api/tools/run",
+            {"tool": "reverse_engagement", "arguments": {
+                "post_text": "We shipped a new open-source release.",
+                "goal": "ask_question",
+                "tone": "professional",
+                "platform": "example"
+            }},
+            token="test-token-only",
+        )
+        self.assertEqual(status, 200)
+        result = data["result"]
+        self.assertEqual(result["mode"], "suggestion_only")
+        self.assertFalse(result["sent"])
+        self.assertTrue(result["requires_user_review"])
+        self.assertTrue(result["draft_replies"])
+
+    def test_reverse_engagement_rejects_invalid_goal_at_api_boundary(self):
+        status, data = self.request(
+            "POST", "/api/tools/run",
+            {"tool": "reverse_engagement", "arguments": {
+                "post_text": "A public post", "goal": "spam-everyone"
+            }},
+            token="test-token-only",
+        )
+        self.assertEqual(status, 400)
+        self.assertEqual(data["error"], "invalid_tool_arguments")
+
+
 if __name__ == "__main__":
     unittest.main()
