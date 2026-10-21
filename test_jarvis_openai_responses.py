@@ -36,6 +36,49 @@ class OpenAIResponsesTests(unittest.TestCase):
         try: self.assertEqual(adapter.responses_chat("Hi", "S", "k", "m")[1], "INVALID_OPENAI_REASONING_EFFORT")
         finally: adapter.OPENAI_REASONING_EFFORT = old
 
+    def test_rate_limit_error_is_reported_without_provider_body(self):
+        exc = HTTPError("https://api.openai.com/v1/responses", 429, "rate limited", {}, None)
+        with patch.object(adapter, "urlopen", side_effect=exc):
+            answer, error, citations = adapter.responses_chat("Hi", "S", "key", "m")
+        self.assertIsNone(answer)
+        self.assertEqual(error, "AI_PROVIDER_HTTP_429")
+        self.assertEqual(citations, [])
+
+    def test_timeout_returns_bounded_error(self):
+        with patch.object(adapter, "urlopen", side_effect=TimeoutError("secret details")):
+            answer, error, citations = adapter.responses_chat("Hi", "S", "key", "m")
+        self.assertIsNone(answer)
+        self.assertEqual(error, "AI_PROVIDER_ERROR_TimeoutError")
+        self.assertNotIn("secret details", error)
+        self.assertEqual(citations, [])
+
+    def test_malformed_json_response_returns_safe_error(self):
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = b"{not valid json"
+        with patch.object(adapter, "urlopen", return_value=response):
+            answer, error, citations = adapter.responses_chat("Hi", "S", "key", "m")
+        self.assertIsNone(answer)
+        self.assertEqual(error, "AI_PROVIDER_ERROR_JSONDecodeError")
+        self.assertEqual(citations, [])
+
+    def test_non_object_json_response_is_rejected(self):
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = b"[]"
+        with patch.object(adapter, "urlopen", return_value=response):
+            answer, error, citations = adapter.responses_chat("Hi", "S", "key", "m")
+        self.assertIsNone(answer)
+        self.assertEqual(error, "AI_PROVIDER_INVALID_RESPONSE")
+        self.assertEqual(citations, [])
+
+    def test_oversized_response_is_rejected(self):
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = b"x" * 2_000_001
+        with patch.object(adapter, "urlopen", return_value=response):
+            answer, error, citations = adapter.responses_chat("Hi", "S", "key", "m")
+        self.assertIsNone(answer)
+        self.assertEqual(error, "AI_PROVIDER_RESPONSE_TOO_LARGE")
+        self.assertEqual(citations, [])
+
     def test_http_error_does_not_leak_provider_body(self):
         exc = HTTPError("https://api.openai.com/v1/responses", 401, "no", {}, None)
         with patch.object(adapter, "urlopen", side_effect=exc):
