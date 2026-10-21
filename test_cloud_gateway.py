@@ -115,11 +115,12 @@ class CloudGatewayTests(unittest.TestCase):
         try:
             cloud.AI_API_KEY = "fake-test-provider-key"
             cloud.PUBLIC_CHAT_ENABLED = True
-            with patch.object(cloud.core, "handle_message", return_value={"answer": "Namaste! Main JARVIS hoon."}) as mocked:
+            with patch.object(cloud, "cloud_chat", return_value=("Namaste! Main JARVIS hoon.", None)) as mocked:
                 status, _, data = self.request("/api/public-chat", {"message": "Namaste"})
             self.assertEqual(status, 200)
             self.assertEqual(data["answer"], "Namaste! Main JARVIS hoon.")
-            mocked.assert_called_once_with("Namaste")
+            mocked.assert_called_once()
+            self.assertEqual(mocked.call_args.args[0], "Namaste")
         finally:
             cloud.AI_API_KEY = old_key
             cloud.PUBLIC_CHAT_ENABLED = old_enabled
@@ -149,7 +150,7 @@ class CloudGatewayTests(unittest.TestCase):
         old_key = cloud.AI_API_KEY
         try:
             cloud.AI_API_KEY = "fake-test-provider-key"
-            with patch.object(cloud.core, "handle_message", return_value=degraded):
+            with patch.object(cloud, "cloud_chat", return_value=(None, "CLOUD_AI_NOT_CONFIGURED")):
                 status, _, data = self.request("/api/public-chat", {"message": "Explain gravity"})
             self.assertEqual(status, 502)
             self.assertEqual(data["status"], "degraded")
