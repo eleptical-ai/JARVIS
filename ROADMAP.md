@@ -20,7 +20,18 @@ This roadmap tracks the next steps toward a reliable personal JARVIS assistant. 
 - [ ] Add clearer connection, provider-quota, and error-status messages.
 - [ ] Add regression tests for core workflows and supported languages.
 
-## 4. Planned feature: Reverse Engagement Tool
+## 4. Reverse Engineering Tool
+**Status:** Initial static-analysis tool added to the registry; tests and end-to-end UI verification still need to pass.
+
+- [x] Add bounded static file triage for caller-supplied files up to 5 MiB.
+- [x] Detect common file signatures, calculate SHA-256/MD5 hashes, list bounded printable strings, and preview ZIP/APK metadata without running the file.
+- [x] Register the tool in JARVIS's allow-listed tool registry so the existing `/api/tools` and `/api/tools/run` routes can discover it.
+- [x] Add regression tests for basic analysis and invalid base64 input.
+- [ ] Verify GitHub Actions results and run the regression suite.
+- [ ] Verify the deployed API and web UI expose and can invoke the tool end-to-end.
+- [ ] Consider deeper formats (PE sections/imports, DEX/ELF metadata) only with bounded parsers and tests.
+
+## 5. Planned feature: Reverse Engagement Tool
 **Status:** Planned — requirements and supported platforms need to be confirmed.
 
 Goal: help the user discover relevant conversations or communities and manage thoughtful, user-approved engagement, rather than automatically spamming people.
@@ -33,7 +44,7 @@ Goal: help the user discover relevant conversations or communities and manage th
 - [ ] Start in read-only / suggestion mode; test with mock data before enabling any approved integrations.
 - [ ] Add tests for consent, permissions, rate limits, error handling, and stop behavior.
 
-## 5. Release readiness
+## 6. Release readiness
 - [ ] Run the full Python regression suite and both client build workflows.
 - [ ] Verify deployment and end-to-end behavior; a passing build alone is not sufficient.
 - [ ] Check secret handling and ensure API keys/tokens are not committed.
