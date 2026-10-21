@@ -341,6 +341,68 @@ def _reverse_engineering(args: dict) -> dict:
     return analyze_file(args)
 
 
+def _reverse_engagement(args: dict) -> dict:
+    """Create user-reviewed engagement suggestions; never post or contact anyone."""
+    post = args.get("post_text", "")
+    goal = args.get("goal", "start_conversation")
+    tone = args.get("tone", "curious")
+    platform = args.get("platform", "unspecified")
+    context = args.get("audience_context", "")
+    if not isinstance(post, str) or not post.strip() or len(post) > 3000:
+        raise ValueError("post_text must contain 1-3000 characters")
+    allowed_goals = {"start_conversation", "add_insight", "ask_question", "build_relationship"}
+    if goal not in allowed_goals:
+        raise ValueError("goal must be one of: " + ", ".join(sorted(allowed_goals)))
+    allowed_tones = {"friendly", "professional", "curious", "concise"}
+    if tone not in allowed_tones:
+        raise ValueError("tone must be one of: " + ", ".join(sorted(allowed_tones)))
+    if not isinstance(platform, str) or len(platform) > 60:
+        raise ValueError("platform must be a string of at most 60 characters")
+    if not isinstance(context, str) or len(context) > 500:
+        raise ValueError("audience_context must be a string of at most 500 characters")
+    clean = re.sub(r"\\s+", " ", post).strip()
+    excerpt = clean[:180] + ("…" if len(clean) > 180 else "")
+    tone_openers = {
+        "friendly": "I like the way you framed this.",
+        "professional": "Thanks for sharing this perspective.",
+        "curious": "Interesting point.",
+        "concise": "Good point.",
+    }
+    goal_prompts = {
+        "start_conversation": "What has been the most useful lesson from this in practice?",
+        "add_insight": "One angle worth considering is how this works in day-to-day practice.",
+        "ask_question": "What would you recommend as the first practical step for someone starting here?",
+        "build_relationship": "I appreciate you sharing this; I'd be interested to hear more about your experience.",
+    }
+    if goal == "add_insight":
+        draft = f"{tone_openers[tone]} {goal_prompts[goal]} I’d be interested in how you’d apply it to: “{excerpt}”"
+    else:
+        draft = f"{tone_openers[tone]} {goal_prompts[goal]} (in response to: “{excerpt}”)"
+    plan = [
+        "Read the full public post and check the author's intended meaning before replying.",
+        "Choose one specific claim or detail to respond to; avoid generic praise and copied comments.",
+        "Personalize the draft with your genuine experience or a concrete, relevant follow-up.",
+        "Review for accuracy and tone, then manually decide whether to publish.",
+    ]
+    if context.strip():
+        plan.insert(1, "Use the supplied audience context when personalizing: " + context.strip()[:300])
+    return {
+        "mode": "suggestion_only",
+        "platform": platform.strip() or "unspecified",
+        "goal": goal,
+        "tone": tone,
+        "post_excerpt": excerpt,
+        "draft_replies": [draft],
+        "engagement_plan": plan,
+        "sent": False,
+        "requires_user_review": True,
+        "limitations": [
+            "This tool does not access accounts, scrape private data, or publish, like, follow, or message.",
+            "Suggestions are a starting point; verify context and personalize before use.",
+        ],
+    }
+
+
 def _url_validate(args: dict) -> dict:
     raw = args.get("url", "")
     if not isinstance(raw, str) or len(raw) > 2048:
@@ -367,6 +429,7 @@ _TOOLS = {
     "wiki_search": {"description": "Search Wikipedia articles over the public MediaWiki API", "input": {"query": "string", "limit": "integer 1-10"}, "run": _wiki_search},
     "url_validate": {"description": "Validate and parse an HTTP(S) URL without making a network request", "input": {"url": "string"}, "run": _url_validate},
     "reverse_engineering": {"description": "Safely inspect a supplied file (max 5 MiB): identify format, calculate hashes, extract printable strings, and preview ZIP/APK metadata without executing it", "input": {"filename": "string", "content_base64": "base64 string"}, "run": _reverse_engineering},
+    "reverse_engagement": {"description": "Create user-reviewed, suggestion-only replies and an engagement plan for user-supplied public-post text; never publishes or contacts anyone", "input": {"post_text": "string", "goal": "optional goal", "tone": "optional tone", "platform": "optional string", "audience_context": "optional string"}, "run": _reverse_engagement},
 }
 
 
