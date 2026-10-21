@@ -45,7 +45,8 @@ Goal: help the user discover relevant conversations or communities and manage th
 - [ ] Require user review and confirmation before any post, comment, follow, or message is sent.
 - [ ] Add rate limits, duplicate-action prevention, audit logs, and a clear pause/stop control.
 - [x] Start in suggestion-only mode; add unit tests for the draft output and invalid inputs.
-- [ ] Test the deployed `/api/tools` and `/api/tools/run` path end-to-end.
+- [x] Add local HTTP API regression tests for `/api/tools/run` covering static-only reverse-engineering output, suggestion-only reverse engagement, and invalid engagement input; GitHub Actions run #148 and Python/Excel run #212 passed on PR #8 before merge.
+- [ ] Verify the deployed `/api/tools` and `/api/tools/run` path end-to-end.
 - [ ] Add tests for consent, permissions, rate limits, error handling, and stop behavior.
 
 ## 6. OpenAI Platform: Deep Research + Thinking
