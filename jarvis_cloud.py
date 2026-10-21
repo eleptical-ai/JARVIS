@@ -20,6 +20,7 @@ from urllib.request import Request, urlopen
 
 import jarvis_agent_core_v3 as core
 import jarvis_tool_registry as tool_registry
+import jarvis_openai_responses as openai_responses
 
 HOST = os.getenv("HOST", "0.0.0.0")
 PORT = int(os.getenv("PORT", os.getenv("JARVIS_PORT", "8080")))
@@ -58,6 +59,19 @@ def cloud_chat(message: str, memory: dict):
         "Ask before high-impact actions.\n\nRelevant user memory facts: "
         + json.dumps(memory.get("facts", [])[-12:], ensure_ascii=False)
     )
+    if AI_PROVIDER == "openai_responses":
+        research_match = re.match(r"(?is)^\s*(?:deep\s+research|research)\s*[:：]\s*(.+?)\s*$", message)
+        answer, error, citations = openai_responses.responses_chat(
+            research_match.group(1) if research_match else message,
+            system_prompt, AI_API_KEY, AI_MODEL, research=bool(research_match)
+        )
+        if answer is None:
+            return None, error
+        if research_match and citations:
+            answer += "\n\nSources:\n" + "\n".join(
+                f"- {item['title']}: {item['url']}" for item in citations
+            )
+        return answer, None
     if AI_PROVIDER == "anthropic":
         payload = {
             "model": AI_MODEL,
@@ -323,7 +337,21 @@ class Handler(BaseHTTPRequestHandler):
                                          "search_results": search_rows, "tool": "web_search",
                                          "provider": search_data.get("provider", "DuckDuckGo")})
                     return
-                result = core.handle_message(message)
+                # Keep deterministic local commands and approval-gated actions in the core.
+                # Send ordinary chat through the configured cloud provider so OpenAI Responses,
+                # reasoning settings, and explicit research mode are actually reachable.
+                deterministic = bool(re.match(
+                    r"(?is)^\s*(?:(?:calculate|calc)\s+|what(?:'s| is)\s+(?:the )?(?:date|time)|(?:date|time)\??$)",
+                    message
+                ))
+                if deterministic or core.DANGEROUS.search(message) or not AI_API_KEY:
+                    result = core.handle_message(message)
+                else:
+                    answer, error = cloud_chat(message, {"facts": []})
+                    if answer is None:
+                        result = {"status": "degraded", "answer": "JARVIS could not complete the request using the configured AI provider.", "error": error}
+                    else:
+                        result = {"status": "completed", "answer": answer, "provider": AI_PROVIDER, "model": AI_MODEL}
                 # Do not report a successful HTTP response when the AI provider
                 # is unavailable; the web UI can now show a real failure state.
                 if isinstance(result, dict) and result.get("status") == "degraded":

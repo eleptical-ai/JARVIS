@@ -59,6 +59,41 @@ class CloudGatewayTests(unittest.TestCase):
         except HTTPError as exc:
             return exc.code, exc.headers, json.loads(exc.read().decode())
 
+    def test_openai_responses_provider_routes_normal_chat(self):
+        old = (cloud.AI_API_KEY, cloud.AI_PROVIDER, cloud.AI_MODEL)
+        try:
+            cloud.AI_API_KEY = "test-openai-key"
+            cloud.AI_PROVIDER = "openai_responses"
+            cloud.AI_MODEL = "test-reasoning-model"
+            with patch.object(cloud.openai_responses, "responses_chat",
+                              return_value=("OpenAI answer", None, [])) as mocked:
+                answer, error = cloud.cloud_chat("Hello", {"facts": []})
+            self.assertEqual(answer, "OpenAI answer")
+            self.assertIsNone(error)
+            mocked.assert_called_once()
+            self.assertEqual(mocked.call_args.args[0], "Hello")
+            self.assertEqual(mocked.call_args.args[2], "test-openai-key")
+            self.assertEqual(mocked.call_args.args[3], "test-reasoning-model")
+            self.assertFalse(mocked.call_args.kwargs.get("research", False))
+        finally:
+            cloud.AI_API_KEY, cloud.AI_PROVIDER, cloud.AI_MODEL = old
+
+    def test_openai_responses_provider_routes_explicit_research(self):
+        old = (cloud.AI_API_KEY, cloud.AI_PROVIDER, cloud.AI_MODEL)
+        try:
+            cloud.AI_API_KEY = "test-openai-key"
+            cloud.AI_PROVIDER = "openai_responses"
+            cloud.AI_MODEL = "test-reasoning-model"
+            with patch.object(cloud.openai_responses, "responses_chat",
+                              return_value=("Research answer", None, [{"title": "Source", "url": "https://example.com"}])) as mocked:
+                answer, error = cloud.cloud_chat("Deep research: latest battery recycling", {"facts": []})
+            self.assertEqual(answer, "Research answer\n\nSources:\n- Source: https://example.com")
+            self.assertIsNone(error)
+            self.assertEqual(mocked.call_args.args[0], "latest battery recycling")
+            self.assertTrue(mocked.call_args.kwargs.get("research"))
+        finally:
+            cloud.AI_API_KEY, cloud.AI_PROVIDER, cloud.AI_MODEL = old
+
     def test_anthropic_provider_uses_native_messages_api(self):
         from unittest.mock import patch, MagicMock
         old = (cloud.AI_API_KEY, cloud.AI_PROVIDER, cloud.AI_MODEL, cloud.ANTHROPIC_BASE_URL)
@@ -115,11 +150,12 @@ class CloudGatewayTests(unittest.TestCase):
         try:
             cloud.AI_API_KEY = "fake-test-provider-key"
             cloud.PUBLIC_CHAT_ENABLED = True
-            with patch.object(cloud.core, "handle_message", return_value={"answer": "Namaste! Main JARVIS hoon."}) as mocked:
+            with patch.object(cloud, "cloud_chat", return_value=("Namaste! Main JARVIS hoon.", None)) as mocked:
                 status, _, data = self.request("/api/public-chat", {"message": "Namaste"})
             self.assertEqual(status, 200)
             self.assertEqual(data["answer"], "Namaste! Main JARVIS hoon.")
-            mocked.assert_called_once_with("Namaste")
+            mocked.assert_called_once()
+            self.assertEqual(mocked.call_args.args[0], "Namaste")
         finally:
             cloud.AI_API_KEY = old_key
             cloud.PUBLIC_CHAT_ENABLED = old_enabled
@@ -149,7 +185,7 @@ class CloudGatewayTests(unittest.TestCase):
         old_key = cloud.AI_API_KEY
         try:
             cloud.AI_API_KEY = "fake-test-provider-key"
-            with patch.object(cloud.core, "handle_message", return_value=degraded):
+            with patch.object(cloud, "cloud_chat", return_value=(None, "CLOUD_AI_NOT_CONFIGURED")):
                 status, _, data = self.request("/api/public-chat", {"message": "Explain gravity"})
             self.assertEqual(status, 502)
             self.assertEqual(data["status"], "degraded")
