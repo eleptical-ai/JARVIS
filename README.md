@@ -96,3 +96,13 @@ GitHub Copilot's included model usage is not itself an Anthropic API key or a ge
 ## Reverse engineering tool
 
 JARVIS now registers `reverse_engineering` through the existing tool API. It accepts a caller-supplied file encoded as base64 (`filename`, `content_base64`, maximum 5 MiB), returns a SHA-256/MD5 digest, best-effort file-type identification, bounded printable strings, heuristic indicators, and a ZIP/APK entry preview. It is static triage only: it does not execute samples, unpack archive contents, or declare a file safe/malicious. Results are heuristic and must be reviewed by a person. Use the existing `/api/tools` endpoint to discover the tool and `/api/tools/run` to invoke it with `{"tool":"reverse_engineering","arguments":{"filename":"sample.apk","content_base64":"<base64-data>"}}`; follow the gateway's normal authentication/configuration requirements.
+
+## Reverse engagement tool
+
+JARVIS includes a suggestion-only `reverse_engagement` tool for user-supplied public-post text. It can draft a reply and a small engagement plan with a chosen goal/tone. It never logs into social accounts, scrapes private data, or publishes/likes/follows/messages. Find it through `/api/tools` and call `/api/tools/run` with a payload such as:
+
+```json
+{"tool":"reverse_engagement","arguments":{"post_text":"A public post's text here","goal":"ask_question","tone":"curious","platform":"LinkedIn"}}
+```
+
+The output is a draft only; manually verify context, personalize it, and decide whether to post. Platform-specific discovery or publishing integrations are not implemented.
