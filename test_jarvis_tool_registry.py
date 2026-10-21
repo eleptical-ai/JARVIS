@@ -101,15 +101,15 @@ class ToolRegistryTests(unittest.TestCase):
 
     def test_reverse_engineering_static_analysis(self):
         import base64
-        payload = base64.b64encode(b\"MZ\" + b\"hello world\" + b\"powershell\").decode()
-        result = registry.run_tool(\"reverse_engineering\", {\"filename\": \"sample.exe\", \"content_base64\": payload})
-        self.assertEqual(result[\"result\"][\"file_type\"], \"PE/DOS executable (MZ header; PE signature not fully validated)\")
-        self.assertFalse(result[\"result\"][\"executed\"])
-        self.assertTrue(result[\"result\"][\"indicators\"])
+        payload = base64.b64encode(b"MZ" + b"hello world" + b"powershell").decode()
+        result = registry.run_tool("reverse_engineering", {"filename": "sample.exe", "content_base64": payload})
+        self.assertEqual(result["result"]["file_type"], "PE/DOS executable (MZ header; PE signature not fully validated)")
+        self.assertFalse(result["result"]["executed"])
+        self.assertTrue(result["result"]["indicators"])
 
     def test_reverse_engineering_rejects_bad_base64(self):
         with self.assertRaises(ValueError):
-            registry.run_tool(\"reverse_engineering\", {\"filename\": \"sample.bin\", \"content_base64\": \"%%%\"})
+            registry.run_tool("reverse_engineering", {"filename": "sample.bin", "content_base64": "%%%"})
 
     def test_unknown_tool(self):
         with self.assertRaises(KeyError):
