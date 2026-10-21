@@ -351,10 +351,10 @@ def _reverse_engagement(args: dict) -> dict:
     if not isinstance(post, str) or not post.strip() or len(post) > 3000:
         raise ValueError("post_text must contain 1-3000 characters")
     allowed_goals = {"start_conversation", "add_insight", "ask_question", "build_relationship"}
-    if goal not in allowed_goals:
+    if not isinstance(goal, str) or goal not in allowed_goals:
         raise ValueError("goal must be one of: " + ", ".join(sorted(allowed_goals)))
     allowed_tones = {"friendly", "professional", "curious", "concise"}
-    if tone not in allowed_tones:
+    if not isinstance(tone, str) or tone not in allowed_tones:
         raise ValueError("tone must be one of: " + ", ".join(sorted(allowed_tones)))
     if not isinstance(platform, str) or len(platform) > 60:
         raise ValueError("platform must be a string of at most 60 characters")
