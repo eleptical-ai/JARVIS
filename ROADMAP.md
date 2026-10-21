@@ -57,7 +57,7 @@ Goal: help the user discover relevant conversations or communities and manage th
 - [x] Add explicit research mode with hosted web search and source citation extraction.
 - [ ] Bound tool calls, timeouts, response sizes, rate limits, and per-request cost.
 - [x] Test mocked success, missing keys, invalid reasoning effort, HTTP authentication failure handling, and citation parsing.
-- [ ] Add explicit tests for quota/rate-limit responses, timeouts, and malformed payloads.
+- [x] Add explicit mocked tests for quota/rate-limit responses, timeouts, malformed/non-object payloads, and oversized responses; GitHub Actions run #143 and Python/Excel run #207 passed on PR #6 before merge.
 - [x] Run the full Python regression suite and CI workflows on the merged commit.
 - [ ] Configure the server-side OpenAI key/model, deploy, and verify an authenticated live chat and research request.
 - [ ] Document API billing/quotas and rollback steps.
