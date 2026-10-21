@@ -7,6 +7,8 @@ Personal AI assistant project with a free-first cloud gateway and cross-platform
 - `jarvis_agent_core_v3.py` — standard-library agent core, chat routing, memory, calculator/time helpers, and approval-gate behavior.
 - `jarvis_cloud.py` — HTTP gateway, bearer-token authentication for protected endpoints, optional AI-provider adapter, public-chat rate limiting, health endpoint, and document/tool routes.
 - `jarvis_tool_registry.py` — allow-listed tools. It does not expose arbitrary shell commands, arbitrary Python, filesystem mutation, or OS control.
+
+- `jarvis_reverse_engineering.py` — bounded static-only file triage (file signatures, hashes, printable strings, ZIP/APK metadata); uploaded samples are not executed.
 - `web/` — browser-facing JARVIS interface, tool panel, and document upload/extract/analyze UI.
 - `excel-addin/` — Excel task-pane starter and manifest template.
 - `android/` — Android WebView client project; the client build workflow produces a debug APK artifact.
@@ -88,3 +90,7 @@ GitHub Copilot's included model usage is not itself an Anthropic API key or a ge
 4. Replace Excel manifest placeholders and test the add-in in Excel.
 5. Download the latest Windows EXE and test it on the target PC.
 6. Verify provider quota and billing settings before making AI requests you expect to be free.
+
+## Reverse engineering tool
+
+JARVIS now registers `reverse_engineering` through the existing tool API. It accepts a caller-supplied file encoded as base64 (`filename`, `content_base64`, maximum 5 MiB), returns a SHA-256/MD5 digest, best-effort file-type identification, bounded printable strings, heuristic indicators, and a ZIP/APK entry preview. It is static triage only: it does not execute samples, unpack archive contents, or declare a file safe/malicious. Results are heuristic and must be reviewed by a person. Use the existing `/api/tools` endpoint to discover the tool and `/api/tools/run` to invoke it with `{"tool":"reverse_engineering","arguments":{"filename":"sample.apk","content_base64":"<base64-data>"}}`; follow the gateway's normal authentication/configuration requirements.
