@@ -45,8 +45,8 @@ The Windows app uses the configured cloud service for general chat and requires 
 Use Python 3.12 or a compatible recent Python version:
 
 ```bash
-python -m py_compile jarvis_agent_core_v3.py jarvis_tool_registry.py jarvis_cloud.py test_agent_core_v3.py test_cloud_gateway.py test_jarvis_tool_registry.py test_jarvis_cloud_api.py test_jarvis_self_improvement.py
-python -m unittest -v test_agent_core_v3 test_cloud_gateway test_jarvis_tool_registry test_jarvis_cloud_api test_jarvis_self_improvement test_windows_tools test_live_cloud_smoke
+python -m py_compile jarvis_agent_core_v3.py jarvis_tool_registry.py jarvis_cloud.py jarvis_openai_responses.py test_jarvis_openai_responses.py test_agent_core_v3.py test_cloud_gateway.py test_jarvis_tool_registry.py test_jarvis_cloud_api.py test_jarvis_self_improvement.py
+python -m unittest -v test_agent_core_v3 test_cloud_gateway test_jarvis_tool_registry test_jarvis_cloud_api test_jarvis_openai_responses test_jarvis_self_improvement test_windows_tools test_live_cloud_smoke
 ```
 
 ## Recursive self-improvement (safe mode)
@@ -58,6 +58,8 @@ The Windows desktop client includes a **Self-improvement** panel. It records fee
 The cloud gateway supports two provider modes:
 - `AI_PROVIDER=openai_compatible` (default): use `AI_BASE_URL`, `AI_MODEL`, and `AI_API_KEY` with an OpenAI-compatible `/chat/completions` endpoint. The Render blueprint includes example Google Gemini OpenAI-compatibility settings. Check the provider's current quota and account terms; model names and free eligibility can change.
 - `AI_PROVIDER=anthropic`: use `ANTHROPIC_BASE_URL=https://api.anthropic.com`, `AI_MODEL` set to an available Claude model, and `AI_API_KEY` containing an Anthropic Console API key. This mode calls Anthropic's native `/v1/messages` API.
+
+- `AI_PROVIDER=openai_responses`: use the first-party OpenAI Responses API adapter in `jarvis_openai_responses.py`. Set `AI_API_KEY` to an OpenAI Platform API key and `AI_MODEL` to a model enabled for that API project. Optional server-side settings: `OPENAI_REASONING_EFFORT=medium`, `OPENAI_BASE_URL=https://api.openai.com/v1`, and `OPENAI_TIMEOUT_SECONDS=45`. To request web research, prefix the chat message with `Research:` or `Deep research:`. Reasoning settings and hosted web search depend on model/API support and project quota. Do not switch a live deployment to this provider until its OpenAI key and model have been configured.
 
 GitHub Copilot's included model usage is not itself an Anthropic API key or a general-purpose token that a Render service can reuse. Use credentials only through their documented provider interface; do not scrape, copy, or repurpose private session tokens. Provider API access and billing/credits depend on the account and plan. Never commit a real key to this repository.
 
