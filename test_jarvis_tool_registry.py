@@ -95,6 +95,20 @@ class ToolRegistryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             registry.run_tool("web_search", {"query": ""})
 
+    def test_web_search_normalizes_result_whitespace(self):
+        import io
+        from unittest.mock import patch
+
+        html = (
+            b'<a class="result__a" href="https://example.com">Hello   search\n  result</a>'
+            b'<div class="result__snippet">A   useful\n snippet</div>'
+        )
+        with patch("urllib.request.urlopen", return_value=io.BytesIO(html)):
+            result = registry.run_tool("web_search", {"query": "jarvis", "limit": 1})
+        item = result["result"]["results"][0]
+        self.assertEqual(item["title"], "Hello search result")
+        self.assertEqual(item["snippet"], "A useful snippet")
+
     def test_wiki_search_rejects_empty_query_without_network(self):
         with self.assertRaises(ValueError):
             registry.run_tool("wiki_search", {"query": ""})

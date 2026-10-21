@@ -165,7 +165,7 @@ def _web_search(args: dict) -> dict:
         def handle_endtag(self, tag):
             if self.capture and ((self.capture == "title" and tag == "a") or
                                  (self.capture == "snippet" and tag in ("a", "div", "td"))):
-                text_value = re.sub(r"\\s+", " ", " ".join(self.buffer)).strip()
+                text_value = re.sub(r"\s+", " ", " ".join(self.buffer)).strip()
                 if self.current is not None:
                     if self.capture == "title":
                         self.current["title"] = text_value[:300]
