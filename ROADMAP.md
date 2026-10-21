@@ -31,7 +31,7 @@ This roadmap tracks the next steps toward a reliable personal JARVIS assistant. 
 - [ ] Verify the deployed API and web UI expose and can invoke the tool end-to-end.
 - [ ] Consider deeper formats (PE sections/imports, DEX/ELF metadata) only with bounded parsers and tests.
 
-## 5. Planned feature: Reverse Engagement Tool
+## 5. Reverse Engagement Tool
 **Status:** Planned — requirements and supported platforms need to be confirmed.
 
 Goal: help the user discover relevant conversations or communities and manage thoughtful, user-approved engagement, rather than automatically spamming people.
@@ -44,7 +44,19 @@ Goal: help the user discover relevant conversations or communities and manage th
 - [ ] Start in read-only / suggestion mode; test with mock data before enabling any approved integrations.
 - [ ] Add tests for consent, permissions, rate limits, error handling, and stop behavior.
 
-## 6. Release readiness
+## 6. OpenAI Platform: Deep Research + Thinking
+**Status:** Integration plan committed; provider implementation and live verification remain incomplete. See [OPENAI_PLATFORM_INTEGRATION.md](OPENAI_PLATFORM_INTEGRATION.md).
+
+- [ ] Add a dedicated OpenAI Responses API provider adapter while preserving existing provider modes.
+- [ ] Configure server-side API credentials safely; never commit keys or bundle them into clients.
+- [ ] Add model-supported reasoning-effort (“thinking”) configuration with validation and useful errors.
+- [ ] Add explicit research mode with web search and usable source citations where supported.
+- [ ] Bound tool calls, timeouts, response sizes, rate limits, and per-request cost.
+- [ ] Test mocked success, authentication failures, quota/rate-limit failures, timeouts, malformed output, citation handling, and secret redaction.
+- [ ] Run the full regression suite and CI workflows; deploy and verify an authenticated real request.
+- [ ] Document API billing/quotas and rollback steps.
+
+## 7. Release readiness
 - [ ] Run the full Python regression suite and both client build workflows.
 - [ ] Verify deployment and end-to-end behavior; a passing build alone is not sufficient.
 - [ ] Check secret handling and ensure API keys/tokens are not committed.
