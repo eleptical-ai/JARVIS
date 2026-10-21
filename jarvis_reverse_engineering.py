@@ -67,7 +67,7 @@ def analyze_file(args: dict) -> dict:
 
     lower_name = name.lower()
     result = {
-        "filename": PurePosixPath(name.replace("\\\\", "/")).name,
+        "filename": PurePosixPath(name.replace("\\", "/")).name,
         "size_bytes": len(raw),
         "sha256": hashlib.sha256(raw).hexdigest(),
         "md5": hashlib.md5(raw).hexdigest(),
@@ -115,7 +115,7 @@ def analyze_file(args: dict) -> dict:
                 total = sum(max(0, item.file_size) for item in infos)
                 entries = []
                 for item in infos[:100]:
-                    path = item.filename.replace("\\\\", "/")
+                    path = item.filename.replace("\\", "/")
                     entries.append({
                         "name": path[:240],
                         "size_bytes": item.file_size,
