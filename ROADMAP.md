@@ -6,6 +6,7 @@ This roadmap tracks the next steps toward a reliable personal JARVIS assistant. 
 - [x] Review the latest GitHub Actions Python test and build checks for the OpenAI integration; latest checks passed on the merged commit.
 - [ ] Verify client-build workflows and install APK/EXE on target devices.
 - [ ] Verify cloud health, authentication, CORS, rate limits, and AI-provider configuration.
+- [x] Fix DuckDuckGo web-search result whitespace normalization and verify the regression test in GitHub Actions (run 140 and Python/Excel checks run 204 passed).
 - [ ] Test web chat, memory behavior, allow-listed tools, and document analysis.
 - [ ] Keep risky actions behind explicit approval; do not expose arbitrary shell or code execution.
 
