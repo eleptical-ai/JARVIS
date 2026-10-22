@@ -1,6 +1,6 @@
 const { app, BrowserWindow, shell } = require('electron');
 
-const JARVIS_URL = 'https://jarvis-cloud-0s16.onrender.com/';
+const JARVIS_URL = 'https://jarvis-zv7efv.v2.appdeploy.ai/';
 
 function createWindow() {
   const win = new BrowserWindow({
