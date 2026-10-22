@@ -9,7 +9,7 @@ This setup avoids paid model APIs. JARVIS and Ollama must run on the same comput
 3. Open PowerShell and download/run a local model:
 
 ```powershell
-ollama run qwen2.5-coder:7b
+ollama run qwen2.5-coder:1.5b
 ```
 
 The first run downloads model files. It uses disk space, internet bandwidth, RAM/CPU/GPU, and electricity. If your PC has limited memory, choose a smaller model supported by Ollama.
@@ -22,7 +22,7 @@ Open a second PowerShell window in the JARVIS repository. Set these environment 
 $env:AI_PROVIDER = "hybrid"
 $env:JARVIS_AI_FREE_ONLY = "true"
 $env:OLLAMA_BASE_URL = "http://127.0.0.1:11434/v1"
-$env:OLLAMA_MODEL = "qwen2.5-coder:7b"
+$env:OLLAMA_MODEL = "qwen2.5-coder:1.5b"
 $env:JARVIS_API_TOKEN = "replace-with-a-long-random-private-token"
 $env:CORS_ALLOWED_ORIGINS = "http://127.0.0.1:8080"
 python jarvis_cloud.py
@@ -43,6 +43,6 @@ Open `http://127.0.0.1:8080/api/health`. Then use the JARVIS web UI locally. Kee
 
 ## Troubleshooting
 
-- If the model is missing, run `ollama run qwen2.5-coder:7b` first.
+- If the model is missing, run `ollama run qwen2.5-coder:1.5b` first.
 - If the gateway cannot connect, check that Ollama is running and the configured URL is correct.
-- Model quality and speed depend on your hardware. A 7B model can be slow or fail to load on low-memory machines.
+- Model quality and speed depend on your hardware. A 1.5B model can be slow or fail to load on low-memory machines.
