@@ -3,7 +3,7 @@ services:
     name: jarvis-cloud
     runtime: python
     plan: free
-    buildCommand: "python -m py_compile jarvis_agent_core_v3.py jarvis_tool_registry.py jarvis_cloud.py jarvis_openai_responses.py test_jarvis_openai_responses.py test_agent_core_v3.py test_cloud_gateway.py test_jarvis_tool_registry.py test_jarvis_cloud_api.py && python -m unittest -v test_agent_core_v3 test_cloud_gateway test_jarvis_tool_registry test_jarvis_cloud_api test_jarvis_openai_responses"
+    buildCommand: "python -m py_compile jarvis_agent_core_v3.py jarvis_tool_registry.py jarvis_cloud.py jarvis_openai_responses.py test_jarvis_openai_responses.py test_jarvis_multi_model_router.py test_agent_core_v3.py test_cloud_gateway.py test_jarvis_tool_registry.py test_jarvis_cloud_api.py && python -m unittest -v test_agent_core_v3 test_cloud_gateway test_jarvis_tool_registry test_jarvis_cloud_api test_jarvis_openai_responses"
     startCommand: "python jarvis_cloud.py"
     healthCheckPath: /api/health
     envVars:
@@ -13,6 +13,44 @@ services:
         sync: false
       - key: AI_PROVIDER
         value: openai_compatible
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-4.1
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: CLAUDE_MODEL
+        value: claude-sonnet-4-5
+      - key: DEEPSEEK_API_KEY
+        sync: false
+      - key: DEEPSEEK_MODEL
+        value: deepseek-chat
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: OPENROUTER_MODEL
+        value: openrouter/free
+      - key: MISTRAL_API_KEY
+        sync: false
+      - key: MISTRAL_MODEL
+        value: ministral-8b-latest
+      - key: JARVIS_AI_FREE_ONLY
+        value: "false"
+      - key: JARVIS_OLLAMA_ENABLED
+        value: "false"
+      - key: OLLAMA_BASE_URL
+        value: http://127.0.0.1:11434/v1
+      - key: OLLAMA_MODEL
+        value: qwen2.5-coder:1.5b
+      - key: JARVIS_AI_PREFERRED_PROVIDER
+        value: ""
       - key: ANTHROPIC_BASE_URL
         value: https://api.anthropic.com
       - key: JARVIS_PUBLIC_CHAT
