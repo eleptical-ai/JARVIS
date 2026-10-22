@@ -4,11 +4,12 @@ This roadmap tracks completion evidence, not just implementation. A checked item
 
 ## Current verified snapshot — 2026-10-22
 
-- [x] Main-branch Python regression tests passed after commit `fab9626a9b1772634ee47714cd375cb4188e88de` (Actions run [39803548833](https://github.com/vivekshende812/JARVIS/actions/runs/39803548833)).
-- [x] Main-branch Python and Excel checks passed after the same commit (Actions run [39803548696](https://github.com/vivekshende812/JARVIS/actions/runs/39803548696)).
+- [x] Main-branch Python regression tests passed after web-chat provider-error messaging commit `2c323a75989fd47a07ff045e8c52b9915847240e` (Actions run [39804222798](https://github.com/vivekshende812/JARVIS/actions/runs/39804222798)).
+- [x] Main-branch Python and Excel checks passed after the same commit (Actions run [39804222666](https://github.com/vivekshende812/JARVIS/actions/runs/39804222666)).
+- [x] Web chat now translates known upstream AI-provider 502/503/504 errors into a clearer user-facing message (same commit).
 - [x] Android debug APK and Windows EXE artifacts were produced successfully from commit `760fcb12f327c138737059e21a9400fa7d5a70fe` (Actions run [39802489563](https://github.com/vivekshende812/JARVIS/actions/runs/39802489563)). These are build artifacts, not proof of installation or runtime behavior.
 - [x] Added bounded retries for transient 502/503/504 responses in the live AI smoke check and unit tests; merged as commit `fab9626a9b1772634ee47714cd375cb4188e88de`.
-- [ ] **Blocking release issue:** live health returns HTTP 200, but the live chat smoke test still fails after three attempts with `HTTP 502 (AI_PROVIDER_HTTP_503)`. The cloud gateway is reachable; its configured AI provider is not completing chat requests. Check the hosting provider's runtime logs, provider status/quota, API-key validity, configured base URL, and model availability in the hosting dashboard. Never paste or commit the secret key. Rerun the live smoke workflow after the owner fixes provider configuration or the upstream outage.
+- [ ] **Blocking release issue (reconfirmed after commit `2c323a7`):** live health returns HTTP 200, but the live chat smoke test still fails after three attempts with `HTTP 502 (AI_PROVIDER_HTTP_503)` (Actions run [39804222730](https://github.com/vivekshende812/JARVIS/actions/runs/39804222730)). The cloud gateway is reachable; its configured AI provider is not completing chat requests. Check the hosting provider's runtime logs, provider status/quota, API-key validity, configured base URL, and model availability in the hosting dashboard. Never paste or commit the secret key. Rerun the live smoke workflow after the owner fixes provider configuration or the upstream outage.
 - [ ] Install and test the APK on a real Android device.
 - [ ] Install and test the Windows EXE on a target PC.
 - [ ] Verify the deployed web UI, authenticated API, memory, document analysis, reverse-engineering tool, and reverse-engagement draft flow end-to-end.
@@ -33,7 +34,8 @@ This roadmap tracks completion evidence, not just implementation. A checked item
 
 - [ ] Improve conversational memory with clear user control over what is stored.
 - [ ] Improve voice reliability and interruption/stop-command priority.
-- [ ] Add clearer connection, provider-quota, and error-status messages.
+- [x] Add clearer web-chat error messages for known upstream provider outages.
+- [ ] Add regression tests for frontend provider-error messaging and broader connection/quota states.
 - [ ] Add regression tests for core workflows and supported languages.
 
 ## 4. Reverse Engineering Tool
