@@ -1,10 +1,13 @@
 """Live JARVIS cloud/API smoke check (stdlib only)."""
 import json
 import sys
+import time
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 BASE = "https://jarvis-cloud-0s16.onrender.com"
+CHAT_ATTEMPTS = 3
+CHAT_RETRY_DELAYS = (3, 8)
 
 
 def fetch(path, payload=None, timeout=90):
@@ -28,6 +31,23 @@ def fetch(path, payload=None, timeout=90):
         raise RuntimeError(f"{path}: connection failed ({getattr(exc, 'reason', exc)})") from None
 
 
+def fetch_chat_with_retry(payload):
+    """Retry transient upstream/provider failures without masking persistent errors."""
+    for attempt in range(CHAT_ATTEMPTS):
+        try:
+            return fetch("/api/public-chat", payload, timeout=120)
+        except RuntimeError as exc:
+            transient = any(code in str(exc) for code in (
+                "HTTP 502", "HTTP 503", "HTTP 504",
+                "AI_PROVIDER_HTTP_502", "AI_PROVIDER_HTTP_503", "AI_PROVIDER_HTTP_504",
+            ))
+            if not transient or attempt == CHAT_ATTEMPTS - 1:
+                raise
+            delay = CHAT_RETRY_DELAYS[min(attempt, len(CHAT_RETRY_DELAYS) - 1)]
+            print(f"Transient AI provider error; retrying chat ({attempt + 2}/{CHAT_ATTEMPTS}) in {delay}s.")
+            time.sleep(delay)
+
+
 def main():
     try:
         status, health = fetch("/api/health")
@@ -38,9 +58,9 @@ def main():
         if not health.get("ai_configured"):
             raise RuntimeError("AI_API_KEY is not configured")
         print(f"PASS health: HTTP {status}; model={health.get('model', 'unknown')}")
-        status, chat = fetch("/api/public-chat", {
+        status, chat = fetch_chat_with_retry({
             "message": "In one short sentence, confirm that the JARVIS live chat check is working."
-        }, timeout=120)
+        })
         answer = chat.get("answer") or chat.get("message")
         if status != 200 or chat.get("status") == "degraded" or not isinstance(answer, str) or not answer.strip():
             raise RuntimeError("public AI chat returned no usable answer")
