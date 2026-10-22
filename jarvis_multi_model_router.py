@@ -39,7 +39,7 @@ def _anthropic(key: str, model: str, system: str, message: str) -> str:
 
 def _configured_providers():
     ollama_url = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434/v1")
-    ollama_model = os.getenv("OLLAMA_MODEL", "qwen2.5-coder:7b")
+    ollama_model = os.getenv("OLLAMA_MODEL", "qwen2.5-coder:1.5b")
     providers = {
         "ollama": {
             "key": "local",
