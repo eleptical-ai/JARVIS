@@ -21,6 +21,7 @@ from urllib.request import Request, urlopen
 import jarvis_agent_core_v3 as core
 import jarvis_tool_registry as tool_registry
 import jarvis_openai_responses as openai_responses
+import jarvis_multi_model_router as multi_model_router
 
 HOST = os.getenv("HOST", "0.0.0.0")
 PORT = int(os.getenv("PORT", os.getenv("JARVIS_PORT", "8080")))
@@ -49,8 +50,13 @@ STATIC_FILES = {
     "/icon.svg": "../web/icon.svg",
 }
 
+def ai_is_configured():
+    if AI_PROVIDER == "hybrid":
+        return any(os.getenv(name, "") for name in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "DEEPSEEK_API_KEY"))
+    return bool(AI_API_KEY)
+
 def cloud_chat(message: str, memory: dict):
-    if not AI_API_KEY:
+    if not ai_is_configured():
         return None, "CLOUD_AI_NOT_CONFIGURED"
 
     system_prompt = (
@@ -59,6 +65,9 @@ def cloud_chat(message: str, memory: dict):
         "Ask before high-impact actions.\n\nRelevant user memory facts: "
         + json.dumps(memory.get("facts", [])[-12:], ensure_ascii=False)
     )
+    if AI_PROVIDER == "hybrid":
+        answer, error, _provider = multi_model_router.route_chat(message, system_prompt)
+        return (answer, None) if answer else (None, error)
     if AI_PROVIDER == "openai_responses":
         research_match = re.match(r"(?is)^\s*(?:deep\s+research|research)\s*[:：]\s*(.+?)\s*$", message)
         answer, error, citations = openai_responses.responses_chat(
@@ -212,7 +221,7 @@ class Handler(BaseHTTPRequestHandler):
             "core": "online",
             "auth_required": True,
             "public_chat_enabled": PUBLIC_CHAT_ENABLED,
-            "ai_configured": bool(AI_API_KEY),
+            "ai_configured": ai_is_configured(),
             "model": AI_MODEL,
             "ai_provider": AI_PROVIDER,
             "safe_mode": core.SAFE_MODE,
@@ -234,7 +243,7 @@ class Handler(BaseHTTPRequestHandler):
             if not PUBLIC_CHAT_ENABLED:
                 self.send_json(503, {"error": "public_chat_disabled", "message": "Public chat is disabled by the server owner."})
                 return
-            if not AI_API_KEY:
+            if not ai_is_configured():
                 self.send_json(503, {"error": "ai_not_configured", "message": "JARVIS AI provider is not configured on the server yet."})
                 return
             client_ip = self.client_address[0]
@@ -344,7 +353,7 @@ class Handler(BaseHTTPRequestHandler):
                     r"(?is)^\s*(?:(?:calculate|calc)\s+|what(?:'s| is)\s+(?:the )?(?:date|time)|(?:date|time)\??$)",
                     message
                 ))
-                if deterministic or core.DANGEROUS.search(message) or not AI_API_KEY:
+                if deterministic or core.DANGEROUS.search(message) or not ai_is_configured():
                     result = core.handle_message(message)
                 else:
                     answer, error = cloud_chat(message, {"facts": []})
