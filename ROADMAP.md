@@ -14,6 +14,9 @@ This roadmap tracks completion evidence, not just implementation. A checked item
 - [ ] Install and test the Windows EXE on a target PC.
 - [ ] Verify the deployed web UI, authenticated API, memory, document analysis, reverse-engineering tool, and reverse-engagement draft flow end-to-end.
 
+
+- [ ] Hybrid multi-model routing (OpenAI/Claude/DeepSeek with optional local Ollama) is in open PR [#16](https://github.com/vivekshende812/JARVIS/pull/16), not yet merged. Its first CI run exposed an Ollama base-URL assertion mismatch; the assertion has been corrected on the PR branch and must pass a fresh CI run before merge.
+
 ## 1. Stabilize the existing project
 
 - [x] Add and pass local HTTP regression tests for missing API-token configuration, malformed JSON, and CORS allow-list behavior (PR #10).
