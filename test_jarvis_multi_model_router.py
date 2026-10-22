@@ -44,6 +44,19 @@ class HybridRouterTests(unittest.TestCase):
         self.assertEqual(set(configured), {"ollama", "gemini", "groq", "openrouter", "mistral"})
         self.assertEqual(configured["openrouter"]["model"], "openrouter/free")
 
+    def test_free_mode_does_not_assume_ollama_exists_on_cloud_host(self):
+        env = {"JARVIS_AI_FREE_ONLY": "true", "GEMINI_API_KEY": "gemini-test"}
+        with patch.dict(os.environ, env, clear=True):
+            configured = router._configured_providers()
+        self.assertEqual(set(configured), {"gemini"})
+
+    def test_free_mode_without_hosted_keys_and_without_ollama_is_unconfigured(self):
+        with patch.dict(os.environ, {"JARVIS_AI_FREE_ONLY": "true"}, clear=True):
+            configured = router._configured_providers()
+            answer, error, provider = router.route_chat("hello", "system")
+        self.assertEqual(configured, {})
+        self.assertEqual((answer, error, provider), (None, "HYBRID_AI_NOT_CONFIGURED", None))
+
     def test_free_mode_automatically_falls_back_from_ollama_to_gemini(self):
         from urllib.error import URLError
         env = {"JARVIS_AI_FREE_ONLY": "true", "GEMINI_API_KEY": "gemini-test"}
