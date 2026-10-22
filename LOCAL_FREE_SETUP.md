@@ -1,6 +1,6 @@
 # JARVIS: all-free local AI setup (Windows)
 
-This setup avoids paid model APIs. JARVIS and Ollama must run on the same computer. A free cloud host cannot access Ollama at `127.0.0.1` on your home PC.
+This setup avoids paid model APIs and targets a Windows PC with 8GB RAM and Intel integrated graphics. Start with the small `qwen2.5-coder:1.5b` model; inference will run mostly on the CPU. JARVIS and Ollama must run on the same computer. A free cloud host cannot access Ollama at `127.0.0.1` on your home PC.
 
 ## 1. Install prerequisites
 
@@ -12,7 +12,7 @@ This setup avoids paid model APIs. JARVIS and Ollama must run on the same comput
 ollama run qwen2.5-coder:1.5b
 ```
 
-The first run downloads model files. It uses disk space, internet bandwidth, RAM/CPU/GPU, and electricity. If your PC has limited memory, choose a smaller model supported by Ollama.
+The first run downloads model files. It uses disk space, internet bandwidth, RAM/CPU, and electricity. With 8GB RAM and Intel integrated graphics, close heavy apps while running the model and expect slower responses than on a dedicated GPU. If memory is tight, try a smaller Ollama model.
 
 ## 2. Configure the JARVIS gateway
 
@@ -45,4 +45,4 @@ Open `http://127.0.0.1:8080/api/health`. Then use the JARVIS web UI locally. Kee
 
 - If the model is missing, run `ollama run qwen2.5-coder:1.5b` first.
 - If the gateway cannot connect, check that Ollama is running and the configured URL is correct.
-- Model quality and speed depend on your hardware. A 1.5B model can be slow or fail to load on low-memory machines.
+- Model quality and speed depend on your hardware. A 1.5B model is a lightweight starting point, but speed and available context depend on your CPU and memory; complex coding and large codebases will be limited.
