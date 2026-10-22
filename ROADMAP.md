@@ -15,7 +15,9 @@ This roadmap tracks completion evidence, not just implementation. A checked item
 - [ ] Verify the deployed web UI, authenticated API, memory, document analysis, reverse-engineering tool, and reverse-engagement draft flow end-to-end.
 
 
-- [ ] Hybrid multi-model routing (OpenAI/Claude/DeepSeek with optional local Ollama) is in open PR [#16](https://github.com/vivekshende812/JARVIS/pull/16), not yet merged. Its first CI run exposed an Ollama base-URL assertion mismatch; the assertion has been corrected on the PR branch and must pass a fresh CI run before merge.
+- [x] Hybrid AI router merged from [PR #16](https://github.com/vivekshende812/JARVIS/pull/16): local Ollama plus optional hosted Gemini, Groq, OpenRouter free-model route, and Mistral; optional OpenAI, Claude, and DeepSeek; ordered automatic failover; tests for provider registration and Ollama-to-Gemini fallback passed before merge (Actions runs [39806739464](https://github.com/vivekshende812/JARVIS/actions/runs/39806739464) and [39806739237](https://github.com/vivekshende812/JARVIS/actions/runs/39806739237)).
+- [ ] Configure server-side keys for whichever hosted free-tier providers are wanted; free tiers have quotas and model availability can change. With no hosted keys, only local Ollama can answer in free-only mode.
+- [ ] Verify post-merge main CI, deployment, and live automatic failover end-to-end.
 
 ## 1. Stabilize the existing project
 
