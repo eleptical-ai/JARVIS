@@ -70,6 +70,8 @@ class CloudGatewayTests(unittest.TestCase):
             with patch.dict(os.environ, {}, clear=True):
                 self.assertFalse(cloud.ai_is_configured())
             with patch.dict(os.environ, {"JARVIS_AI_FREE_ONLY": "true"}, clear=True):
+                self.assertFalse(cloud.ai_is_configured())
+            with patch.dict(os.environ, {"JARVIS_AI_FREE_ONLY": "true", "JARVIS_OLLAMA_ENABLED": "true"}, clear=True):
                 self.assertTrue(cloud.ai_is_configured())
         finally:
             cloud.AI_PROVIDER = old_provider
