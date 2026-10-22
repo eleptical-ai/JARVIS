@@ -1,7 +1,6 @@
 """Safe multi-provider AI routing for JARVIS (stdlib-only).
 
-Set OPENAI_API_KEY, ANTHROPIC_API_KEY and/or DEEPSEEK_API_KEY on the server.
-Provider credentials are read only from environment variables and never returned.
+For a zero-API-fee setup, enable JARVIS_AI_FREE_ONLY=true and run Ollama on the same machine as the JARVIS gateway. Otherwise, optional provider keys can enable hosted providers. Credentials are never returned.
 """
 from __future__ import annotations
 
@@ -39,7 +38,15 @@ def _anthropic(key: str, model: str, system: str, message: str) -> str:
     return "".join(part.get("text", "") for part in data.get("content", []) if part.get("type") == "text")
 
 def _configured_providers():
+    ollama_url = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434/v1")
+    ollama_model = os.getenv("OLLAMA_MODEL", "qwen2.5-coder:7b")
     providers = {
+        "ollama": {
+            "key": "local",
+            "model": ollama_model,
+            "call": lambda system, message: _openai_compatible(
+                ollama_url, "ollama", ollama_model, system, message),
+        },
         "openai": {
             "key": os.getenv("OPENAI_API_KEY", ""),
             "model": os.getenv("OPENAI_MODEL", "gpt-4.1"),
@@ -61,18 +68,25 @@ def _configured_providers():
                 os.getenv("DEEPSEEK_API_KEY", ""), os.getenv("DEEPSEEK_MODEL", "deepseek-chat"), system, message),
         },
     }
-    return {name: item for name, item in providers.items() if item["key"]}
+    if os.getenv("JARVIS_AI_FREE_ONLY", "false").strip().lower() in ("1", "true", "yes", "on"):
+        return {"ollama": providers["ollama"]}
+    configured = {name: item for name, item in providers.items() if name != "ollama" and item["key"]}
+    if os.getenv("JARVIS_OLLAMA_ENABLED", "false").strip().lower() in ("1", "true", "yes", "on"):
+        configured["ollama"] = providers["ollama"]
+    return configured
 
 def _preferred_order(message: str) -> list[str]:
     # Explicit override is useful for evaluation and user-selected providers.
     forced = os.getenv("JARVIS_AI_PREFERRED_PROVIDER", "").strip().lower()
-    if forced in {"openai", "claude", "deepseek"}:
-        return [forced] + [p for p in ("openai", "claude", "deepseek") if p != forced]
+    if os.getenv("JARVIS_AI_FREE_ONLY", "false").strip().lower() in ("1", "true", "yes", "on"):
+        return ["ollama"]
+    if forced in {"ollama", "openai", "claude", "deepseek"}:
+        return [forced] + [p for p in ("ollama", "openai", "claude", "deepseek") if p != forced]
     if re.search(r"(?i)\b(refactor|codebase|pull request|multi.?file|debug|programming|implement|repository|github|coding|bug)\b", message):
-        return ["claude", "openai", "deepseek"]
+        return ["claude", "ollama", "openai", "deepseek"]
     if re.search(r"(?i)\b(cheap|low.?cost|routine|summari[sz]e|classify|extract|simple task)\b", message):
-        return ["deepseek", "openai", "claude"]
-    return ["openai", "claude", "deepseek"]
+        return ["ollama", "deepseek", "openai", "claude"]
+    return ["ollama", "openai", "claude", "deepseek"]
 
 def route_chat(message: str, system_prompt: str) -> tuple[str | None, str | None, str | None]:
     """Return (answer, error_code, provider_name), trying configured providers in order."""
