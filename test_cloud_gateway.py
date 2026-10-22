@@ -59,6 +59,19 @@ class CloudGatewayTests(unittest.TestCase):
         except HTTPError as exc:
             return exc.code, exc.headers, json.loads(exc.read().decode())
 
+    def test_hybrid_mode_recognizes_free_provider_api_keys(self):
+        old_provider = cloud.AI_PROVIDER
+        try:
+            cloud.AI_PROVIDER = "hybrid"
+            with patch.dict(os.environ, {"GROQ_API_KEY": "test-groq-key"}, clear=True):
+                self.assertTrue(cloud.ai_is_configured())
+            with patch.dict(os.environ, {}, clear=True):
+                self.assertFalse(cloud.ai_is_configured())
+            with patch.dict(os.environ, {"JARVIS_AI_FREE_ONLY": "true"}, clear=True):
+                self.assertTrue(cloud.ai_is_configured())
+        finally:
+            cloud.AI_PROVIDER = old_provider
+
     def test_openai_responses_provider_routes_normal_chat(self):
         old = (cloud.AI_API_KEY, cloud.AI_PROVIDER, cloud.AI_MODEL)
         try:
