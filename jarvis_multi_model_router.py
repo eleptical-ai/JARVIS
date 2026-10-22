@@ -71,9 +71,13 @@ def _configured_providers():
             "call": lambda system, message: _openai_compatible(os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com"), os.getenv("DEEPSEEK_API_KEY", ""), os.getenv("DEEPSEEK_MODEL", "deepseek-chat"), system, message)},
     }
     if free_only:
-        # Local inference plus only configured hosted free-tier options.
-        return {name: providers[name] for name in ("ollama", "gemini", "groq", "openrouter", "mistral")
-                if name == "ollama" or providers[name]["key"]}
+        # Local inference is opt-in: on a cloud host, loopback is not the user's PC.
+        # Include only local Ollama when explicitly enabled, plus configured hosted free-tier options.
+        names = ("gemini", "groq", "openrouter", "mistral")
+        selected = {name: providers[name] for name in names if providers[name]["key"]}
+        if _enabled("JARVIS_OLLAMA_ENABLED"):
+            selected = {"ollama": providers["ollama"], **selected}
+        return selected
     configured = {name: item for name, item in providers.items()
                   if name != "ollama" and item["key"]}
     if _enabled("JARVIS_OLLAMA_ENABLED"):
