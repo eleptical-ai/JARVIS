@@ -21,6 +21,7 @@ Open a second PowerShell window in the JARVIS repository. Set these environment 
 ```powershell
 $env:AI_PROVIDER = "hybrid"
 $env:JARVIS_AI_FREE_ONLY = "true"
+$env:JARVIS_OLLAMA_ENABLED = "true"
 $env:OLLAMA_BASE_URL = "http://127.0.0.1:11434/v1"
 $env:OLLAMA_MODEL = "qwen2.5-coder:1.5b"
 $env:JARVIS_API_TOKEN = "replace-with-a-long-random-private-token"
@@ -38,7 +39,7 @@ Open `http://127.0.0.1:8080/api/health`. Then use the JARVIS web UI locally. Kee
 
 - Local model inference has no provider API charge.
 - Ollama/model downloads require internet once and consume storage, electricity, and device resources.
-- With no hosted-provider keys configured, `JARVIS_AI_FREE_ONLY=true` uses local Ollama only. If you separately add keys for free-tier hosted providers, free-only mode can automatically fall back through Gemini, Groq, OpenRouter's free-model route, and Mistral. Those hosted free tiers have changing quotas, model availability, and rate limits; they are not guaranteed unlimited. OpenAI/Claude/DeepSeek paid-capable providers are excluded in free-only mode.
+- Set `JARVIS_OLLAMA_ENABLED=true` to opt into local Ollama. With that setting and no hosted-provider keys, `JARVIS_AI_FREE_ONLY=true` uses local Ollama only. If you separately add keys for free-tier hosted providers, free-only mode can automatically fall back through Gemini, Groq, OpenRouter's free-model route, and Mistral. On cloud hosts, leave Ollama disabled unless the model server runs inside that same host. Those hosted free tiers have changing quotas, model availability, and rate limits; they are not guaranteed unlimited. OpenAI/Claude/DeepSeek paid-capable providers are excluded in free-only mode.
 - Render/free cloud hosts do not provide a free path to your local PC's Ollama by default. For a fully no-API-fee setup, run the gateway locally unless you separately configure a properly secured machine you control.
 
 ## Troubleshooting
