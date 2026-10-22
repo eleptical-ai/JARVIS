@@ -11,6 +11,7 @@ import mimetypes
 import os
 import re
 import secrets
+import sys
 import time
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -120,9 +121,23 @@ def cloud_chat(message: str, memory: dict):
             answer = str(data.get("choices", [{}])[0].get("message", {}).get("content", "")).strip()
         return (answer, None) if answer else (None, "EMPTY_MODEL_RESPONSE")
     except HTTPError as exc:
-        # Do not expose provider response bodies or secrets to clients.
+        # Keep diagnostics server-side: never log provider response bodies or secrets.
+        retry_after = exc.headers.get("Retry-After", "not-provided") if exc.headers else "not-provided"
+        print(
+            "JARVIS AI provider request failed: "
+            f"provider={AI_PROVIDER} model={AI_MODEL} http_status={exc.code} "
+            f"retry_after={retry_after}",
+            file=sys.stderr,
+            flush=True,
+        )
         return None, "AI_PROVIDER_HTTP_" + str(exc.code)
     except (URLError, TimeoutError, OSError, json.JSONDecodeError, IndexError, TypeError, AttributeError) as exc:
+        print(
+            "JARVIS AI provider transport/response failure: "
+            f"provider={AI_PROVIDER} model={AI_MODEL} error_type={type(exc).__name__}",
+            file=sys.stderr,
+            flush=True,
+        )
         return None, "AI_PROVIDER_ERROR_" + type(exc).__name__
 
 # The core routes normal chat through this adapter; calculator/time/safe-mode
