@@ -12,7 +12,7 @@ services:
       - key: AI_API_KEY
         sync: false
       - key: AI_PROVIDER
-        value: openai_compatible
+        value: hybrid
       - key: OPENAI_API_KEY
         sync: false
       - key: OPENAI_MODEL
@@ -42,7 +42,7 @@ services:
       - key: MISTRAL_MODEL
         value: ministral-8b-latest
       - key: JARVIS_AI_FREE_ONLY
-        value: "false"
+        value: "true"
       - key: JARVIS_OLLAMA_ENABLED
         value: "false"
       - key: OLLAMA_BASE_URL
