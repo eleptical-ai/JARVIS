@@ -53,13 +53,15 @@ STATIC_FILES = {
 
 def ai_is_configured():
     if AI_PROVIDER == "hybrid":
-        if os.getenv("JARVIS_AI_FREE_ONLY", "false").strip().lower() in ("1", "true", "yes", "on"):
-            return True
-        return any(os.getenv(name, "") for name in (
-            "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "DEEPSEEK_API_KEY",
+        hosted_key_names = (
             "GEMINI_API_KEY", "GOOGLE_API_KEY", "GROQ_API_KEY",
             "OPENROUTER_API_KEY", "MISTRAL_API_KEY",
-        ))
+        )
+        if os.getenv("JARVIS_AI_FREE_ONLY", "false").strip().lower() not in ("1", "true", "yes", "on"):
+            hosted_key_names += ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "DEEPSEEK_API_KEY")
+        has_hosted_key = any(os.getenv(name, "").strip() for name in hosted_key_names)
+        local_ollama_enabled = os.getenv("JARVIS_OLLAMA_ENABLED", "false").strip().lower() in ("1", "true", "yes", "on")
+        return has_hosted_key or local_ollama_enabled
     return bool(AI_API_KEY)
 
 def cloud_chat(message: str, memory: dict):
