@@ -16,8 +16,11 @@ This roadmap tracks completion evidence, not just implementation. A checked item
 
 
 - [x] Hybrid AI router merged from [PR #16](https://github.com/vivekshende812/JARVIS/pull/16): local Ollama plus optional hosted Gemini, Groq, OpenRouter free-model route, and Mistral; optional OpenAI, Claude, and DeepSeek; ordered automatic failover; tests for provider registration and Ollama-to-Gemini fallback passed before merge (Actions runs [39806739464](https://github.com/vivekshende812/JARVIS/actions/runs/39806739464) and [39806739237](https://github.com/vivekshende812/JARVIS/actions/runs/39806739237)).
-- [ ] Configure server-side keys for whichever hosted free-tier providers are wanted; free tiers have quotas and model availability can change. With no hosted keys, only local Ollama can answer in free-only mode.
-- [ ] Verify post-merge main CI, deployment, and live automatic failover end-to-end.
+- [x] Set Render blueprint defaults to `AI_PROVIDER=hybrid` and `JARVIS_AI_FREE_ONLY=true`; include the hybrid-router test suite in the Render build command. Local Ollama is opt-in so cloud deployments do not incorrectly treat the host's loopback as the user's PC.
+- [x] Make readiness report unconfigured when no eligible hosted key or explicitly enabled local Ollama is available; add regression tests for this case.
+- [x] Add regression tests for cloud-safe free mode and explicit local Ollama fallback; latest main Python suites and Python/Excel checks passed (Actions runs [39807482767](https://github.com/vivekshende812/JARVIS/actions/runs/39807482767) and [39807482831](https://github.com/vivekshende812/JARVIS/actions/runs/39807482831)).
+- [ ] Configure actual server-side free-provider keys in hosting settings; the repository cannot create provider accounts or secrets. Free tiers have quotas and model availability can change.
+- [ ] Verify deployed Render settings, live automatic failover, and client builds end-to-end.
 
 ## 1. Stabilize the existing project
 
