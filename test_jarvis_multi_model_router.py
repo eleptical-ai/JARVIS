@@ -47,8 +47,7 @@ class HybridRouterTests(unittest.TestCase):
     def test_free_mode_automatically_falls_back_from_ollama_to_gemini(self):
         from urllib.error import URLError
         env = {"JARVIS_AI_FREE_ONLY": "true", "GEMINI_API_KEY": "gemini-test"}
-        with patch.dict(os.environ, env, clear=True), \\
-             patch.object(router, "_openai_compatible", side_effect=[URLError("offline"), "gemini answer"]) as mocked:
+        with patch.dict(os.environ, env, clear=True), patch.object(router, "_openai_compatible", side_effect=[URLError("offline"), "gemini answer"]) as mocked:
             answer, error, provider = router.route_chat("hello", "system")
         self.assertEqual((answer, error, provider), ("gemini answer", None, "gemini"))
         self.assertEqual(mocked.call_count, 2)
