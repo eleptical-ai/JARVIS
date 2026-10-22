@@ -6,14 +6,10 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
-import android.webkit.WebResourceRequest;
-import android.webkit.WebResourceError;
-import android.widget.TextView;
 import android.view.ViewGroup;
-import android.graphics.Color;
 
 public class MainActivity extends Activity {
-    private static final String JARVIS_URL = "https://jarvis-cloud-0s16.onrender.com/";
+    private static final String JARVIS_URL = "https://jarvis-zv7efv.v2.appdeploy.ai/";
     private WebView webView;
 
     @Override
