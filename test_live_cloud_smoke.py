@@ -56,6 +56,33 @@ class LiveCloudSmokeTests(unittest.TestCase):
             self.assertEqual(smoke.main(), 1)
         self.assertIn("public AI chat returned no usable answer", output.getvalue())
 
+    @patch.object(smoke.time, "sleep")
+    @patch.object(smoke, "fetch")
+    def test_retries_transient_provider_error(self, fetch, sleep):
+        fetch.side_effect = [
+            (200, HEALTH),
+            RuntimeError("/api/public-chat: HTTP 502 (AI_PROVIDER_HTTP_503)"),
+            (200, {"status": "completed", "answer": "Recovered after retry."}),
+        ]
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            self.assertEqual(smoke.main(), 0)
+        sleep.assert_called_once_with(3)
+        self.assertIn("retrying chat", output.getvalue())
+        self.assertIn("PASS AI chat", output.getvalue())
+
+    @patch.object(smoke.time, "sleep")
+    @patch.object(smoke, "fetch")
+    def test_does_not_retry_non_transient_error(self, fetch, sleep):
+        fetch.side_effect = [
+            (200, HEALTH),
+            RuntimeError("/api/public-chat: HTTP 400 (INVALID_REQUEST)"),
+        ]
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(smoke.main(), 1)
+        sleep.assert_not_called()
+        self.assertEqual(fetch.call_count, 2)
+
 
 if __name__ == "__main__":
     unittest.main()
