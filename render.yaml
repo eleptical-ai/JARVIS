@@ -25,6 +25,30 @@ services:
         sync: false
       - key: DEEPSEEK_MODEL
         value: deepseek-chat
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: OPENROUTER_MODEL
+        value: openrouter/free
+      - key: MISTRAL_API_KEY
+        sync: false
+      - key: MISTRAL_MODEL
+        value: ministral-8b-latest
+      - key: JARVIS_AI_FREE_ONLY
+        value: "false"
+      - key: JARVIS_OLLAMA_ENABLED
+        value: "false"
+      - key: OLLAMA_BASE_URL
+        value: http://127.0.0.1:11434/v1
+      - key: OLLAMA_MODEL
+        value: qwen2.5-coder:1.5b
       - key: JARVIS_AI_PREFERRED_PROVIDER
         value: ""
       - key: ANTHROPIC_BASE_URL
