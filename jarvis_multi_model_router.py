@@ -89,9 +89,9 @@ def _preferred_order(message: str) -> list[str]:
         return all_free
     if forced in all_providers:
         return [forced] + [p for p in all_providers if p != forced]
-    if re.search(r"(?i)\\b(refactor|codebase|pull request|multi.?file|debug|programming|implement|repository|github|coding|bug)\\b", message):
+    if re.search(r"(?i)\b(refactor|codebase|pull request|multi.?file|debug|programming|implement|repository|github|coding|bug)\b", message):
         preferred = ["claude", "ollama", "gemini", "groq", "openrouter", "mistral", "openai", "deepseek"]
-    elif re.search(r"(?i)\\b(cheap|low.?cost|routine|summari[sz]e|classify|extract|simple task)\\b", message):
+    elif re.search(r"(?i)\b(cheap|low.?cost|routine|summari[sz]e|classify|extract|simple task)\b", message):
         preferred = ["ollama", "gemini", "groq", "openrouter", "mistral", "deepseek", "openai", "claude"]
     else:
         preferred = all_providers
