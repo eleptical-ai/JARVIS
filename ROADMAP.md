@@ -4,8 +4,8 @@ This roadmap tracks completion evidence, not just implementation. A checked item
 
 ## Current verified snapshot — 2026-10-22
 
-- [x] Main-branch Python regression tests passed after web-chat provider-error messaging commit `2c323a75989fd47a07ff045e8c52b9915847240e` (Actions run [39804222798](https://github.com/vivekshende812/JARVIS/actions/runs/39804222798)).
-- [x] Main-branch Python and Excel checks passed after the same commit (Actions run [39804222666](https://github.com/vivekshende812/JARVIS/actions/runs/39804222666)).
+- [x] Main-branch Python regression tests passed after sanitized provider diagnostics were added (84 tests passed; Actions run [39805357436](https://github.com/vivekshende812/JARVIS/actions/runs/39805357436)).
+- [x] Main-branch Python and Excel checks passed after the same commit (Actions run [39805357437](https://github.com/vivekshende812/JARVIS/actions/runs/39805357437)).
 - [x] Web chat now translates known upstream AI-provider 502/503/504 errors into a clearer user-facing message (same commit).
 - [x] Android debug APK and Windows EXE artifacts were produced successfully from commit `760fcb12f327c138737059e21a9400fa7d5a70fe` (Actions run [39802489563](https://github.com/vivekshende812/JARVIS/actions/runs/39802489563)). These are build artifacts, not proof of installation or runtime behavior.
 - [x] Added bounded retries for transient 502/503/504 responses in the live AI smoke check and unit tests; merged as commit `fab9626a9b1772634ee47714cd375cb4188e88de`.
