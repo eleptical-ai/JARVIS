@@ -31,6 +31,29 @@ class HybridRouterTests(unittest.TestCase):
         mocked.assert_called_once()
         self.assertEqual(mocked.call_args.args[0], "http://127.0.0.1:11434/v1")
 
+    def test_free_mode_registers_configured_hosted_free_tier_providers(self):
+        env = {
+            "JARVIS_AI_FREE_ONLY": "true",
+            "GEMINI_API_KEY": "gemini-test",
+            "GROQ_API_KEY": "groq-test",
+            "OPENROUTER_API_KEY": "openrouter-test",
+            "MISTRAL_API_KEY": "mistral-test",
+        }
+        with patch.dict(os.environ, env, clear=True):
+            configured = router._configured_providers()
+        self.assertEqual(set(configured), {"ollama", "gemini", "groq", "openrouter", "mistral"})
+        self.assertEqual(configured["openrouter"]["model"], "openrouter/free")
+
+    def test_free_mode_automatically_falls_back_from_ollama_to_gemini(self):
+        from urllib.error import URLError
+        env = {"JARVIS_AI_FREE_ONLY": "true", "GEMINI_API_KEY": "gemini-test"}
+        with patch.dict(os.environ, env, clear=True), \\
+             patch.object(router, "_openai_compatible", side_effect=[URLError("offline"), "gemini answer"]) as mocked:
+            answer, error, provider = router.route_chat("hello", "system")
+        self.assertEqual((answer, error, provider), ("gemini answer", None, "gemini"))
+        self.assertEqual(mocked.call_count, 2)
+        self.assertIn("generativelanguage.googleapis.com", mocked.call_args.args[0])
+
     def test_prefers_claude_for_code_tasks_when_configured(self):
         with patch.dict(os.environ, {
             "ANTHROPIC_API_KEY": "claude-test",
