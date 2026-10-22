@@ -23,6 +23,14 @@ class HybridRouterTests(unittest.TestCase):
         self.assertEqual(provider, "deepseek")
         mocked.assert_called_once()
 
+    def test_free_only_mode_uses_local_ollama_without_api_keys(self):
+        with patch.dict(os.environ, {"JARVIS_AI_FREE_ONLY": "true"}, clear=True), \
+             patch.object(router, "_openai_compatible", return_value="local answer") as mocked:
+            answer, error, provider = router.route_chat("hello", "system")
+        self.assertEqual((answer, error, provider), ("local answer", None, "ollama"))
+        mocked.assert_called_once()
+        self.assertIn("127.0.0.1:11434/v1/chat/completions", mocked.call_args.args[0])
+
     def test_prefers_claude_for_code_tasks_when_configured(self):
         with patch.dict(os.environ, {
             "ANTHROPIC_API_KEY": "claude-test",
