@@ -1,4 +1,6 @@
 """Tests for the cloud gateway HTTP auth and health behavior."""
+import contextlib
+import io
 import json
 import os
 import threading
@@ -120,6 +122,35 @@ class CloudGatewayTests(unittest.TestCase):
             self.assertEqual(payload["messages"][0]["content"], "Namaste")
         finally:
             cloud.AI_API_KEY, cloud.AI_PROVIDER, cloud.AI_MODEL, cloud.ANTHROPIC_BASE_URL = old
+
+    def test_provider_http_failure_logs_sanitized_diagnostics(self):
+        old = (cloud.AI_API_KEY, cloud.AI_PROVIDER, cloud.AI_MODEL, cloud.AI_BASE_URL)
+        try:
+            cloud.AI_API_KEY = "secret-test-key-do-not-log"
+            cloud.AI_PROVIDER = "openai_compatible"
+            cloud.AI_MODEL = "test-model"
+            cloud.AI_BASE_URL = "https://provider.example.test/v1"
+            error = HTTPError(
+                "https://provider.example.test/v1/chat/completions",
+                503,
+                "Service Unavailable",
+                {"Retry-After": "12"},
+                io.BytesIO(b'{"error":"private provider details"}'),
+            )
+            diagnostics = io.StringIO()
+            with patch.object(cloud, "urlopen", side_effect=error):
+                with contextlib.redirect_stderr(diagnostics):
+                    answer, code = cloud.cloud_chat("Hello", {"facts": []})
+            self.assertIsNone(answer)
+            self.assertEqual(code, "AI_PROVIDER_HTTP_503")
+            logged = diagnostics.getvalue()
+            self.assertIn("http_status=503", logged)
+            self.assertIn("retry_after=12", logged)
+            self.assertIn("model=test-model", logged)
+            self.assertNotIn("secret-test-key-do-not-log", logged)
+            self.assertNotIn("private provider details", logged)
+        finally:
+            cloud.AI_API_KEY, cloud.AI_PROVIDER, cloud.AI_MODEL, cloud.AI_BASE_URL = old
 
     def test_health_is_public_and_does_not_reveal_key(self):
         status, _, data = self.request("/api/health")
