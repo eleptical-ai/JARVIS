@@ -38,7 +38,7 @@ Open `http://127.0.0.1:8080/api/health`. Then use the JARVIS web UI locally. Kee
 
 - Local model inference has no provider API charge.
 - Ollama/model downloads require internet once and consume storage, electricity, and device resources.
-- Optional hosted OpenAI/Claude/DeepSeek APIs may cost money. In `JARVIS_AI_FREE_ONLY=true` mode, the router only uses local Ollama and does not fall back to paid APIs.
+- With no hosted-provider keys configured, `JARVIS_AI_FREE_ONLY=true` uses local Ollama only. If you separately add keys for free-tier hosted providers, free-only mode can automatically fall back through Gemini, Groq, OpenRouter's free-model route, and Mistral. Those hosted free tiers have changing quotas, model availability, and rate limits; they are not guaranteed unlimited. OpenAI/Claude/DeepSeek paid-capable providers are excluded in free-only mode.
 - Render/free cloud hosts do not provide a free path to your local PC's Ollama by default. For a fully no-API-fee setup, run the gateway locally unless you separately configure a properly secured machine you control.
 
 ## Troubleshooting
