@@ -1,0 +1,48 @@
+# JARVIS: all-free local AI setup (Windows)
+
+This setup avoids paid model APIs. JARVIS and Ollama must run on the same computer. A free cloud host cannot access Ollama at `127.0.0.1` on your home PC.
+
+## 1. Install prerequisites
+
+1. Install Python 3.12 or a compatible recent version.
+2. Install Ollama from https://ollama.com/download.
+3. Open PowerShell and download/run a local model:
+
+```powershell
+ollama run qwen2.5-coder:7b
+```
+
+The first run downloads model files. It uses disk space, internet bandwidth, RAM/CPU/GPU, and electricity. If your PC has limited memory, choose a smaller model supported by Ollama.
+
+## 2. Configure the JARVIS gateway
+
+Open a second PowerShell window in the JARVIS repository. Set these environment variables for that window:
+
+```powershell
+$env:AI_PROVIDER = "hybrid"
+$env:JARVIS_AI_FREE_ONLY = "true"
+$env:OLLAMA_BASE_URL = "http://127.0.0.1:11434/v1"
+$env:OLLAMA_MODEL = "qwen2.5-coder:7b"
+$env:JARVIS_API_TOKEN = "replace-with-a-long-random-private-token"
+$env:CORS_ALLOWED_ORIGINS = "http://127.0.0.1:8080"
+python jarvis_cloud.py
+```
+
+Keep Ollama running in its own window. Keep the JARVIS gateway window open too.
+
+## 3. Verify
+
+Open `http://127.0.0.1:8080/api/health`. Then use the JARVIS web UI locally. Keep the API token private and do not expose this development server directly to the public internet.
+
+## Free vs. not guaranteed free
+
+- Local model inference has no provider API charge.
+- Ollama/model downloads require internet once and consume storage, electricity, and device resources.
+- Optional hosted OpenAI/Claude/DeepSeek APIs may cost money. In `JARVIS_AI_FREE_ONLY=true` mode, the router only uses local Ollama and does not fall back to paid APIs.
+- Render/free cloud hosts do not provide a free path to your local PC's Ollama by default. For a fully no-API-fee setup, run the gateway locally unless you separately configure a properly secured machine you control.
+
+## Troubleshooting
+
+- If the model is missing, run `ollama run qwen2.5-coder:7b` first.
+- If the gateway cannot connect, check that Ollama is running and the configured URL is correct.
+- Model quality and speed depend on your hardware. A 7B model can be slow or fail to load on low-memory machines.
