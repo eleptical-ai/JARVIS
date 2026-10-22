@@ -4,23 +4,19 @@ This roadmap tracks completion evidence, not just implementation. A checked item
 
 ## Current verified snapshot — 2026-10-22
 
-- [x] Main-branch Python regression tests passed after sanitized provider diagnostics were added (84 tests passed; Actions run [39805357436](https://github.com/vivekshende812/JARVIS/actions/runs/39805357436)).
-- [x] Main-branch Python and Excel checks passed after the same commit (Actions run [39805357437](https://github.com/vivekshende812/JARVIS/actions/runs/39805357437)).
-- [x] Web chat now translates known upstream AI-provider 502/503/504 errors into a clearer user-facing message (same commit).
-- [x] Android debug APK and Windows EXE artifacts were produced successfully from commit `760fcb12f327c138737059e21a9400fa7d5a70fe` (Actions run [39802489563](https://github.com/vivekshende812/JARVIS/actions/runs/39802489563)). These are build artifacts, not proof of installation or runtime behavior.
-- [x] Added bounded retries for transient 502/503/504 responses in the live AI smoke check and unit tests; merged as commit `fab9626a9b1772634ee47714cd375cb4188e88de`.
-- [ ] **Blocking release issue (tracked in [issue #15](https://github.com/vivekshende812/JARVIS/issues/15)):** live health returns HTTP 200, but the live chat smoke test still fails after three attempts with `HTTP 502 (AI_PROVIDER_HTTP_503)` (Actions run [39804222730](https://github.com/vivekshende812/JARVIS/actions/runs/39804222730)). The cloud gateway is reachable; its configured AI provider is not completing chat requests. Check the hosting provider's runtime logs, provider status/quota, API-key validity, configured base URL, and model availability in the hosting dashboard. Never paste or commit the secret key. Rerun the live smoke workflow after the owner fixes provider configuration or the upstream outage.
-- [ ] Install and test the APK on a real Android device.
-- [ ] Install and test the Windows EXE on a target PC.
-- [ ] Verify the deployed web UI, authenticated API, memory, document analysis, reverse-engineering tool, and reverse-engagement draft flow end-to-end.
-
-
-- [x] Hybrid AI router merged from [PR #16](https://github.com/vivekshende812/JARVIS/pull/16): local Ollama plus optional hosted Gemini, Groq, OpenRouter free-model route, and Mistral; optional OpenAI, Claude, and DeepSeek; ordered automatic failover; tests for provider registration and Ollama-to-Gemini fallback passed before merge (Actions runs [39806739464](https://github.com/vivekshende812/JARVIS/actions/runs/39806739464) and [39806739237](https://github.com/vivekshende812/JARVIS/actions/runs/39806739237)).
-- [x] Set Render blueprint defaults to `AI_PROVIDER=hybrid` and `JARVIS_AI_FREE_ONLY=true`; include the hybrid-router test suite in the Render build command. Local Ollama is opt-in so cloud deployments do not incorrectly treat the host's loopback as the user's PC.
-- [x] Make readiness report unconfigured when no eligible hosted key or explicitly enabled local Ollama is available; add regression tests for this case.
-- [x] Add regression tests for cloud-safe free mode and explicit local Ollama fallback; latest main Python suites and Python/Excel checks passed (Actions runs [39807482767](https://github.com/vivekshende812/JARVIS/actions/runs/39807482767) and [39807482831](https://github.com/vivekshende812/JARVIS/actions/runs/39807482831)).
-- [ ] Configure actual server-side free-provider keys in hosting settings; the repository cannot create provider accounts or secrets. Free tiers have quotas and model availability can change.
-- [ ] Verify deployed Render settings, live automatic failover, and client builds end-to-end.
+- [x] AppDeploy JARVIS web dashboard is deployed and reports ready at https://jarvis-zv7efv.v2.appdeploy.ai/; latest QA snapshot reported no frontend or backend errors.
+- [x] Latest main-branch JARVIS tests passed on commit `d482d3a73724ca5cf3567eab2d50e99515c4f070` (Actions run [39812270016](https://github.com/vivekshende812/JARVIS/actions/runs/39812270016)).
+- [x] Latest Python and Excel checks passed on the same commit (Actions run [39812269820](https://github.com/vivekshende812/JARVIS/actions/runs/39812269820)).
+- [x] Android debug APK built successfully and artifact downloaded from Actions run [39812269555](https://github.com/vivekshende812/JARVIS/actions/runs/39812269555). The Android client now opens the active AppDeploy dashboard. Device installation/runtime test remains pending.
+- [x] Windows desktop installer built successfully and artifact downloaded from the same Actions run [39812269555](https://github.com/vivekshende812/JARVIS/actions/runs/39812269555). The Windows client now opens the active AppDeploy dashboard. Target-PC installation/runtime test remains pending.
+- [x] Repaired Android SDK CI setup after identifying a broken-pipe exit during SDK license acceptance; corrected workflow successfully built the APK.
+- [x] Hybrid AI router is merged from [PR #16](https://github.com/vivekshende812/JARVIS/pull/16): local Ollama plus optional hosted Gemini, Groq, OpenRouter, and Mistral routes; optional OpenAI, Claude, and DeepSeek; ordered automatic failover.
+- [x] Render blueprint defaults use `AI_PROVIDER=hybrid` and `JARVIS_AI_FREE_ONLY=true`; local Ollama remains explicit opt-in for cloud deployments.
+- [x] AppDeploy GitHub overview now uses a server-side encrypted `GITHUB_TOKEN`, reports an honest not-configured state, and does not fabricate private repository statistics. GitHub token entry is still pending, so live private-repository metadata is not yet connected.
+- [ ] **Blocking release issue (tracked in [issue #15](https://github.com/vivekshende812/JARVIS/issues/15)):** prior live cloud smoke checks found HTTP 502/503 from the upstream AI provider. Configure a valid server-side provider key, verify model/quota, and rerun the live smoke workflow. Never paste or commit API keys.
+- [ ] Complete secure GitHub token entry and verify private repository read access with least-privilege permissions. Never paste the token into chat.
+- [ ] Install and smoke-test the APK on a real Android device and the Windows installer on a target PC.
+- [ ] Verify deployed web UI/API, memory, document analysis, reverse-engineering tool, and reverse-engagement draft flow end-to-end.
 
 ## 1. Stabilize the existing project
 
