@@ -29,9 +29,27 @@ MODEL = os.getenv("JARVIS_MODEL", "qwen2.5:3b")
 SAFE_MODE = os.getenv("JARVIS_SAFE_MODE", "true").lower() not in {"0", "false", "no"}
 MEMORY_FILE = os.getenv("JARVIS_MEMORY", os.path.join(os.path.dirname(__file__), "memory.json"))
 
-_jobs: dict[str, dict] = {}
+from collections import OrderedDict
+_jobs: "OrderedDict[str, dict]" = OrderedDict()
 _lock = threading.Lock()
+_memory_lock = threading.Lock()
+MAX_JOBS = 500
+MAX_MESSAGE_CHARS = 8000
 DANGEROUS = re.compile(r"\b(delete|remove|format|shutdown|restart|wipe|erase|send money|transfer money|buy|purchase|pay|publish|post|email|upload|install|uninstall)\b", re.I)
+
+_INFORMATIONAL = re.compile(r"^\s*(what|why|how|who|when|where|which|explain|define|meaning|difference|kya|kaise|kyu|kyun|kaun|kab|kahan|tell me about|describe)\b", re.I)
+_BENIGN = re.compile(r"\b(pay attention|post office|message queue|format of|resume format)\b", re.I)
+_HINDI_ACTIONS = re.compile(r"\b(mita|hata|bhej|kharid|band kar)\b", re.I)
+
+
+def is_high_impact(message: str) -> bool:
+    """Text heuristic: imperative action verbs need approval; plain questions do not.
+    Real tools must still enforce their own approval."""
+    scrubbed = _BENIGN.sub(" ", str(message))
+    if not (DANGEROUS.search(scrubbed) or _HINDI_ACTIONS.search(scrubbed)):
+        return False
+    return not _INFORMATIONAL.match(scrubbed)
+
 
 def load_memory():
     try:
@@ -42,7 +60,7 @@ def load_memory():
         return {"facts": [], "history": []}
 
 def save_memory(m):
-    tmp = MEMORY_FILE + ".tmp"
+    tmp = f"{MEMORY_FILE}.{os.getpid()}.{threading.get_ident()}.tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(m, f, ensure_ascii=False, indent=2)
     os.replace(tmp, MEMORY_FILE)
@@ -52,32 +70,65 @@ def new_job(status="completed", **extra):
     item = {"job_id": jid, "status": status, "created_at": dt.datetime.now().astimezone().isoformat(), **extra}
     with _lock:
         _jobs[jid] = item
+        while len(_jobs) > MAX_JOBS:  # bounded: evict oldest
+            _jobs.popitem(last=False)
     return item
 
+_MAX_BITS = 4096
+_BINOPS = {ast.Add: lambda x, y: x + y, ast.Sub: lambda x, y: x - y, ast.Mult: lambda x, y: x * y,
+           ast.Div: lambda x, y: x / y, ast.FloorDiv: lambda x, y: x // y, ast.Mod: lambda x, y: x % y,
+           ast.BitAnd: lambda x, y: x & y, ast.BitOr: lambda x, y: x | y, ast.BitXor: lambda x, y: x ^ y}
+
+
+def _bounded(v):
+    if isinstance(v, int) and v.bit_length() > _MAX_BITS:
+        raise ValueError("result magnitude is too large")
+    if isinstance(v, float) and (v != v or abs(v) > 1e300):
+        raise ValueError("result magnitude is too large")
+    return v
+
+
+def _calc(node):
+    """Evaluate arithmetic, bounding EVERY intermediate value (a static check on the exponent
+    alone is not enough: ((9**100)**100)**100 ... nests into an unbounded computation)."""
+    if isinstance(node, ast.Expression):
+        return _calc(node.body)
+    if isinstance(node, ast.Constant):
+        if isinstance(node.value, bool) or not isinstance(node.value, (int, float)):
+            raise ValueError("numbers only")
+        return _bounded(node.value)
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
+        v = _calc(node.operand)
+        return -v if isinstance(node.op, ast.USub) else v
+    if isinstance(node, ast.BinOp):
+        l, r = _calc(node.left), _calc(node.right)
+        op = type(node.op)
+        if op is ast.Pow:
+            if abs(r) > 100:
+                raise ValueError("exponent magnitude is limited to 100")
+            if isinstance(l, int) and isinstance(r, int) and r > 0 and l.bit_length() * r > _MAX_BITS:
+                raise ValueError("result magnitude is too large")
+            return _bounded(l ** r)
+        if op in (ast.LShift, ast.RShift):
+            if not isinstance(l, int) or not isinstance(r, int) or r < 0 or r > 1000:
+                raise ValueError("shift magnitude is limited to 1000")
+            return _bounded(l << r if op is ast.LShift else l >> r)
+        if op in _BINOPS:
+            return _bounded(_BINOPS[op](l, r))
+    raise ValueError("unsupported expression")
+
+
 def safe_calc(expr: str):
-    # Bound input size and exponent magnitude to reduce denial-of-service risk.
     if not isinstance(expr, str) or not expr.strip() or len(expr) > 200:
         raise ValueError("expression must be 1-200 characters")
-    tree = ast.parse(expr, mode="eval")
-    allowed = (ast.Expression, ast.Constant, ast.UnaryOp, ast.UAdd, ast.USub,
-               ast.BinOp, ast.Add, ast.Sub, ast.Mult, ast.Div, ast.FloorDiv,
-               ast.Mod, ast.Pow, ast.Load, ast.LShift, ast.RShift, ast.BitAnd,
-               ast.BitOr, ast.BitXor)
-    for n in ast.walk(tree):
-        if not isinstance(n, allowed):
-            raise ValueError("unsupported expression")
-        if isinstance(n, ast.Constant) and (not isinstance(n.value, (int, float)) or isinstance(n.value, bool)):
-            raise ValueError("numbers only")
-        if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Pow):
-            if not isinstance(n.right, ast.Constant) or not isinstance(n.right.value, (int, float)) or abs(n.right.value) > 100:
-                raise ValueError("exponent magnitude is limited to 100")
-        if isinstance(n, ast.BinOp) and isinstance(n.op, (ast.LShift, ast.RShift)):
-            if not isinstance(n.right, ast.Constant) or not isinstance(n.right.value, int) or abs(n.right.value) > 1000:
-                raise ValueError("shift magnitude is limited to 1000")
-    result = eval(compile(tree, "<calc>", "eval"), {"__builtins__": {}}, {})
-    if isinstance(result, (int, float)) and (abs(result) > 10**100 or (isinstance(result, float) and result != result)):
-        raise ValueError("result magnitude is too large")
-    return result
+    try:
+        tree = ast.parse(expr, mode="eval")
+        return _calc(tree)
+    except (SyntaxError, RecursionError, MemoryError):
+        raise ValueError("invalid expression")
+    except (ZeroDivisionError, OverflowError) as e:
+        raise ValueError(type(e).__name__)
+
 
 def ollama_chat(message: str, memory: dict):
     prompt = (
@@ -99,10 +150,13 @@ def ollama_chat(message: str, memory: dict):
     except (URLError, TimeoutError, OSError, json.JSONDecodeError) as e:
         return None, f"OLLAMA_UNAVAILABLE: {type(e).__name__}"
 
-def handle_message(message: str):
+def handle_message(message: str, remember: bool = True):
+    """remember=False: never write this exchange to the shared memory file (used for anonymous public chat)."""
     message = str(message or "").strip()
     if not message:
         return {"status": "error", "error": "message_required"}
+    if len(message) > MAX_MESSAGE_CHARS:
+        return {"status": "error", "error": "message_too_long"}
     memory = load_memory()
     low = message.lower()
     if re.fullmatch(r"(?:what(?:'s| is) )?(?:the )?(?:date|today(?:'s date)?)\??", low):
@@ -121,7 +175,7 @@ def handle_message(message: str):
             job = new_job(result_type="calculator", expression=expr, result=result)
         except Exception as e:
             return {"status": "error", "error": "invalid_calculation", "message": str(e)}
-    elif SAFE_MODE and DANGEROUS.search(message):
+    elif SAFE_MODE and is_high_impact(message):
         job = new_job(status="approval_required", action=message, reason="high-impact or destructive action")
         return {"status": "approval_required", "job_id": job["job_id"],
                 "message": "Safe Mode is active. Approval is required before this action can execute.",
@@ -133,9 +187,12 @@ def handle_message(message: str):
             job = new_job(status="degraded", model_error=err)
             return {"status": "degraded", "job_id": job["job_id"], "answer": answer, "error": err}
         job = new_job(result_type="llm", model=MODEL)
-    memory.setdefault("history", []).append({"ts": dt.datetime.now().astimezone().isoformat(), "user": message, "assistant": answer})
-    memory["history"] = memory["history"][-50:]
-    save_memory(memory)
+    if remember:
+        with _memory_lock:  # serialise read-modify-write
+            memory = load_memory()
+            memory.setdefault("history", []).append({"ts": dt.datetime.now().astimezone().isoformat(), "user": message, "assistant": answer})
+            memory["history"] = memory["history"][-50:]
+            save_memory(memory)
     return {"status": "completed", "job_id": job["job_id"], "answer": answer, "model": MODEL}
 
 class Handler(BaseHTTPRequestHandler):
