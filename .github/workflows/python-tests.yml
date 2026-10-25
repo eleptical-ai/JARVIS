@@ -20,6 +20,8 @@ jobs:
         run: python -c "import xml.etree.ElementTree as ET; ET.parse('excel-addin/manifest.xml'); print('Excel manifest XML is valid')"
       - name: Check Excel task pane JavaScript syntax
         run: node --check excel-addin/taskpane.js
+      - name: Check JARVIS web inline JavaScript syntax
+        run: python -c "from pathlib import Path; import re; s=Path('web/index.html').read_text(); m=re.search(r'<script>(.*?)</script>', s, re.S); assert m, 'inline script not found'; Path('/tmp/jarvis-web-inline.js').write_text(m.group(1))" && node --check /tmp/jarvis-web-inline.js
       - name: Unit tests
         env:
           JARVIS_API_TOKEN: test-only-token
