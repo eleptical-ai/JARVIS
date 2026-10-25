@@ -17,6 +17,24 @@ class ToolRegistryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             registry.run_tool("calculator", {"expression": "__import__('os').system('whoami')"})
 
+    def test_calculator_rejects_nested_power_tower_without_hanging(self):
+        import time
+        expressions = [
+            "((((((9**100)**100)**100)**100)**100)**100)**100",
+            "9**9**9**9",
+            "(1 << 1000)" * 1,
+        ]
+        for expression in expressions:
+            start = time.monotonic()
+            with self.assertRaises(ValueError):
+                registry.run_tool("calculator", {"expression": expression})
+            self.assertLess(time.monotonic() - start, 1.0)
+
+    def test_calculator_bounds_intermediate_integer_growth(self):
+        with self.assertRaises(ValueError):
+            registry.run_tool("calculator", {"expression": "(2**100)**100"})
+        self.assertEqual(registry.run_tool("calculator", {"expression": "2**10"})["result"]["result"], 1024)
+
     def test_unit_conversion(self):
         result = registry.run_tool("unit_convert", {"value": 1, "from": "km", "to": "m"})
         self.assertEqual(result["result"]["converted"], 1000)
