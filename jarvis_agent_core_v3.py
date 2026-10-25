@@ -22,12 +22,14 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
-HOST = os.getenv("JARVIS_HOST", "0.0.0.0")
+HOST = os.getenv("JARVIS_HOST", "127.0.0.1")
 PORT = int(os.getenv("JARVIS_PORT", "8081"))
 OLLAMA = os.getenv("JARVIS_OLLAMA", "http://127.0.0.1:11434").rstrip("/")
 MODEL = os.getenv("JARVIS_MODEL", "qwen2.5:3b")
 SAFE_MODE = os.getenv("JARVIS_SAFE_MODE", "true").lower() not in {"0", "false", "no"}
 MEMORY_FILE = os.getenv("JARVIS_MEMORY", os.path.join(os.path.dirname(__file__), "memory.json"))
+MAX_REQUEST_BODY_BYTES = 64_000
+LOCAL_ALLOWED_ORIGINS = {x.strip() for x in os.getenv("JARVIS_LOCAL_ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173").split(",") if x.strip()}
 
 from collections import OrderedDict
 _jobs: "OrderedDict[str, dict]" = OrderedDict()
@@ -198,17 +200,48 @@ def handle_message(message: str, remember: bool = True):
 class Handler(BaseHTTPRequestHandler):
     server_version = "JARVIS-Agent-Core/3.0"
     def _send(self, code, obj):
-        raw = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+        raw = b"" if code == 204 else json.dumps(obj, ensure_ascii=False).encode("utf-8")
+        origin = self.headers.get("Origin", "")
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(raw)))
-        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        if origin and origin in LOCAL_ALLOWED_ORIGINS:
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
         self.send_header("Access-Control-Allow-Methods", "GET,POST,OPTIONS")
         self.end_headers()
         if code != 204:
             self.wfile.write(raw)
-    def do_OPTIONS(self): self._send(204, {})
+
+    def _read_json_object(self):
+        try:
+            raw_length = self.headers.get("Content-Length", "")
+            if not raw_length.isdigit():
+                self._send(400, {"error": "invalid_content_length"})
+                return None
+            length = int(raw_length)
+            if length < 1 or length > MAX_REQUEST_BODY_BYTES:
+                self._send(413, {"error": "invalid_body_size", "max_bytes": MAX_REQUEST_BODY_BYTES})
+                return None
+            body = json.loads(self.rfile.read(length).decode("utf-8"))
+            if not isinstance(body, dict):
+                self._send(400, {"error": "json_object_required"})
+                return None
+            return body
+        except (ValueError, UnicodeDecodeError, json.JSONDecodeError):
+            self._send(400, {"error": "invalid_json"})
+            return None
+
+    def do_OPTIONS(self):
+        origin = self.headers.get("Origin", "")
+        if origin and origin not in LOCAL_ALLOWED_ORIGINS:
+            self._send(403, {"error": "origin_not_allowed"})
+            return
+        self._send(204, {})
+
     def do_GET(self):
         if self.path == "/api/health":
             self._send(200, {"core":"online","agent_pipeline":"ready","memory":"ready","model":MODEL,"safe_mode":SAFE_MODE,"ollama":OLLAMA})
@@ -218,26 +251,26 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200 if job else 404, job or {"error":"job_not_found"})
         else: self._send(404, {"error":"not_found"})
     def do_POST(self):
+        if self.path not in ("/api/chat", "/api/approve"):
+            self._send(404, {"error": "not_found"})
+            return
+        body = self._read_json_object()
+        if body is None:
+            return
         if self.path == "/api/chat":
-            try:
-                n=int(self.headers.get("Content-Length","0"))
-                body=json.loads(self.rfile.read(n).decode("utf-8"))
-                self._send(200, handle_message(body.get("message") or body.get("text") or body.get("prompt")))
-            except Exception as e: self._send(400, {"status":"error","error":type(e).__name__,"message":str(e)})
-        elif self.path == "/api/approve":
-            try:
-                n=int(self.headers.get("Content-Length","0"))
-                body=json.loads(self.rfile.read(n).decode("utf-8"))
-                jid=body.get("job_id")
-                with _lock: job=_jobs.get(jid)
-                if not job or job.get("status")!="approval_required":
-                    self._send(404,{"error":"approval_job_not_found"}); return
-                job["status"]="approved_not_executed"
-                job["approved_at"]=dt.datetime.now().astimezone().isoformat()
-                self._send(200,job)
-            except Exception as e: self._send(400,{"error":type(e).__name__,"message":str(e)})
-        else: self._send(404,{"error":"not_found"})
-    def log_message(self, fmt, *args): print("[JARVIS]", fmt % args)
+            result = handle_message(body.get("message") or body.get("text") or body.get("prompt"))
+            self._send(200, result)
+        else:
+            jid = body.get("job_id")
+            with _lock:
+                job = _jobs.get(jid) if isinstance(jid, str) else None
+                if not job or job.get("status") != "approval_required":
+                    self._send(404, {"error": "approval_job_not_found"})
+                    return
+                job["status"] = "approved_not_executed"
+                job["approved_at"] = dt.datetime.now().astimezone().isoformat()
+                result = dict(job)
+            self._send(200, result)
 
 def main():
     print(f"JARVIS Agent Core V3 listening on http://{HOST}:{PORT}")
