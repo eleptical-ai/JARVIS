@@ -24,6 +24,7 @@ import jarvis_agent_core_v3 as core
 import jarvis_tool_registry as tool_registry
 import jarvis_openai_responses as openai_responses
 import jarvis_multi_model_router as multi_model_router
+import jarvis_ai_council as ai_council
 
 HOST = os.getenv("HOST", "0.0.0.0")
 PORT = int(os.getenv("PORT", os.getenv("JARVIS_PORT", "8080")))
@@ -299,7 +300,7 @@ class Handler(BaseHTTPRequestHandler):
                                  "auth_required": True, "ai_provider": AI_PROVIDER, "safe_mode": core.SAFE_MODE,
                                  "execution": "approval-only; no operating-system actions are executed"})
             return
-        if self.path not in ("/api/chat", "/api/approve", "/api/public-chat", "/api/tools/run", "/api/documents/extract", "/api/documents/analyze"):
+        if self.path not in ("/api/chat", "/api/approve", "/api/public-chat", "/api/tools/run", "/api/documents/extract", "/api/documents/analyze", "/api/council"):
             self.send_json(404, {"error": "not_found"})
             return
         is_public_chat = self.path == "/api/public-chat"
@@ -335,7 +336,20 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(body, dict):
                 self.send_json(400, {"error": "json_object_required"})
                 return
-            if self.path == "/api/tools/run":
+            if self.path == "/api/council":
+                message = body.get("message") or body.get("text") or body.get("prompt")
+                if not isinstance(message, str) or not message.strip() or len(message) > 6000:
+                    self.send_json(400, {"error": "message_required_or_too_long"})
+                    return
+                system_prompt = (
+                    "You are JARVIS, a clear and safety-conscious personal AI assistant. "
+                    "Reply in the user's language. Be honest about uncertainty and never claim "
+                    "to have executed actions that were not performed."
+                )
+                result = ai_council.run_council(message, system_prompt, body.get("max_models", 3))
+                status_code = 200 if result.get("status") == "completed" else 503
+                self.send_json(status_code, result)
+            elif self.path == "/api/tools/run":
                 tool_name = body.get("tool")
                 try:
                     result = tool_registry.run_tool(tool_name, body.get("arguments", {}))
