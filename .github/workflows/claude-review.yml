@@ -1,0 +1,60 @@
+name: Manual Claude code review
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_ref:
+        description: "Base branch to compare against"
+        required: true
+        default: "main"
+        type: string
+      head_ref:
+        description: "Feature branch to review (must already exist in this repository)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: claude-review-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  review:
+    # Only run when explicitly dispatched in this repository; never on pull_request events.
+    if: github.repository == 'vivekshende812/JARVIS'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Fetch requested refs
+        env:
+          BASE_REF: ${{ inputs.base_ref }}
+          HEAD_REF: ${{ inputs.head_ref }}
+        run: |
+          set -euo pipefail
+          [[ "$BASE_REF" =~ ^[A-Za-z0-9._/-]{1,120}$ ]]
+          [[ "$HEAD_REF" =~ ^[A-Za-z0-9._/-]{1,120}$ ]]
+          git fetch --no-tags origin "refs/heads/$BASE_REF:refs/remotes/origin/$BASE_REF"
+          git fetch --no-tags origin "refs/heads/$HEAD_REF:refs/remotes/origin/$HEAD_REF"
+
+      - name: Run read-only Claude review
+        env:
+          BASE_REF: ${{ inputs.base_ref }}
+          HEAD_REF: ${{ inputs.head_ref }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_REVIEW_MODEL: ${{ vars.CLAUDE_REVIEW_MODEL }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$ANTHROPIC_API_KEY" ]]; then
+            echo "::error::Repository secret ANTHROPIC_API_KEY is not configured. Add it in repository Settings > Secrets and variables > Actions, then rerun this workflow."
+            exit 2
+          fi
+          python -m py_compile scripts/claude_review.py
+          python scripts/claude_review.py
