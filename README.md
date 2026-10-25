@@ -49,6 +49,17 @@ python -m py_compile jarvis_agent_core_v3.py jarvis_tool_registry.py jarvis_clou
 python -m unittest -v test_agent_core_v3 test_cloud_gateway test_jarvis_tool_registry test_jarvis_cloud_api test_jarvis_openai_responses test_jarvis_self_improvement test_security_hardening test_windows_tools test_live_cloud_smoke
 ```
 
+## Optional Claude code review (manual, read-only)
+
+JARVIS includes an opt-in GitHub Actions workflow at `.github/workflows/claude-review.yml`. It uses Claude as an independent code reviewer, not as a place to host the JARVIS server.
+
+1. An authorized repository maintainer adds an Anthropic API key as the GitHub Actions secret `ANTHROPIC_API_KEY` (never commit the key or paste it into chat).
+2. Open **Actions → Manual Claude code review → Run workflow**.
+3. Select the base branch (normally `main`) and the feature branch to review.
+4. Read the review in the workflow run's summary and verify all findings yourself.
+
+The workflow runs only when manually dispatched, has read-only repository permissions, sends a bounded sanitized text diff, and does not edit files, create/merge PRs, run project code, or deploy. Secret redaction is best-effort, not a guarantee. Review requests may incur Anthropic API charges; a Claude account or website subscription does not necessarily include API credits. The workflow has not been live-tested until a repository maintainer configures the secret and runs it.
+
 ## Recursive self-improvement (safe mode)
 
 The Windows desktop client includes a **Self-improvement** panel. It records feedback you explicitly enter in `~/.jarvis/self_improvement.json` (or the path set by `JARVIS_IMPROVEMENT_FILE`) and groups recurring themes into suggestions for regression tests and workflow improvements. The journal is bounded to 200 entries and 2,000 characters per entry. It is local-only and does not store chat transcripts, call an AI provider, edit source code, execute commands, or upload feedback. Review suggestions, then make code changes separately with a backup and tests; keep security and approval gates enabled.
