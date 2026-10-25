@@ -1,7 +1,12 @@
 """Regression tests for JARVIS core behavior; run with python -m unittest -v."""
+import json
 import os
 import tempfile
+import threading
 import unittest
+from http.server import ThreadingHTTPServer
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
 from unittest.mock import patch
 
 os.environ["JARVIS_MEMORY"] = os.path.join(tempfile.gettempdir(), "jarvis_v3_unittest_memory.json")
@@ -59,6 +64,69 @@ class CoreTests(unittest.TestCase):
             result = core.handle_message("hello jarvis")
         self.assertEqual(result["status"], "degraded")
         self.assertEqual(result["error"], "TEST_UNAVAILABLE")
+
+
+class LocalServerSecurityTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), core.Handler)
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+        cls.base = "http://127.0.0.1:%d" % cls.server.server_address[1]
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+
+    def request(self, path, payload=None, method="POST", origin=None):
+        headers = {}
+        data = None
+        if payload is not None:
+            data = json.dumps(payload).encode("utf-8")
+            headers["Content-Type"] = "application/json"
+        if origin:
+            headers["Origin"] = origin
+        req = Request(self.base + path, data=data, headers=headers, method=method)
+        try:
+            with urlopen(req, timeout=3) as response:
+                return response.status, dict(response.headers), response.read()
+        except HTTPError as exc:
+            return exc.code, dict(exc.headers), exc.read()
+
+    def test_oversized_request_body_is_rejected_before_json_parse(self):
+        data = b'{"message":"' + b"x" * core.MAX_REQUEST_BODY_BYTES + b'"}'
+        req = Request(self.base + "/api/chat", data=data, headers={"Content-Type": "application/json"}, method="POST")
+        try:
+            with urlopen(req, timeout=3) as response:
+                status = response.status
+                body = response.read()
+        except HTTPError as exc:
+            status, body = exc.code, exc.read()
+        self.assertEqual(status, 413)
+        self.assertIn(b"invalid_body_size", body)
+
+    def test_invalid_json_returns_sanitized_error(self):
+        req = Request(self.base + "/api/chat", data=b"{not-json", headers={"Content-Type": "application/json"}, method="POST")
+        try:
+            with urlopen(req, timeout=3) as response:
+                status, body = response.status, response.read()
+        except HTTPError as exc:
+            status, body = exc.code, exc.read()
+        self.assertEqual(status, 400)
+        self.assertIn(b"invalid_json", body)
+        self.assertNotIn(b"Traceback", body)
+
+    def test_untrusted_origin_preflight_is_rejected(self):
+        status, headers, _ = self.request("/api/chat", method="OPTIONS", origin="https://attacker.example")
+        self.assertEqual(status, 403)
+        self.assertNotIn("Access-Control-Allow-Origin", headers)
+
+    def test_allowed_local_origin_is_echoed_not_wildcarded(self):
+        status, headers, _ = self.request("/api/chat", method="OPTIONS", origin="http://localhost:3000")
+        self.assertEqual(status, 204)
+        self.assertEqual(headers.get("Access-Control-Allow-Origin"), "http://localhost:3000")
+        self.assertNotEqual(headers.get("Access-Control-Allow-Origin"), "*")
 
 
 if __name__ == "__main__":
