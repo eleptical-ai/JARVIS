@@ -13,6 +13,7 @@ import re
 import secrets
 import sys
 import time
+import uuid
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -40,6 +41,9 @@ WEB_INDEX = Path(__file__).resolve().parent / "web" / "index.html"
 PUBLIC_CHAT_ENABLED = os.getenv("JARVIS_PUBLIC_CHAT", "true").lower() in ("1", "true", "yes", "on")
 PUBLIC_CHAT_LIMIT = int(os.getenv("JARVIS_PUBLIC_CHAT_LIMIT", "8"))
 PUBLIC_CHAT_WINDOW = int(os.getenv("JARVIS_PUBLIC_CHAT_WINDOW_SECONDS", "3600"))
+# Number of trusted reverse proxies in front of this server (Render = 1). Without it every
+# visitor shares the proxy's address, so one person can exhaust the public-chat quota for all.
+TRUSTED_PROXY_HOPS = max(0, int(os.getenv("JARVIS_TRUSTED_PROXY_HOPS", "0")))
 _PUBLIC_CHAT_HITS = {}
 _PUBLIC_CHAT_LOCK = threading.Lock()
 STATIC_FILES = {
@@ -63,6 +67,17 @@ def ai_is_configured():
         local_ollama_enabled = os.getenv("JARVIS_OLLAMA_ENABLED", "false").strip().lower() in ("1", "true", "yes", "on")
         return has_hosted_key or local_ollama_enabled
     return bool(AI_API_KEY)
+
+
+def redact(text) -> str:
+    """Mask configured secrets and common token shapes before anything is logged."""
+    out = str(text)
+    for secret in (API_TOKEN, AI_API_KEY):
+        if secret and len(secret) >= 6:
+            out = out.replace(secret, "[REDACTED]")
+    out = re.sub(r"AIza[0-9A-Za-z_\-]{20,}", "[REDACTED]", out)
+    return re.sub(r"(?i)(bearer\s+)[A-Za-z0-9._\-]{12,}", r"\1[REDACTED]", out)
+
 
 def cloud_chat(message: str, memory: dict):
     if not ai_is_configured():
@@ -163,7 +178,23 @@ core.ollama_chat = cloud_chat
 core.MODEL = AI_MODEL
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "JARVIS-Cloud/1.0"
+    server_version = "JARVIS-Cloud/1.1"
+    request_id = "-"
+
+    def client_ip(self):
+        """Real client address. Takes the Nth entry from the RIGHT of X-Forwarded-For, i.e. the one
+        appended by our own trusted proxy; entries to its left are client-controlled and ignored."""
+        peer = self.client_address[0]
+        if TRUSTED_PROXY_HOPS:
+            parts = [x.strip() for x in self.headers.get("X-Forwarded-For", "").split(",") if x.strip()]
+            if len(parts) >= TRUSTED_PROXY_HOPS:
+                return parts[-TRUSTED_PROXY_HOPS][:64]
+        return peer
+
+    def _security_headers(self):
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Request-ID", self.request_id)
 
     def send_json(self, status, obj):
         # A 204 response must not advertise a JSON body; browsers can reject
@@ -171,6 +202,7 @@ class Handler(BaseHTTPRequestHandler):
         raw = b"" if status == 204 else json.dumps(obj, ensure_ascii=False).encode("utf-8")
         origin = self.headers.get("Origin", "")
         self.send_response(status)
+        self._security_headers()
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(raw)))
         self.send_header("Cache-Control", "no-store")
@@ -188,13 +220,18 @@ class Handler(BaseHTTPRequestHandler):
         if not API_TOKEN:
             self.send_json(503, {"error": "server_not_configured", "message": "Set JARVIS_API_TOKEN in hosting environment."})
             return False
-        supplied = self.headers.get("Authorization", "")
-        if not secrets.compare_digest(supplied, "Bearer " + API_TOKEN):
+        supplied = self.headers.get("Authorization", "").encode("utf-8", "replace")
+        if not secrets.compare_digest(supplied, ("Bearer " + API_TOKEN).encode("utf-8")):
             self.send_json(401, {"error": "unauthorized"})
             return False
         return True
 
+    def _begin(self):
+        rid = self.headers.get("X-Request-ID", "")
+        self.request_id = rid if re.fullmatch(r"[A-Za-z0-9._-]{8,64}", rid) else uuid.uuid4().hex[:16]
+
     def do_OPTIONS(self):
+        self._begin()
         origin = self.headers.get("Origin", "")
         if origin and ALLOWED_ORIGINS and origin not in ALLOWED_ORIGINS and "*" not in ALLOWED_ORIGINS:
             self.send_json(403, {"error": "origin_not_allowed"})
@@ -202,6 +239,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(204, {})
 
     def do_GET(self):
+        self._begin()
         if self.path == "/":
             try:
                 raw = WEB_INDEX.read_bytes()
@@ -209,6 +247,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(503, {"error": "web_interface_unavailable"})
                 return
             self.send_response(200)
+            self._security_headers()
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(raw)))
             self.send_header("Cache-Control", "no-cache")
@@ -224,6 +263,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             content_type = mimetypes.guess_type(str(file_path))[0] or "application/octet-stream"
             self.send_response(200)
+            self._security_headers()
             self.send_header("Content-Type", content_type + ("; charset=utf-8" if content_type.startswith("text/") or content_type in ("application/javascript",) else ""))
             self.send_header("Content-Length", str(len(raw)))
             self.send_header("Cache-Control", "no-store")
@@ -253,6 +293,7 @@ class Handler(BaseHTTPRequestHandler):
         })
 
     def do_POST(self):
+        self._begin()
         if self.path == "/api/health":
             self.send_json(200, {"service": "JARVIS Cloud Gateway", "core": "online",
                                  "auth_required": True, "ai_provider": AI_PROVIDER, "safe_mode": core.SAFE_MODE,
@@ -269,7 +310,7 @@ class Handler(BaseHTTPRequestHandler):
             if not ai_is_configured():
                 self.send_json(503, {"error": "ai_not_configured", "message": "JARVIS AI provider is not configured on the server yet."})
                 return
-            client_ip = self.client_address[0]
+            client_ip = self.client_ip()
             now = time.time()
             with _PUBLIC_CHAT_LOCK:
                 recent = [stamp for stamp in _PUBLIC_CHAT_HITS.get(client_ip, []) if now - stamp < PUBLIC_CHAT_WINDOW]
@@ -279,6 +320,9 @@ class Handler(BaseHTTPRequestHandler):
                     return
                 recent.append(now)
                 _PUBLIC_CHAT_HITS[client_ip] = recent
+                if len(_PUBLIC_CHAT_HITS) > 5000:  # bound memory: drop idle clients
+                    for key in [k for k, v in _PUBLIC_CHAT_HITS.items() if not v or now - v[-1] >= PUBLIC_CHAT_WINDOW]:
+                        _PUBLIC_CHAT_HITS.pop(key, None)
         elif not self.authorized():
             return
         try:
@@ -376,8 +420,9 @@ class Handler(BaseHTTPRequestHandler):
                     r"(?is)^\s*(?:(?:calculate|calc)\s+|what(?:'s| is)\s+(?:the )?(?:date|time)|(?:date|time)\??$)",
                     message
                 ))
-                if deterministic or core.DANGEROUS.search(message) or not ai_is_configured():
-                    result = core.handle_message(message)
+                if deterministic or core.is_high_impact(message) or not ai_is_configured():
+                    # Anonymous public chat must never write to the shared memory file.
+                    result = core.handle_message(message, remember=not is_public_chat)
                 else:
                     answer, error = cloud_chat(message, {"facts": []})
                     if answer is None:
@@ -407,7 +452,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(500, {"error": "internal_server_error"})
 
     def log_message(self, fmt, *args):
-        print("[JARVIS-cloud]", fmt % args)
+        print("[JARVIS-cloud]", self.request_id, redact((fmt % args).split("?")[0]))
 
 def main():
     if not API_TOKEN:
