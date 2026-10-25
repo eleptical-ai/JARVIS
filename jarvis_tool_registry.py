@@ -20,24 +20,61 @@ def _calculator(args: dict) -> dict:
     expr = args.get("expression", "")
     if not isinstance(expr, str) or not expr.strip() or len(expr) > 200:
         raise ValueError("expression must be 1-200 characters")
-    tree = ast.parse(expr, mode="eval")
-    allowed = (ast.Expression, ast.Constant, ast.UnaryOp, ast.UAdd, ast.USub,
-               ast.BinOp, ast.Add, ast.Sub, ast.Mult, ast.Div, ast.FloorDiv,
-               ast.Mod, ast.Pow, ast.Load)
-    for node in ast.walk(tree):
-        if not isinstance(node, allowed):
-            raise ValueError("unsupported expression")
+    try:
+        tree = ast.parse(expr, mode="eval")
+    except (SyntaxError, RecursionError, MemoryError) as exc:
+        raise ValueError("invalid expression") from exc
+    if sum(1 for _ in ast.walk(tree)) > 100:
+        raise ValueError("expression is too complex")
+
+    max_bits = 4096
+    binary_ops = {
+        ast.Add: lambda x, y: x + y,
+        ast.Sub: lambda x, y: x - y,
+        ast.Mult: lambda x, y: x * y,
+        ast.Div: lambda x, y: x / y,
+        ast.FloorDiv: lambda x, y: x // y,
+        ast.Mod: lambda x, y: x % y,
+    }
+
+    def bounded(value):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ValueError("numbers only")
+        if isinstance(value, int) and value.bit_length() > max_bits:
+            raise ValueError("result magnitude is too large")
+        if isinstance(value, float) and (not math.isfinite(value) or abs(value) > 1e300):
+            raise ValueError("result magnitude is too large")
+        return value
+
+    def calculate(node):
+        if isinstance(node, ast.Expression):
+            return calculate(node.body)
         if isinstance(node, ast.Constant):
-            if not isinstance(node.value, (int, float)) or isinstance(node.value, bool):
-                raise ValueError("numbers only")
-            if not math.isfinite(node.value):
-                raise ValueError("finite numbers only")
-        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Pow):
-            if not isinstance(node.right, ast.Constant) or not isinstance(node.right.value, (int, float)) or abs(node.right.value) > 100:
-                raise ValueError("exponent magnitude is limited to 100")
-    result = eval(compile(tree, "<jarvis-calculator>", "eval"), {"__builtins__": {}}, {})
-    if isinstance(result, (int, float)) and (not math.isfinite(result) or abs(result) > 10**100):
-        raise ValueError("result magnitude is too large")
+            return bounded(node.value)
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
+            value = calculate(node.operand)
+            return bounded(-value if isinstance(node.op, ast.USub) else value)
+        if isinstance(node, ast.BinOp):
+            left, right = calculate(node.left), calculate(node.right)
+            if isinstance(node.op, ast.Pow):
+                if abs(right) > 100:
+                    raise ValueError("exponent magnitude is limited to 100")
+                if isinstance(left, int) and isinstance(right, int) and right > 0 and left.bit_length() * right > max_bits:
+                    raise ValueError("result magnitude is too large")
+                return bounded(left ** right)
+            operation = binary_ops.get(type(node.op))
+            if operation is None:
+                raise ValueError("unsupported expression")
+            if isinstance(node.op, ast.Mult) and isinstance(left, int) and isinstance(right, int):
+                if left and right and left.bit_length() + right.bit_length() > max_bits + 1:
+                    raise ValueError("result magnitude is too large")
+            return bounded(operation(left, right))
+        raise ValueError("unsupported expression")
+
+    try:
+        result = calculate(tree)
+    except (SyntaxError, RecursionError, MemoryError, ZeroDivisionError, OverflowError) as exc:
+        raise ValueError("invalid or out-of-range calculation") from exc
     return {"expression": expr, "result": result}
 
 
