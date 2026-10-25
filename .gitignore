@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+memory.json
+*.tmp
+.env
+*.keystore
+*.jks
+local.properties

@@ -1,0 +1,20 @@
+name: JARVIS browser E2E
+on:
+  push:
+    paths: ["web/**", "jarvis_cloud.py", "jarvis_agent_core_v3.py", "scripts/browser_e2e.py", ".github/workflows/browser-e2e.yml"]
+  pull_request:
+    paths: ["web/**", "jarvis_cloud.py", "jarvis_agent_core_v3.py", "scripts/browser_e2e.py", ".github/workflows/browser-e2e.yml"]
+permissions:
+  contents: read
+jobs:
+  browser-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - name: Real Chromium against the gateway and a fake AI provider
+        run: python scripts/browser_e2e.py
