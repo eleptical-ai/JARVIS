@@ -63,6 +63,25 @@ The cloud gateway supports `openai_compatible`, `anthropic`, `openai_responses`,
 
 GitHub Copilot's included model usage is not itself an Anthropic API key or a general-purpose token that a Render service can reuse. Use credentials only through their documented provider interface; do not scrape, copy, or repurpose private session tokens. Provider API access and billing/credits depend on the account and plan. Never commit a real key to this repository.
 
+## AI Council (independent model review)
+
+The feature branch adds `jarvis_ai_council.py` and an authenticated `POST /api/council` endpoint. This endpoint asks up to three configured providers for independent opinions; it does not execute tools or guarantee that a majority is correct.
+
+Example request (use your own private gateway URL and keep the bearer token secret):
+
+```bash
+curl -X POST "$JARVIS_BASE_URL/api/council" \
+  -H "Authorization: Bearer $JARVIS_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"message":"Review this proposed architecture and list risks","max_models":3}'
+```
+
+- The gateway's normal bearer-token authentication applies.
+- Default policy excludes paid-capable providers from Council responses. The server operator can explicitly set `JARVIS_AI_COUNCIL_ALLOW_PAID=true` to permit them.
+- Only providers already configured in the gateway can respond. Missing credentials, rate limits and provider outages may reduce the number of opinions or make the request unavailable.
+- Model opinions are untrusted suggestions. Verify critical facts and review proposed changes before acting.
+- Run the Council unit tests with `python -m unittest -v tests.test_ai_council` if the repository's `tests` directory is importable as a package, or `python -m unittest discover -s tests -p 'test_ai_council.py' -v`.
+
 ## Render deployment notes
 
 - Keep the service on the free plan unless you explicitly choose otherwise.

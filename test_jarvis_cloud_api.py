@@ -6,6 +6,7 @@ import http.client
 import json
 import threading
 import unittest
+from unittest.mock import patch
 from http.server import ThreadingHTTPServer
 
 import jarvis_cloud
@@ -111,6 +112,41 @@ class CloudApiTests(unittest.TestCase):
             self.assertNotIn("Access-Control-Allow-Origin", blocked_headers)
         finally:
             jarvis_cloud.ALLOWED_ORIGINS = original
+
+
+    def test_council_endpoint_requires_token(self):
+        status, data = self.request(
+            "POST", "/api/council",
+            {"message": "Review this plan", "max_models": 2},
+        )
+        self.assertEqual(status, 401)
+        self.assertEqual(data["error"], "unauthorized")
+
+    def test_council_endpoint_returns_model_opinions(self):
+        expected = {
+            "status": "completed",
+            "mode": "independent_model_opinions",
+            "opinions": [
+                {"provider": "groq", "model": "test-free-model", "answer": "Option A is simpler."},
+                {"provider": "ollama", "model": "local-test-model", "answer": "Add a rollback plan."},
+            ],
+            "failures": [],
+            "responding_models": 2,
+            "requested_models": 2,
+            "paid_providers_allowed": False,
+            "note": "Test fixture",
+        }
+        with patch.object(jarvis_cloud.ai_council, "run_council", return_value=expected) as mocked:
+            status, data = self.request(
+                "POST", "/api/council",
+                {"message": "Review this plan", "max_models": 2},
+                token="test-token-only",
+            )
+        self.assertEqual(status, 200)
+        self.assertEqual(data["mode"], "independent_model_opinions")
+        self.assertEqual(data["responding_models"], 2)
+        self.assertEqual([item["provider"] for item in data["opinions"]], ["groq", "ollama"])
+        mocked.assert_called_once()
 
     def test_calculator_tool_endpoint(self):
         status, data = self.request(
