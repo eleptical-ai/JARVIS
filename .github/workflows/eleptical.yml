@@ -14,6 +14,7 @@ on:
       - "tests/test_eleptical_model_catalog.py"
       - "tests/test_eleptical_router_knowledge.py"
       - "tests/test_eleptical_model_router.py"
+      - "tests/test_eleptical_dataset_audit.py"
       - "eleptical_github_knowledge.py"
       - "eleptical_knowledge_search.py"
       - "eleptical_model_catalog.py"
@@ -83,6 +84,7 @@ jobs:
           tests.test_eleptical_model_catalog
           tests.test_eleptical_router_knowledge
           tests.test_eleptical_model_router
+          tests.test_eleptical_dataset_audit
 
   train:
     name: Optional LoRA training (GPU runner)
