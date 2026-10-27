@@ -1,6 +1,6 @@
-"""JARVIS Personal Model: a private, local-first persona adapter for Ollama.
+"""Eleptical: a private, local-first persona adapter for Ollama.
 
-This runs a chosen open-weight base model locally with JARVIS's own system
+This runs a chosen open-weight base model locally with Eleptical's own system
 persona and bounded user-approved context. It does not train a foundation model.
 """
 from __future__ import annotations
@@ -75,7 +75,7 @@ def chat(message, *, model=None, base_url=None, persona=None, memory_facts=None,
     return {"answer": answer.strip(), "provider": "ollama-local", "model": selected_model, "local_only": True}
 
 def main():
-    print("JARVIS Personal Model (local Ollama). Type /exit to quit.")
+    print("Eleptical (local Ollama). Type /exit to quit.")
     while True:
         try:
             message = input("You> ").strip()
