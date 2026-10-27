@@ -147,3 +147,8 @@ Eleptical is the name of the personal-model effort inside JARVIS. The current im
 - [Starter dataset (30 examples, smoke test only)](data/eleptical-starter.jsonl)
 
 The notebook must be started manually in Colab and needs an available GPU runtime. Its included dataset is intentionally small and only checks the training pipeline. Meaningful fine-tuning requires a larger, high-quality, licensed dataset and held-out evaluation. The optional GitHub Actions GPU workflow requires a separately registered self-hosted GPU runner; it does not provision paid cloud compute automatically. No model training or weight generation should be claimed until a run actually completes and its artifacts and evaluation metrics are inspected.
+
+- [Open-model ecosystem and specialist routing roadmap](docs/ELEPTICAL_OPEN_MODEL_ECOSYSTEM.md)
+- [Local multi-model router](eleptical_model_router.py) and [router unit tests](test_eleptical_model_router.py)
+
+Eleptical's multi-model strategy keeps models separate and routes tasks to suitable installed specialists with fallback. It does not combine every open model's weights into one model. Model licenses, hardware requirements, and actual evaluation results must be checked before integration.
