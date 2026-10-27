@@ -7,6 +7,7 @@ Repos must be explicitly supplied by the operator.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import time
@@ -47,6 +48,15 @@ def normalize_repo(repo: str) -> str:
     if len(parts) != 2 or not all(re.fullmatch(r"[A-Za-z0-9_.-]+", p) for p in parts):
         raise ValueError(f"Expected public repository as owner/name, got {repo!r}")
     return "/".join(parts)
+
+
+def sha256_file(path: Path) -> str:
+    """Return a streaming SHA-256 digest for a generated corpus or snapshot file."""
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 def clean_text(text: str) -> str:
@@ -146,6 +156,9 @@ def main() -> int:
     manifest = {
         "schema_version": 1,
         "generated_at": datetime.now(timezone.utc).isoformat(),
+        "corpus_file": out.name,
+        "corpus_bytes": out.stat().st_size,
+        "corpus_sha256": sha256_file(out),
         "source": "explicit public GitHub repositories",
         "purpose": "knowledge retrieval and reviewed training candidates",
         "records": len(all_records),
