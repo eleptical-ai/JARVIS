@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "policy_name": "Eleptical Training Data Provenance Policy",
+  "rules": [
+    "Only use datasets and model artifacts whose terms permit the intended use.",
+    "Record dataset name, source URL, version or revision, retrieval date, license, attribution requirements, and intended use.",
+    "Do not include private, confidential, personal, credential, or secret data without an appropriate lawful basis and explicit approval.",
+    "Do not bypass paywalls, access controls, gated model repositories, or provider restrictions.",
+    "Deduplicate examples and remove train/test leakage.",
+    "Review data for toxicity, factual errors, prompt injection, malware instructions, and sensitive information.",
+    "Keep a held-out evaluation set separate from training data.",
+    "Preserve deletion and correction workflows where source terms or user requests require them.",
+    "Do not treat generated model output as verified ground truth without review.",
+    "Record base model ID, revision, license, tokenizer revision, training configuration, adapter hash, evaluation metrics, and known limitations."
+  ],
+  "required_manifest_fields": [
+    "dataset_name",
+    "source_url",
+    "version_or_revision",
+    "retrieved_at",
+    "license",
+    "attribution",
+    "permitted_use",
+    "content_review_status",
+    "deduplication_status",
+    "split"
+  ]
+}
