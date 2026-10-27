@@ -140,7 +140,10 @@ jobs:
             data/github_knowledge_corpus.jsonl \
             data/github_knowledge_manifest.json \
             data/eleptical_knowledge.sqlite
-          ls -lh data/eleptical-knowledge-snapshot.tar.gz
+          tar -tzf data/eleptical-knowledge-snapshot.tar.gz >/dev/null
+          sha256sum data/eleptical-knowledge-snapshot.tar.gz > data/eleptical-knowledge-snapshot.tar.gz.sha256
+          (cd data && sha256sum -c eleptical-knowledge-snapshot.tar.gz.sha256)
+          ls -lh data/eleptical-knowledge-snapshot.tar.gz data/eleptical-knowledge-snapshot.tar.gz.sha256
       - name: Publish durable knowledge snapshot to private repository release
         if: success() && github.ref == 'refs/heads/main'
         env:
@@ -148,9 +151,9 @@ jobs:
         run: |
           tag="eleptical-knowledge-latest"
           if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" data/eleptical-knowledge-snapshot.tar.gz --clobber
+            gh release upload "$tag" data/eleptical-knowledge-snapshot.tar.gz data/eleptical-knowledge-snapshot.tar.gz.sha256 --clobber
           else
-            gh release create "$tag" data/eleptical-knowledge-snapshot.tar.gz \
+            gh release create "$tag" data/eleptical-knowledge-snapshot.tar.gz data/eleptical-knowledge-snapshot.tar.gz.sha256 \
               --title "Eleptical knowledge snapshot (latest)" \
               --notes "Automatically refreshed bounded, license-filtered public documentation corpus and SQLite search index. Retrieval snapshot only; not model training. Check the manifest before reuse."
           fi
