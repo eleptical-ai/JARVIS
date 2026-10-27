@@ -15,7 +15,7 @@ class FakeTokenizer:
             else:
                 result.extend([30, 20, 21])
         if add_generation_prompt:
-            result.extend([30])
+            result.append(30)
         return result
 
 class TrainingLabelTests(unittest.TestCase):
