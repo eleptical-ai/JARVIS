@@ -1,0 +1,136 @@
+name: Eleptical CI and optional training
+
+on:
+  push:
+    branches: [main, feature/jarvis-personal-model]
+    paths:
+      - "jarvis_personal_model.py"
+      - "jarvis_prepare_training_data.py"
+      - "train_jarvis_lora.py"
+      - "eleptical_benchmark.py"
+      - "test_*.py"
+      - "tests/test_eleptical_github_knowledge.py"
+      - "tests/test_eleptical_knowledge_search.py"
+      - "tests/test_eleptical_model_catalog.py"
+      - "tests/test_eleptical_router_knowledge.py"
+      - "eleptical_github_knowledge.py"
+      - "eleptical_knowledge_search.py"
+      - "eleptical_model_catalog.py"
+      - "eleptical_model_router.py"
+      - ".github/workflows/eleptical.yml"
+  pull_request:
+    paths:
+      - "jarvis_personal_model.py"
+      - "jarvis_prepare_training_data.py"
+      - "train_jarvis_lora.py"
+      - "eleptical_benchmark.py"
+      - "test_*.py"
+      - "tests/test_eleptical_github_knowledge.py"
+      - "tests/test_eleptical_knowledge_search.py"
+      - "tests/test_eleptical_model_catalog.py"
+      - "tests/test_eleptical_router_knowledge.py"
+      - "eleptical_github_knowledge.py"
+      - "eleptical_knowledge_search.py"
+      - "eleptical_model_catalog.py"
+      - "eleptical_model_router.py"
+      - ".github/workflows/eleptical.yml"
+  workflow_dispatch:
+    inputs:
+      run_training:
+        description: "Run LoRA fine-tuning on a separately configured GPU runner"
+        required: true
+        type: boolean
+        default: false
+      dataset_path:
+        description: "Path to reviewed JSONL dataset already present on the GPU runner"
+        required: false
+        type: string
+        default: "data/eleptical-reviewed.jsonl"
+      base_model:
+        description: "Hugging Face model ID available to the runner"
+        required: true
+        type: string
+        default: "Qwen/Qwen2.5-1.5B-Instruct"
+      epochs:
+        description: "Training epochs (0 < epochs <= 3 recommended initially)"
+        required: true
+        type: string
+        default: "1"
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Unit tests (cloud CPU runner)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run unit tests
+        run: >-
+          python -m unittest -v
+          test_eleptical_benchmark.py
+          test_eleptical_training.py
+          test_eleptical_model_router.py
+          test_jarvis_personal_model.py
+          test_jarvis_prepare_training_data.py
+          tests.test_eleptical_github_knowledge
+          tests.test_eleptical_knowledge_search
+          tests.test_eleptical_model_catalog
+          tests.test_eleptical_router_knowledge
+
+  train:
+    name: Optional LoRA training (GPU runner)
+    if: github.event_name == 'workflow_dispatch' && inputs.run_training
+    # This must be a GPU machine registered as a GitHub Actions self-hosted runner.
+    # No paid cloud machine is provisioned automatically by this workflow.
+    runs-on: [self-hosted, linux, x64, gpu]
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate inputs and dataset
+        env:
+          DATASET_PATH: ${{ inputs.dataset_path }}
+          TRAIN_EPOCHS: ${{ inputs.epochs }}
+          BASE_MODEL: ${{ inputs.base_model }}
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          data = Path(os.environ["DATASET_PATH"])
+          if not data.is_file():
+              raise SystemExit(f"Dataset not found on GPU runner: {data}. Upload a reviewed JSONL dataset to that runner first.")
+          epochs = float(os.environ["TRAIN_EPOCHS"])
+          if not 0 < epochs <= 3:
+              raise SystemExit("epochs must be > 0 and <= 3")
+          model = os.environ["BASE_MODEL"]
+          if not model or len(model) > 200 or model.startswith("-"):
+              raise SystemExit("Invalid base model ID")
+          print(f"Dataset found ({data.stat().st_size} bytes); model={model}; epochs={epochs}")
+          PY
+      - name: Install training dependencies
+        run: python -m pip install --upgrade pip torch transformers peft accelerate
+      - name: Run LoRA training
+        env:
+          DATASET_PATH: ${{ inputs.dataset_path }}
+          BASE_MODEL: ${{ inputs.base_model }}
+          TRAIN_EPOCHS: ${{ inputs.epochs }}
+        run: >-
+          python train_jarvis_lora.py
+          --data "$DATASET_PATH"
+          --base-model "$BASE_MODEL"
+          --epochs "$TRAIN_EPOCHS"
+          --output ./eleptical-lora-output
+      - name: Save adapter as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: eleptical-lora-adapter
+          path: eleptical-lora-output/
+          if-no-files-found: error
+          retention-days: 14

@@ -136,3 +136,52 @@ JARVIS includes a suggestion-only `reverse_engagement` tool for user-supplied pu
 ```
 
 The output is a draft only; manually verify context, personalize it, and decide whether to post. Platform-specific discovery or publishing integrations are not implemented.
+
+## Eleptical personal model
+
+Eleptical is the name of the personal-model effort inside JARVIS. The current implementation is a local Ollama adapter around an existing open-weight model, plus reviewed-data preparation, an optional LoRA training script, a local smoke benchmark, and a cloud-GPU notebook. It is **not** a foundation model trained from scratch and has not been proven to outperform other models.
+
+- [Eleptical training plan](docs/ELEPTICAL_TRAINING_PLAN.md)
+- [Eleptical model card](docs/ELEPTICAL_MODEL_CARD.md)
+- [Colab LoRA training notebook](notebooks/Eleptical_LoRA_Training.ipynb) — [open in Google Colab](https://colab.research.google.com/github/vivekshende812/JARVIS/blob/feature/jarvis-personal-model/notebooks/Eleptical_LoRA_Training.ipynb)
+- [Starter dataset (30 examples, smoke test only)](data/eleptical-starter.jsonl)
+
+The notebook must be started manually in Colab and needs an available GPU runtime. Its included dataset is intentionally small and only checks the training pipeline. Meaningful fine-tuning requires a larger, high-quality, licensed dataset and held-out evaluation. The optional GitHub Actions GPU workflow requires a separately registered self-hosted GPU runner; it does not provision paid cloud compute automatically. No model training or weight generation should be claimed until a run actually completes and its artifacts and evaluation metrics are inspected.
+
+- [Open-model ecosystem and specialist routing roadmap](docs/ELEPTICAL_OPEN_MODEL_ECOSYSTEM.md)
+- [Local multi-model router](eleptical_model_router.py) and [router unit tests](test_eleptical_model_router.py)
+
+Eleptical's multi-model strategy keeps models separate and routes tasks to suitable installed specialists with fallback. It does not combine every open model's weights into one model. Model licenses, hardware requirements, and actual evaluation results must be checked before integration.
+
+
+## GitHub knowledge discovery and local retrieval
+
+Eleptical can discover a bounded sample of public GitHub repositories, collect selected documentation from repositories with allowlisted license metadata, and build a local SQLite FTS5 index. This is **not an exhaustive crawl of GitHub** and does not train model weights automatically.
+
+- [GitHub discovery script](eleptical_github_discovery.py)
+- [License-aware documentation collector](eleptical_github_knowledge.py)
+- [Local knowledge index and search](eleptical_knowledge_search.py)
+- [Knowledge-enabled local model router](eleptical_model_router.py)
+- [Collection workflow](.github/workflows/eleptical-github-knowledge.yml)
+- [Collection strategy and limits](docs/ELEPTICAL_WHOLE_GITHUB_STRATEGY.md)
+
+To collect and index a bounded corpus, run the **Eleptical GitHub Knowledge Collection** workflow from the Actions tab. Its artifact includes the candidate-repository list, JSONL corpus, provenance manifest, and SQLite index. Then review the artifact and data licenses before using any content for training. The workflow only collects documentation; it does not download every repository, copy proprietary model weights, or fine-tune Eleptical.
+
+A completed training run must still produce adapter artifacts and evaluation results. No trained weights are included in this repository at this stage.
+
+
+### Common Crawl archive processing
+
+For larger-scale public-web research, Eleptical can process **local Common Crawl WET files** into a bounded retrieval corpus; it does not download the full archive automatically.
+
+- [WET processor](eleptical_commoncrawl_wet.py)
+- [Usage and rights notes](docs/ELEPTICAL_COMMONCRAWL_WET.md)
+- [WET processor tests](tests/test_eleptical_commoncrawl_wet.py)
+
+Example:
+```bash
+python eleptical_commoncrawl_wet.py --input /path/to/file.warc.wet.gz --max-records 1000 --output data/commoncrawl_retrieval.jsonl
+python eleptical_knowledge_search.py index --input data/commoncrawl_retrieval.jsonl --db data/eleptical_knowledge.sqlite
+```
+
+The collector marks source licenses as unverified and the output as retrieval-only pending rights review. A public-web archive is not blanket permission to train on every source. No crawl or model training is claimed to have run merely because these tools are present.

@@ -1,0 +1,97 @@
+name: Eleptical GitHub Knowledge Collection
+
+on:
+  workflow_dispatch:
+    inputs:
+      topics:
+        description: "Space-separated GitHub topics to search (e.g. llm machine-learning python)"
+        required: true
+        default: "llm machine-learning deep-learning python data-science"
+      max_repos:
+        description: "Maximum repositories to inspect (bounded run)"
+        required: true
+        default: "30"
+      per_topic:
+        description: "Search results per topic (max 100)"
+        required: true
+        default: "10"
+
+permissions:
+  contents: read
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/jarvis-personal-model
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Discover candidate public repositories
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SEARCH_TOPICS: ${{ inputs.topics }}
+          MAX_REPOS: ${{ inputs.max_repos }}
+          PER_TOPIC: ${{ inputs.per_topic }}
+        run: |
+          python - <<'PY'
+          import os, shlex, subprocess, sys
+          topics = shlex.split(os.environ["SEARCH_TOPICS"])
+          max_repos = int(os.environ["MAX_REPOS"])
+          per_topic = int(os.environ["PER_TOPIC"])
+          if not 1 <= max_repos <= 30:
+              raise SystemExit("max_repos must be between 1 and 30 for bounded artifact size")
+          if not 1 <= per_topic <= 100:
+              raise SystemExit("per_topic must be between 1 and 100")
+          if not topics or len(topics) > 20 or any(not t.replace("-", "").replace("_", "").isalnum() for t in topics):
+              raise SystemExit("topics must be 1-20 simple topic names")
+          cmd = [sys.executable, "eleptical_github_discovery.py", "--topics", *topics,
+                 "--max-repos", str(max_repos), "--per-topic", str(per_topic),
+                 "--output", "data/eleptical_github_repo_candidates.json"]
+          raise SystemExit(subprocess.run(cmd, check=False).returncode)
+          PY
+      - name: Collect documentation from discovered repositories
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python - <<'PY'
+          import json, subprocess, sys
+          from pathlib import Path
+          p = Path("data/eleptical_github_repo_candidates.json")
+          repos = [x["repo"] for x in json.loads(p.read_text())["repositories"]]
+          if not repos:
+              print("No eligible repositories found; stopping.")
+              sys.exit(1)
+          cmd = [
+              sys.executable, "eleptical_github_knowledge.py",
+              "--repos", *repos,
+              "--output", "data/github_knowledge_corpus.jsonl",
+              "--manifest", "data/github_knowledge_manifest.json"
+          ]
+          raise SystemExit(subprocess.run(cmd, check=False).returncode)
+          PY
+      - name: Build local searchable index
+        if: always()
+        run: |
+          if [ -s data/github_knowledge_corpus.jsonl ]; then
+            python eleptical_knowledge_search.py index \
+              --input data/github_knowledge_corpus.jsonl \
+              --db data/eleptical_knowledge.sqlite
+          else
+            echo "No corpus produced; skipping index."
+          fi
+      - name: Upload corpus and manifests as workflow artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eleptical-github-knowledge-${{ github.run_id }}
+          path: |
+            data/eleptical_github_repo_candidates.json
+            data/github_knowledge_corpus.jsonl
+            data/github_knowledge_manifest.json
+            data/eleptical_knowledge.sqlite
+          if-no-files-found: warn
+          retention-days: 14

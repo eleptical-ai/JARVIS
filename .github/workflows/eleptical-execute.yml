@@ -1,0 +1,134 @@
+name: Eleptical Execute Pipeline
+
+on:
+  push:
+    branches: [feature/jarvis-personal-model]
+    paths:
+      - "eleptical_execute.yml"
+      - ".github/workflows/eleptical-execute.yml"
+      - "eleptical_github_discovery.py"
+      - "eleptical_github_knowledge.py"
+      - "eleptical_knowledge_search.py"
+      - "eleptical_model_router.py"
+      - "tests/**"
+      - "test_*.py"
+  workflow_dispatch:
+    inputs:
+      max_repos:
+        description: "Maximum eligible public repositories (1-5 for safe initial run)"
+        required: true
+        default: "5"
+      topics:
+        description: "Space-separated GitHub topics"
+        required: true
+        default: "llm machine-learning python data-science"
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/jarvis-personal-model
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile Eleptical Python modules
+        run: |
+          python -m py_compile \
+            eleptical_github_discovery.py \
+            eleptical_github_knowledge.py \
+            eleptical_knowledge_search.py \
+            eleptical_model_catalog.py \
+            eleptical_model_router.py \
+            train_jarvis_lora.py
+      - name: Run test suite
+        run: python -m unittest discover -v
+
+  collect:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/jarvis-personal-model
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate bounded inputs
+        env:
+          MAX_REPOS: ${{ inputs.max_repos || '5' }}
+          SEARCH_TOPICS: ${{ inputs.topics || 'llm machine-learning python data-science' }}
+        run: |
+          python - <<'PY'
+          import os, shlex
+          count = int(os.environ["MAX_REPOS"])
+          topics = shlex.split(os.environ["SEARCH_TOPICS"])
+          if not 1 <= count <= 5:
+              raise SystemExit("max_repos must be between 1 and 5")
+          if not 1 <= len(topics) <= 8:
+              raise SystemExit("provide 1-8 topic names")
+          if any(not t.replace("-", "").replace("_", "").isalnum() for t in topics):
+              raise SystemExit("topics must be simple topic names")
+          PY
+      - name: Discover eligible public repositories
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MAX_REPOS: ${{ inputs.max_repos || '5' }}
+          SEARCH_TOPICS: ${{ inputs.topics || 'llm machine-learning python data-science' }}
+        run: |
+          python - <<'PY'
+          import os, shlex, subprocess, sys
+          cmd = [sys.executable, "eleptical_github_discovery.py",
+                 "--topics", *shlex.split(os.environ["SEARCH_TOPICS"]),
+                 "--max-repos", os.environ["MAX_REPOS"], "--per-topic", "10",
+                 "--output", "data/eleptical_github_repo_candidates.json"]
+          raise SystemExit(subprocess.run(cmd, check=False).returncode)
+          PY
+      - name: Collect documentation from selected repositories
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python - <<'PY'
+          import json, subprocess, sys
+          from pathlib import Path
+          path = Path("data/eleptical_github_repo_candidates.json")
+          repos = [r["repo"] for r in json.loads(path.read_text(encoding="utf-8"))["repositories"]]
+          if not repos:
+              raise SystemExit("No repositories passed the license filter; inspect discovery artifact.")
+          cmd = [sys.executable, "eleptical_github_knowledge.py", "--repos", *repos,
+                 "--output", "data/github_knowledge_corpus.jsonl",
+                 "--manifest", "data/github_knowledge_manifest.json"]
+          raise SystemExit(subprocess.run(cmd, check=False).returncode)
+          PY
+      - name: Build local search index
+        if: always()
+        run: |
+          if [ -s data/github_knowledge_corpus.jsonl ]; then
+            python eleptical_knowledge_search.py index \
+              --input data/github_knowledge_corpus.jsonl \
+              --db data/eleptical_knowledge.sqlite
+          else
+            echo "No corpus produced; no index to build."
+          fi
+      - name: Upload collection and index artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eleptical-execution-artifacts-${{ github.run_id }}
+          path: |
+            data/eleptical_github_repo_candidates.json
+            data/github_knowledge_corpus.jsonl
+            data/github_knowledge_manifest.json
+            data/eleptical_knowledge.sqlite
+          if-no-files-found: warn
+          retention-days: 14
+
+# Deliberately no automatic fine-tuning here: training changes model weights,
+# requires a reviewed dataset and a real GPU runtime. This workflow collects
+# knowledge and verifies the code/tests but does not claim a trained model.
