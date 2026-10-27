@@ -56,7 +56,38 @@ def detect_task(message):
             return task
     return "general"
 
+def _validate_timeout(timeout):
+    if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not 0 < timeout <= 300:
+        raise ValueError("timeout must be greater than 0 and at most 300 seconds")
+
+
+def health_check(*, base_url=None, timeout=3):
+    """Check the local Ollama API and report installed models without generating text."""
+    _validate_timeout(timeout)
+    try:
+        root = _root(base_url)
+    except ValueError:
+        raise
+    request = Request(root + "/api/tags", headers={"Accept": "application/json"})
+    try:
+        with urlopen(request, timeout=timeout) as response:
+            data = json.loads(response.read().decode("utf-8"))
+        if not isinstance(data, dict) or not isinstance(data.get("models", []), list):
+            return {"ok": False, "engine": "ollama", "reason": "invalid response", "models": []}
+        models = sorted({
+            item["name"].strip()
+            for item in data.get("models", [])
+            if isinstance(item, dict) and isinstance(item.get("name"), str) and item["name"].strip()
+        })
+        return {"ok": True, "engine": "ollama", "models": models, "model_count": len(models),
+                "inference_tested": False}
+    except (HTTPError, URLError, TimeoutError, OSError, json.JSONDecodeError, UnicodeDecodeError):
+        return {"ok": False, "engine": "ollama", "reason": "unavailable or invalid response",
+                "models": [], "inference_tested": False}
+
+
 def installed_models(*, base_url=None, timeout=5):
+    _validate_timeout(timeout)
     root = _root(base_url)
     request = Request(root + "/api/tags", headers={"Accept": "application/json"})
     try:
@@ -90,8 +121,7 @@ def chat(message, *, model_map=None, base_url=None, timeout=45, persona=None, kn
         raise ValueError("message must be a non-empty string")
     if len(message) > 16000:
         raise ValueError("message is too long")
-    if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not 0 < timeout <= 300:
-        raise ValueError("timeout must be greater than 0 and at most 300 seconds")
+    _validate_timeout(timeout)
     root = _root(base_url)
     available = installed_models(base_url=root, timeout=min(timeout, 5))
     task, candidates = select_candidates(message, model_map=model_map, available=available)
