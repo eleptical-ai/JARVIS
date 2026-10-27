@@ -33,12 +33,26 @@ jobs:
       - name: Discover candidate public repositories
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SEARCH_TOPICS: ${{ inputs.topics }}
+          MAX_REPOS: ${{ inputs.max_repos }}
+          PER_TOPIC: ${{ inputs.per_topic }}
         run: |
-          python eleptical_github_discovery.py \
-            --topics ${{ inputs.topics }} \
-            --max-repos ${{ inputs.max_repos }} \
-            --per-topic ${{ inputs.per_topic }} \
-            --output data/eleptical_github_repo_candidates.json
+          python - <<'PY'
+          import os, shlex, subprocess, sys
+          topics = shlex.split(os.environ["SEARCH_TOPICS"])
+          max_repos = int(os.environ["MAX_REPOS"])
+          per_topic = int(os.environ["PER_TOPIC"])
+          if not 1 <= max_repos <= 30:
+              raise SystemExit("max_repos must be between 1 and 30 for bounded artifact size")
+          if not 1 <= per_topic <= 100:
+              raise SystemExit("per_topic must be between 1 and 100")
+          if not topics or len(topics) > 20 or any(not t.replace("-", "").replace("_", "").isalnum() for t in topics):
+              raise SystemExit("topics must be 1-20 simple topic names")
+          cmd = [sys.executable, "eleptical_github_discovery.py", "--topics", *topics,
+                 "--max-repos", str(max_repos), "--per-topic", str(per_topic),
+                 "--output", "data/eleptical_github_repo_candidates.json"]
+          raise SystemExit(subprocess.run(cmd, check=False).returncode)
+          PY
       - name: Collect documentation from discovered repositories
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -59,6 +73,16 @@ jobs:
           ]
           raise SystemExit(subprocess.run(cmd, check=False).returncode)
           PY
+      - name: Build local searchable index
+        if: always()
+        run: |
+          if [ -s data/github_knowledge_corpus.jsonl ]; then
+            python eleptical_knowledge_search.py index \
+              --input data/github_knowledge_corpus.jsonl \
+              --db data/eleptical_knowledge.sqlite
+          else
+            echo "No corpus produced; skipping index."
+          fi
       - name: Upload corpus and manifests as workflow artifacts
         if: always()
         uses: actions/upload-artifact@v4
@@ -68,5 +92,6 @@ jobs:
             data/eleptical_github_repo_candidates.json
             data/github_knowledge_corpus.jsonl
             data/github_knowledge_manifest.json
+            data/eleptical_knowledge.sqlite
           if-no-files-found: warn
           retention-days: 14
