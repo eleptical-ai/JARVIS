@@ -65,7 +65,13 @@ def installed_models(*, base_url=None, timeout=5):
     except (HTTPError, URLError, TimeoutError, OSError, json.JSONDecodeError, UnicodeDecodeError):
         return []
     models = data.get("models", []) if isinstance(data, dict) else []
-    return sorted({item["name"] for item in models if isinstance(item, dict) and isinstance(item.get("name"), str)})
+    if not isinstance(models, list):
+        return []
+    return sorted({
+        item["name"].strip()
+        for item in models
+        if isinstance(item, dict) and isinstance(item.get("name"), str) and item["name"].strip()
+    })
 
 def select_candidates(message, *, model_map=None, available=None):
     task = detect_task(message)
@@ -84,6 +90,8 @@ def chat(message, *, model_map=None, base_url=None, timeout=45, persona=None, kn
         raise ValueError("message must be a non-empty string")
     if len(message) > 16000:
         raise ValueError("message is too long")
+    if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not 0 < timeout <= 300:
+        raise ValueError("timeout must be greater than 0 and at most 300 seconds")
     root = _root(base_url)
     available = installed_models(base_url=root, timeout=min(timeout, 5))
     task, candidates = select_candidates(message, model_map=model_map, available=available)
@@ -116,7 +124,8 @@ def chat(message, *, model_map=None, base_url=None, timeout=45, persona=None, kn
         try:
             with urlopen(request, timeout=timeout) as response:
                 data = json.loads(response.read().decode("utf-8"))
-            answer = data.get("message", {}).get("content", "") if isinstance(data, dict) else ""
+            message_data = data.get("message") if isinstance(data, dict) else None
+            answer = message_data.get("content", "") if isinstance(message_data, dict) else ""
             if isinstance(answer, str) and answer.strip():
                 return {"answer": answer.strip(), "provider": "ollama-local", "model": model,
                         "task": task, "fallback_used": bool(failures), "attempted_failures": failures,
