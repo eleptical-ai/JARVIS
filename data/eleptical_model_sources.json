@@ -1,0 +1,147 @@
+{
+  "schema_version": 1,
+  "purpose": "Curated model-family and registry references for discovery. Entries are metadata pointers, not copied model weights.",
+  "updated_at": "2026-10-27",
+  "model_families": [
+    {
+      "id": "Qwen",
+      "name": "Qwen family",
+      "task": "general",
+      "organization": "Qwen",
+      "source": "Hugging Face",
+      "url": "https://huggingface.co/Qwen",
+      "weights_downloaded": false,
+      "license": "Varies by model; inspect each model card"
+    },
+    {
+      "id": "meta-llama",
+      "name": "Llama family",
+      "task": "general",
+      "organization": "Meta",
+      "source": "Hugging Face",
+      "url": "https://huggingface.co/meta-llama",
+      "weights_downloaded": false,
+      "license": "Model-specific community license; access may be gated"
+    },
+    {
+      "id": "google",
+      "name": "Gemma family",
+      "task": "general",
+      "organization": "Google",
+      "source": "Hugging Face",
+      "url": "https://huggingface.co/google",
+      "weights_downloaded": false,
+      "license": "Check individual Gemma terms"
+    },
+    {
+      "id": "mistralai",
+      "name": "Mistral family",
+      "task": "general",
+      "organization": "Mistral AI",
+      "source": "Hugging Face",
+      "url": "https://huggingface.co/mistralai",
+      "weights_downloaded": false,
+      "license": "Varies by model"
+    },
+    {
+      "id": "deepseek-ai",
+      "name": "DeepSeek family",
+      "task": "general;coding;reasoning",
+      "organization": "DeepSeek",
+      "source": "Hugging Face",
+      "url": "https://huggingface.co/deepseek-ai",
+      "weights_downloaded": false,
+      "license": "Check individual model card"
+    },
+    {
+      "id": "01-ai",
+      "name": "Yi family",
+      "task": "general;multilingual",
+      "organization": "01.AI",
+      "source": "Hugging Face",
+      "url": "https://huggingface.co/01-ai",
+      "weights_downloaded": false,
+      "license": "Varies by model"
+    },
+    {
+      "id": "CohereForAI",
+      "name": "Aya and multilingual models",
+      "task": "multilingual;translation",
+      "organization": "Cohere For AI",
+      "source": "Hugging Face",
+      "url": "https://huggingface.co/CohereForAI",
+      "weights_downloaded": false,
+      "license": "Check individual model card"
+    },
+    {
+      "id": "stabilityai",
+      "name": "Stable Diffusion and image models",
+      "task": "text-to-image;image-generation",
+      "organization": "Stability AI",
+      "source": "Hugging Face",
+      "url": "https://huggingface.co/stabilityai",
+      "weights_downloaded": false,
+      "license": "Model-specific terms apply"
+    },
+    {
+      "id": "black-forest-labs",
+      "name": "FLUX image models",
+      "task": "text-to-image",
+      "organization": "Black Forest Labs",
+      "source": "Hugging Face",
+      "url": "https://huggingface.co/black-forest-labs",
+      "weights_downloaded": false,
+      "license": "Model-specific terms apply"
+    },
+    {
+      "id": "openai",
+      "name": "OpenAI model and API reference",
+      "task": "general;vision;audio;tools",
+      "organization": "OpenAI",
+      "source": "Official provider reference",
+      "url": "https://platform.openai.com/docs/models",
+      "weights_downloaded": false,
+      "license": "API access; proprietary weights are not included"
+    },
+    {
+      "id": "Anthropic",
+      "name": "Claude model and API reference",
+      "task": "general;coding;vision;tools",
+      "organization": "Anthropic",
+      "source": "Official provider reference",
+      "url": "https://docs.anthropic.com/en/docs/about-claude/models/overview",
+      "weights_downloaded": false,
+      "license": "API access; proprietary weights are not included"
+    },
+    {
+      "id": "Google",
+      "name": "Gemini model and API reference",
+      "task": "general;multimodal;tools",
+      "organization": "Google",
+      "source": "Official provider reference",
+      "url": "https://ai.google.dev/gemini-api/docs/models",
+      "weights_downloaded": false,
+      "license": "API access; terms and quotas apply"
+    },
+    {
+      "id": "ollama-library",
+      "name": "Ollama model library",
+      "task": "local-inference",
+      "organization": "Ollama",
+      "source": "Official model library",
+      "url": "https://ollama.com/library",
+      "weights_downloaded": false,
+      "license": "Check each underlying model's license"
+    },
+    {
+      "id": "huggingface-hub",
+      "name": "Hugging Face model hub",
+      "task": "multi-task",
+      "organization": "Hugging Face",
+      "source": "Public model registry API",
+      "url": "https://huggingface.co/models",
+      "weights_downloaded": false,
+      "license": "Varies by repository"
+    }
+  ]
+}
