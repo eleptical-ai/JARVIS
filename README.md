@@ -168,3 +168,20 @@ Eleptical can discover a bounded sample of public GitHub repositories, collect s
 To collect and index a bounded corpus, run the **Eleptical GitHub Knowledge Collection** workflow from the Actions tab. Its artifact includes the candidate-repository list, JSONL corpus, provenance manifest, and SQLite index. Then review the artifact and data licenses before using any content for training. The workflow only collects documentation; it does not download every repository, copy proprietary model weights, or fine-tune Eleptical.
 
 A completed training run must still produce adapter artifacts and evaluation results. No trained weights are included in this repository at this stage.
+
+
+### Common Crawl archive processing
+
+For larger-scale public-web research, Eleptical can process **local Common Crawl WET files** into a bounded retrieval corpus; it does not download the full archive automatically.
+
+- [WET processor](eleptical_commoncrawl_wet.py)
+- [Usage and rights notes](docs/ELEPTICAL_COMMONCRAWL_WET.md)
+- [WET processor tests](tests/test_eleptical_commoncrawl_wet.py)
+
+Example:
+```bash
+python eleptical_commoncrawl_wet.py --input /path/to/file.warc.wet.gz --max-records 1000 --output data/commoncrawl_retrieval.jsonl
+python eleptical_knowledge_search.py index --input data/commoncrawl_retrieval.jsonl --db data/eleptical_knowledge.sqlite
+```
+
+The collector marks source licenses as unverified and the output as retrieval-only pending rights review. A public-web archive is not blanket permission to train on every source. No crawl or model training is claimed to have run merely because these tools are present.
