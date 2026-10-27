@@ -152,3 +152,19 @@ The notebook must be started manually in Colab and needs an available GPU runtim
 - [Local multi-model router](eleptical_model_router.py) and [router unit tests](test_eleptical_model_router.py)
 
 Eleptical's multi-model strategy keeps models separate and routes tasks to suitable installed specialists with fallback. It does not combine every open model's weights into one model. Model licenses, hardware requirements, and actual evaluation results must be checked before integration.
+
+
+## GitHub knowledge discovery and local retrieval
+
+Eleptical can discover a bounded sample of public GitHub repositories, collect selected documentation from repositories with allowlisted license metadata, and build a local SQLite FTS5 index. This is **not an exhaustive crawl of GitHub** and does not train model weights automatically.
+
+- [GitHub discovery script](eleptical_github_discovery.py)
+- [License-aware documentation collector](eleptical_github_knowledge.py)
+- [Local knowledge index and search](eleptical_knowledge_search.py)
+- [Knowledge-enabled local model router](eleptical_model_router.py)
+- [Collection workflow](.github/workflows/eleptical-github-knowledge.yml)
+- [Collection strategy and limits](docs/ELEPTICAL_WHOLE_GITHUB_STRATEGY.md)
+
+To collect and index a bounded corpus, run the **Eleptical GitHub Knowledge Collection** workflow from the Actions tab. Its artifact includes the candidate-repository list, JSONL corpus, provenance manifest, and SQLite index. Then review the artifact and data licenses before using any content for training. The workflow only collects documentation; it does not download every repository, copy proprietary model weights, or fine-tune Eleptical.
+
+A completed training run must still produce adapter artifacts and evaluation results. No trained weights are included in this repository at this stage.
