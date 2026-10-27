@@ -30,3 +30,8 @@ An 8 GB RAM PC with Intel integrated graphics can be useful for quantized 1B–3
 ## Release gate
 
 Do not describe Eleptical as trained, production-ready, or better than all other models until a real training run finishes, the weights/adapters are saved, held-out evaluations are reviewed, and reproducible comparisons support the claim.
+
+
+## Cloud GPU option (Colab)
+
+The repository includes [notebooks/Eleptical_LoRA_Training.ipynb](../notebooks/Eleptical_LoRA_Training.ipynb), a user-started notebook for GPU fine-tuning with a reviewed JSONL dataset. Open the notebook in Google Colab, select a GPU runtime, upload your dataset when prompted, and run cells in order. Free GPU access and quotas are controlled by Colab and may be unavailable. This assistant cannot start a Colab runtime or access your Google Drive from GitHub. The notebook saves an adapter and evaluation report; it does not merge those weights into the base model or deploy them automatically.
