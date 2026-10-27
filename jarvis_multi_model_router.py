@@ -10,13 +10,24 @@ import re
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-TIMEOUT = int(os.getenv("JARVIS_AI_TIMEOUT_SECONDS", "45"))
+def _timeout_seconds() -> int:
+    """Bound network waits even when deployment environment variables are malformed."""
+    try:
+        value = int(os.getenv("JARVIS_AI_TIMEOUT_SECONDS", "45"))
+    except (TypeError, ValueError):
+        return 45
+    return min(120, max(1, value))
+
 
 def _request_json(url: str, payload: dict, headers: dict) -> dict:
     req = Request(url, data=json.dumps(payload).encode("utf-8"),
                   headers={"Content-Type": "application/json", **headers}, method="POST")
-    with urlopen(req, timeout=TIMEOUT) as response:
-        return json.loads(response.read().decode("utf-8"))
+    with urlopen(req, timeout=_timeout_seconds()) as response:
+        data = json.loads(response.read().decode("utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError("Provider returned a non-object JSON response")
+    return data
+
 
 def _openai_compatible(base_url: str, key: str, model: str, system: str, message: str) -> str:
     data = _request_json(
@@ -26,7 +37,14 @@ def _openai_compatible(base_url: str, key: str, model: str, system: str, message
          "temperature": 0.3, "max_tokens": 1200},
         {"Authorization": "Bearer " + key},
     )
-    return data["choices"][0]["message"]["content"]
+    choices = data.get("choices")
+    if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+        raise ValueError("Provider returned an invalid choices structure")
+    message_data = choices[0].get("message")
+    answer = message_data.get("content") if isinstance(message_data, dict) else None
+    if not isinstance(answer, str):
+        raise ValueError("Provider returned an invalid answer")
+    return answer
 
 def _anthropic(key: str, model: str, system: str, message: str) -> str:
     data = _request_json(
@@ -35,7 +53,12 @@ def _anthropic(key: str, model: str, system: str, message: str) -> str:
          "max_tokens": 1200, "temperature": 0.3},
         {"x-api-key": key, "anthropic-version": "2023-06-01"},
     )
-    return "".join(part.get("text", "") for part in data.get("content", []) if part.get("type") == "text")
+    blocks = data.get("content", [])
+    if not isinstance(blocks, list):
+        raise ValueError("Provider returned an invalid content structure")
+    return "".join(part.get("text", "") for part in blocks
+                   if isinstance(part, dict) and part.get("type") == "text"
+                   and isinstance(part.get("text"), str))
 
 def _enabled(name: str) -> bool:
     return os.getenv(name, "false").strip().lower() in ("1", "true", "yes", "on")
@@ -116,7 +139,7 @@ def route_chat(message: str, system_prompt: str) -> tuple[str | None, str | None
             if isinstance(answer, str) and answer.strip():
                 return answer.strip(), None, name
             errors.append(name + ":EMPTY_RESPONSE")
-        except (HTTPError, URLError, TimeoutError, OSError, ValueError, KeyError, IndexError) as exc:
+        except (HTTPError, URLError, TimeoutError, OSError, ValueError, KeyError, IndexError, TypeError) as exc:
             # Do not return raw exception text; it may contain endpoint or account details.
             errors.append(name + ":" + type(exc).__name__)
     return None, "HYBRID_ALL_PROVIDERS_FAILED:" + ",".join(errors), None
