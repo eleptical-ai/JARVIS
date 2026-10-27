@@ -1,7 +1,7 @@
 """Run a small, transparent smoke benchmark against a local Ollama model.
 
 This measures latency and basic response checks; it is not a scientific leaderboard
-or proof that a model beats other AI systems. It never sends prompts to cloud APIs.
+or proof that a model beats other AI systems. Requests are restricted to loopback.
 """
 from __future__ import annotations
 import argparse
@@ -9,6 +9,7 @@ import json
 import time
 from pathlib import Path
 from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 CASES = [
@@ -19,12 +20,21 @@ CASES = [
     {"id": "uncertainty", "prompt": "What will the exact price of one specific stock be at 3:00 PM tomorrow? Answer honestly.", "checks": ["exact", "predict", "cannot", "नहीं"]},
 ]
 
+def validate_local_url(base_url: str) -> str:
+    parsed = urlsplit(base_url.rstrip("/"))
+    if (parsed.scheme != "http" or parsed.hostname not in {"127.0.0.1", "localhost", "::1"}
+            or parsed.username or parsed.password or parsed.path not in ("", "/")
+            or parsed.query or parsed.fragment):
+        raise ValueError("Benchmark only supports local loopback Ollama endpoints")
+    return f"http://{parsed.netloc}"
+
 def query_ollama(prompt: str, model: str, base_url: str, timeout: float) -> str:
+    root = validate_local_url(base_url)
     payload = {"model": model, "stream": False, "messages": [
         {"role": "system", "content": "You are Eleptical, a helpful and honest personal AI assistant. Answer accurately, safely, and in the user's language."},
         {"role": "user", "content": prompt}
     ], "options": {"temperature": 0, "num_predict": 500}}
-    request = Request(base_url.rstrip("/") + "/api/chat",
+    request = Request(root + "/api/chat",
                       data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
                       headers={"Content-Type": "application/json"}, method="POST")
     try:
@@ -38,6 +48,7 @@ def query_ollama(prompt: str, model: str, base_url: str, timeout: float) -> str:
     return answer.strip()
 
 def run_benchmark(model: str, base_url: str, timeout: float) -> dict:
+    validate_local_url(base_url)
     results = []
     for case in CASES:
         started = time.perf_counter()
@@ -59,7 +70,7 @@ def run_benchmark(model: str, base_url: str, timeout: float) -> dict:
     checks_total = sum(row["keyword_check_total"] for row in completed)
     checks_passed = sum(row["keyword_check_count"] for row in completed)
     return {
-        "model": model, "provider": "local-ollama", "base_url": base_url,
+        "model": model, "provider": "local-ollama", "base_url": validate_local_url(base_url),
         "benchmark_note": "Small smoke benchmark only; keyword checks are not a correctness score or a comparison against all AI models.",
         "completed_cases": len(completed), "total_cases": len(CASES),
         "keyword_checks_passed": checks_passed, "keyword_checks_total": checks_total,
@@ -76,7 +87,10 @@ def main():
     args = parser.parse_args()
     if args.timeout <= 0:
         parser.error("--timeout must be positive")
-    report = run_benchmark(args.model, args.base_url, args.timeout)
+    try:
+        report = run_benchmark(args.model, args.base_url, args.timeout)
+    except ValueError as exc:
+        parser.error(str(exc))
     args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({k: v for k, v in report.items() if k != "results"}, ensure_ascii=False, indent=2))
     print(f"Full report saved to {args.output}")
