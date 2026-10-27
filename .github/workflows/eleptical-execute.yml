@@ -24,7 +24,7 @@ on:
         default: "llm machine-learning python data-science"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   tests:
@@ -130,6 +130,28 @@ jobs:
               with corpus.open(encoding="utf-8") as f:
                   print(f"knowledge_records={sum(1 for _ in f)}")
           PY
+      - name: Package durable knowledge snapshot
+        if: success() && github.ref == 'refs/heads/main'
+        run: |
+          tar -czf data/eleptical-knowledge-snapshot.tar.gz \\
+            data/eleptical_github_repo_candidates.json \\
+            data/github_knowledge_corpus.jsonl \\
+            data/github_knowledge_manifest.json \\
+            data/eleptical_knowledge.sqlite
+          ls -lh data/eleptical-knowledge-snapshot.tar.gz
+      - name: Publish durable knowledge snapshot to private repository release
+        if: success() && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="eleptical-knowledge-latest"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" data/eleptical-knowledge-snapshot.tar.gz --clobber
+          else
+            gh release create "$tag" data/eleptical-knowledge-snapshot.tar.gz \\
+              --title "Eleptical knowledge snapshot (latest)" \\
+              --notes "Automatically refreshed bounded, license-filtered public documentation corpus and SQLite search index. Retrieval snapshot only; not model training. Check the manifest before reuse."
+          fi
       - name: Upload collection and index artifacts
         if: always()
         continue-on-error: true
@@ -142,7 +164,7 @@ jobs:
             data/github_knowledge_manifest.json
             data/eleptical_knowledge.sqlite
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 1
 
 # Deliberately no automatic fine-tuning here: training changes model weights,
 # requires a reviewed dataset and a real GPU runtime. This workflow collects
