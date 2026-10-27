@@ -43,6 +43,29 @@ class ModelRouterValidationTests(unittest.TestCase):
         with patch.object(router, "urlopen", return_value=response):
             self.assertEqual(router.installed_models(), [])
 
+    def test_health_check_reports_models_without_claiming_inference(self):
+        response = io.BytesIO(json.dumps({"models": [{"name": "qwen2.5:3b"}, {"name": "  "}]}).encode())
+        response.__enter__ = lambda: response
+        response.__exit__ = lambda *args: False
+        with patch.object(router, "urlopen", return_value=response):
+            result = router.health_check()
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["models"], ["qwen2.5:3b"])
+        self.assertFalse(result["inference_tested"])
+
+    def test_health_check_handles_unavailable_engine(self):
+        from urllib.error import URLError
+        with patch.object(router, "urlopen", side_effect=URLError("offline")):
+            result = router.health_check()
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["models"], [])
+        self.assertNotIn("offline", result["reason"])
+
+    def test_health_check_rejects_unbounded_timeout(self):
+        for timeout in (0, -1, 301, True, "3"):
+            with self.subTest(timeout=timeout), self.assertRaises(ValueError):
+                router.health_check(timeout=timeout)
+
 
 if __name__ == "__main__":
     unittest.main()
