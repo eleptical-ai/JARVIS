@@ -1,4 +1,4 @@
-"""Optional GPU-based LoRA fine-tuning for a JARVIS-compatible open model.
+"""Optional GPU-based LoRA fine-tuning for a Eleptical-compatible open model.
 
 Install dependencies separately on a suitable training machine. This script
 never uploads weights or data. It deliberately refuses CPU-only training by
@@ -30,9 +30,9 @@ def load_records(path, tokenizer, max_length):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data", required=True, help="Reviewed JSONL produced by jarvis_prepare_training_data.py")
+    parser.add_argument("--data", required=True, help="Reviewed JSONL produced by eleptical_prepare_training_data.py")
     parser.add_argument("--base-model", default=os.getenv("JARVIS_TRAIN_BASE_MODEL", "Qwen/Qwen2.5-1.5B-Instruct"))
-    parser.add_argument("--output", default="./jarvis-lora-output")
+    parser.add_argument("--output", default="./eleptical-lora-output")
     parser.add_argument("--epochs", type=float, default=1.0)
     parser.add_argument("--max-length", type=int, default=512)
     parser.add_argument("--allow-cpu", action="store_true", help="Allow very slow CPU training only when explicitly opted in")
