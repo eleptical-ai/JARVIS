@@ -136,3 +136,14 @@ JARVIS includes a suggestion-only `reverse_engagement` tool for user-supplied pu
 ```
 
 The output is a draft only; manually verify context, personalize it, and decide whether to post. Platform-specific discovery or publishing integrations are not implemented.
+
+## Eleptical personal model
+
+Eleptical is the name of the personal-model effort inside JARVIS. The current implementation is a local Ollama adapter around an existing open-weight model, plus reviewed-data preparation, an optional LoRA training script, a local smoke benchmark, and a cloud-GPU notebook. It is **not** a foundation model trained from scratch and has not been proven to outperform other models.
+
+- [Eleptical training plan](docs/ELEPTICAL_TRAINING_PLAN.md)
+- [Eleptical model card](docs/ELEPTICAL_MODEL_CARD.md)
+- [Colab LoRA training notebook](notebooks/Eleptical_LoRA_Training.ipynb) — [open in Google Colab](https://colab.research.google.com/github/vivekshende812/JARVIS/blob/feature/jarvis-personal-model/notebooks/Eleptical_LoRA_Training.ipynb)
+- [Starter dataset (30 examples, smoke test only)](data/eleptical-starter.jsonl)
+
+The notebook must be started manually in Colab and needs an available GPU runtime. Its included dataset is intentionally small and only checks the training pipeline. Meaningful fine-tuning requires a larger, high-quality, licensed dataset and held-out evaluation. The optional GitHub Actions GPU workflow requires a separately registered self-hosted GPU runner; it does not provision paid cloud compute automatically. No model training or weight generation should be claimed until a run actually completes and its artifacts and evaluation metrics are inspected.
