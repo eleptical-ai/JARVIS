@@ -2,7 +2,7 @@ name: Eleptical Execute Pipeline
 
 on:
   push:
-    branches: [feature/jarvis-personal-model]
+    branches: [main, feature/jarvis-personal-model]
     paths:
       - "eleptical_execute.yml"
       - ".github/workflows/eleptical-execute.yml"
@@ -32,8 +32,6 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: feature/jarvis-personal-model
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -55,8 +53,6 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: feature/jarvis-personal-model
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -116,8 +112,27 @@ jobs:
           else
             echo "No corpus produced; no index to build."
           fi
+      - name: Report generated knowledge outputs
+        if: always()
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          for name in [
+              "data/eleptical_github_repo_candidates.json",
+              "data/github_knowledge_corpus.jsonl",
+              "data/github_knowledge_manifest.json",
+              "data/eleptical_knowledge.sqlite",
+          ]:
+              p = Path(name)
+              print(f"{name}: exists={p.exists()} bytes={p.stat().st_size if p.exists() else 0}")
+          corpus = Path("data/github_knowledge_corpus.jsonl")
+          if corpus.exists():
+              with corpus.open(encoding="utf-8") as f:
+                  print(f"knowledge_records={sum(1 for _ in f)}")
+          PY
       - name: Upload collection and index artifacts
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: eleptical-execution-artifacts-${{ github.run_id }}
