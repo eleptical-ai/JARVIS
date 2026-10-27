@@ -77,6 +77,29 @@ class HybridRouterTests(unittest.TestCase):
         self.assertEqual((answer, error, provider), ("reviewed", None, "claude"))
         mocked.assert_called_once()
 
+    def test_malformed_provider_response_is_rejected_without_crashing(self):
+        import io
+        response = io.BytesIO(b'{"choices": "invalid"}')
+        response.__enter__ = lambda: response
+        response.__exit__ = lambda *args: False
+        with patch.object(router, "urlopen", return_value=response):
+            with self.assertRaises(ValueError):
+                router._openai_compatible("https://provider.invalid/v1", "test-key", "model", "system", "hello")
+
+    def test_provider_type_error_does_not_prevent_fallback(self):
+        with patch.object(router, "_configured_providers", return_value={
+            "gemini": {"call": lambda system, message: (_ for _ in ()).throw(TypeError("bad payload"))},
+            "groq": {"call": lambda system, message: "fallback answer"},
+        }), patch.object(router, "_preferred_order", return_value=["gemini", "groq"]):
+            answer, error, provider = router.route_chat("hello", "system")
+        self.assertEqual((answer, error, provider), ("fallback answer", None, "groq"))
+
+    def test_timeout_environment_is_bounded(self):
+        with patch.dict(os.environ, {"JARVIS_AI_TIMEOUT_SECONDS": "9999"}, clear=True):
+            self.assertEqual(router._timeout_seconds(), 120)
+        with patch.dict(os.environ, {"JARVIS_AI_TIMEOUT_SECONDS": "not-a-number"}, clear=True):
+            self.assertEqual(router._timeout_seconds(), 45)
+
 
 if __name__ == "__main__":
     unittest.main()
