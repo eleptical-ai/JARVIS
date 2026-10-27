@@ -10,9 +10,12 @@ class FakeTokenizer:
         # Represent each message as one token; full sequence adds the assistant token.
         result = []
         for message in messages:
-            result.extend([10, 11] if message["role"] == "user" else [20, 21])
+            if message["role"] == "user":
+                result.extend([10, 11])
+            else:
+                result.extend([30, 20, 21])
         if add_generation_prompt:
-            result.extend([30, 31])
+            result.extend([30])
         return result
 
 class TrainingLabelTests(unittest.TestCase):
@@ -25,8 +28,8 @@ class TrainingLabelTests(unittest.TestCase):
             ]}) + "\n", encoding="utf-8")
             rows = load_records(source, FakeTokenizer(), 64)
         self.assertEqual(len(rows), 1)
-        self.assertEqual(rows[0]["input_ids"], [10, 11, 20, 21])
-        self.assertEqual(rows[0]["labels"], [-100, -100, 20, 21])
+        self.assertEqual(rows[0]["input_ids"], [10, 11, 30, 20, 21])
+        self.assertEqual(rows[0]["labels"], [-100, -100, -100, 20, 21])
 
     def test_requires_assistant_last(self):
         with tempfile.TemporaryDirectory() as tmp:
