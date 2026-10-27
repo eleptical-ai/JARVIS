@@ -54,7 +54,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Run unit tests
-        run: python -m unittest -v test_eleptical_benchmark.py test_eleptical_training.py test_jarvis_personal_model.py test_jarvis_prepare_training_data.py
+        run: python -m unittest -v test_eleptical_benchmark.py test_eleptical_training.py test_eleptical_model_router.py test_jarvis_personal_model.py test_jarvis_prepare_training_data.py
 
   train:
     name: Optional LoRA training (GPU runner)
