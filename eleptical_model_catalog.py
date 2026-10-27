@@ -44,6 +44,7 @@ def normalize_model(record: dict[str, Any], task: str | None = None) -> dict[str
         tags = []
     return {
         "id": model_id,
+        "model_card_url": f"https://huggingface.co/{model_id}",
         "task": record.get("pipeline_tag") or task,
         "library": record.get("library_name"),
         "license": next(
@@ -86,9 +87,10 @@ def fetch_task(task: str, limit: int = 100, timeout: float = 20.0) -> list[dict[
 def build_catalog(tasks: Iterable[str] = DEFAULT_TASKS, limit_per_task: int = 100,
                   delay_seconds: float = 0.25) -> dict[str, Any]:
     """Fetch a bounded catalog, deduplicating models seen under multiple tasks."""
+    task_list = list(dict.fromkeys(tasks))
     models: dict[str, dict[str, Any]] = {}
     errors: list[dict[str, str]] = []
-    for index, task in enumerate(tasks):
+    for index, task in enumerate(task_list):
         try:
             for model in fetch_task(task, limit=limit_per_task):
                 existing = models.get(model["id"])
@@ -102,7 +104,7 @@ def build_catalog(tasks: Iterable[str] = DEFAULT_TASKS, limit_per_task: int = 10
                 models[model["id"]] = model
         except Exception as exc:  # network/API failures should not hide partial results
             errors.append({"task": task, "error": f"{type(exc).__name__}: {exc}"})
-        if index < len(list(tasks)) - 1 and delay_seconds > 0:
+        if index < len(task_list) - 1 and delay_seconds > 0:
             time.sleep(delay_seconds)
     return {
         "schema_version": 1,
@@ -125,8 +127,21 @@ def main() -> int:
     parser.add_argument("--output", default="data/eleptical_model_catalog.json")
     parser.add_argument("--limit-per-task", type=int, default=100)
     parser.add_argument("--tasks", nargs="*", default=DEFAULT_TASKS)
+    parser.add_argument("--include-seed", action="store_true", help="Include curated public model-family references in the output.")
     args = parser.parse_args()
     catalog = build_catalog(args.tasks, args.limit_per_task)
+    if args.include_seed:
+        seed_path = Path("data/eleptical_model_sources.json")
+        if seed_path.exists():
+            seed = json.loads(seed_path.read_text(encoding="utf-8"))
+            existing_ids = {item["id"] for item in catalog["models"]}
+            for item in seed.get("model_families", []):
+                if isinstance(item, dict) and isinstance(item.get("id"), str) and item["id"] not in existing_ids:
+                    catalog["models"].append(item)
+                    existing_ids.add(item["id"])
+            catalog["models"].sort(key=lambda item: (item.get("task") or "", item["id"].lower()))
+            catalog["models_count"] = len(catalog["models"])
+            catalog["seed_registry_included"] = True
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(catalog, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
