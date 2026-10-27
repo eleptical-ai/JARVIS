@@ -60,8 +60,11 @@ def select_candidates(message, *, model_map=None, available=None):
     registry = model_map or DEFAULT_MODELS
     candidates = registry.get(task, registry.get("general", []))
     if available is not None:
-        installed = set(available)
-        candidates = [name for name in candidates if name in installed]
+        installed_order = list(dict.fromkeys(available))
+        installed = set(installed_order)
+        preferred = [name for name in candidates if name in installed]
+        # Add every other installed model as a last-resort specialist fallback.
+        candidates = preferred + [name for name in installed_order if name not in preferred]
     return task, list(dict.fromkeys(candidates))
 
 def chat(message, *, model_map=None, base_url=None, timeout=45, persona=None):
