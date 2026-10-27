@@ -24,7 +24,7 @@ def search_repositories(query: str, limit: int, token: str | None):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--topics", nargs="+", default=["machine-learning", "deep-learning", "llm", "python", "data-science"])
+    p.add_argument("--topics", nargs="+", default=["llm", "machine-learning", "deep-learning", "artificial-intelligence", "generative-ai", "natural-language-processing", "computer-vision", "agents", "robotics", "data-science", "python", "javascript", "rust", "cybersecurity", "education"])
     p.add_argument("--per-topic", type=int, default=20)
     p.add_argument("--max-repos", type=int, default=100)
     p.add_argument("--output", default="data/eleptical_github_repo_candidates.json")
@@ -52,9 +52,9 @@ def main():
                 }
         except Exception as exc:
             errors.append({"topic": topic, "error": f"{type(exc).__name__}: {exc}"})
+        # Search every requested topic before applying the global cap so later
+        # topics are not starved by the first few popular categories.
         time.sleep(1.1)
-        if len(repos) >= args.max_repos:
-            break
     ranked = sorted(repos.values(), key=lambda r: (-r["stars"], r["repo"].lower()))[:args.max_repos]
     out = {
         "schema_version": 1, "generated_at": datetime.now(timezone.utc).isoformat(),
