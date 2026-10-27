@@ -7,6 +7,7 @@ from __future__ import annotations
 import json, os
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
+from urllib.parse import urlsplit
 
 DEFAULT_PERSONA = (
     "You are JARVIS, the user's personal AI assistant. Be helpful, practical, "
@@ -49,9 +50,13 @@ def chat(message, *, model=None, base_url=None, persona=None, memory_facts=None,
     root = (base_url or os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434")).rstrip("/")
     if root.endswith("/v1"):
         root = root[:-3]
-    if not (root.startswith("http://127.0.0.1") or root.startswith("http://localhost")
-            or root.startswith("http://[::1]") or root.startswith("https://")):
-        raise ValueError("Ollama endpoint must be loopback or HTTPS")
+    parsed = urlsplit(root)
+    loopback_hosts = {"127.0.0.1", "localhost", "::1"}
+    if parsed.scheme != "http" or parsed.hostname not in loopback_hosts or parsed.username or parsed.password:
+        raise ValueError("Eleptical accepts only local loopback Ollama endpoints over HTTP")
+    if parsed.path not in ("", "/") or parsed.query or parsed.fragment:
+        raise ValueError("invalid local Ollama endpoint")
+    root = f"http://{parsed.netloc}"
     payload = {"model": selected_model, "stream": False, "messages": [
         {"role": "system", "content": build_system_prompt(persona, memory_facts)},
         {"role": "user", "content": message.strip()}],
