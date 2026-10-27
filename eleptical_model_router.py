@@ -1,0 +1,99 @@
+"""Eleptical multi-model router for locally installed Ollama models.
+
+Models are specialists behind one assistant interface; their weights are not
+merged. Only loopback Ollama is supported here, with deterministic fallback.
+"""
+from __future__ import annotations
+
+import json
+import os
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
+from urllib.request import Request, urlopen
+
+DEFAULT_MODELS = {
+    "general": ["qwen2.5:3b", "llama3.2:3b", "gemma2:2b"],
+    "coding": ["qwen2.5-coder:3b", "deepseek-coder:1.3b", "qwen2.5:3b"],
+    "math": ["qwen2.5:3b", "deepseek-r1:1.5b", "gemma2:2b"],
+    "multilingual": ["qwen2.5:3b", "aya:8b", "llama3.2:3b"],
+    "summarization": ["qwen2.5:3b", "gemma2:2b", "llama3.2:3b"],
+}
+TASK_KEYWORDS = {
+    "coding": ("code", "python", "javascript", "debug", "program", "function", "sql", "bug"),
+    "math": ("math", "calculate", "equation", "solve", "lcm", "hcf", "probability", "algebra"),
+    "multilingual": ("translate", "hindi", "hinglish", "japanese", "chinese", "korean", "russian"),
+    "summarization": ("summarize", "summary", "tl;dr", "key points", "shorten this"),
+}
+
+class RouterError(RuntimeError):
+    pass
+
+def _root(base_url=None):
+    root = (base_url or os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434")).rstrip("/")
+    parsed = urlsplit(root)
+    if parsed.scheme != "http" or parsed.hostname not in {"127.0.0.1", "localhost", "::1"}:
+        raise ValueError("Only a local loopback Ollama endpoint is supported.")
+    if parsed.username or parsed.password or parsed.path not in ("", "/") or parsed.query or parsed.fragment:
+        raise ValueError("Invalid local Ollama endpoint.")
+    return "http://" + parsed.netloc
+
+def detect_task(message):
+    text = message.casefold()
+    for task in ("coding", "math", "multilingual", "summarization"):
+        if any(keyword in text for keyword in TASK_KEYWORDS[task]):
+            return task
+    return "general"
+
+def installed_models(*, base_url=None, timeout=5):
+    root = _root(base_url)
+    request = Request(root + "/api/tags", headers={"Accept": "application/json"})
+    try:
+        with urlopen(request, timeout=timeout) as response:
+            data = json.loads(response.read().decode("utf-8"))
+    except (HTTPError, URLError, TimeoutError, OSError, json.JSONDecodeError, UnicodeDecodeError):
+        return []
+    models = data.get("models", []) if isinstance(data, dict) else []
+    return sorted({item["name"] for item in models if isinstance(item, dict) and isinstance(item.get("name"), str)})
+
+def select_candidates(message, *, model_map=None, available=None):
+    task = detect_task(message)
+    registry = model_map or DEFAULT_MODELS
+    candidates = registry.get(task, registry.get("general", []))
+    if available is not None:
+        installed = set(available)
+        candidates = [name for name in candidates if name in installed]
+    return task, list(dict.fromkeys(candidates))
+
+def chat(message, *, model_map=None, base_url=None, timeout=45, persona=None):
+    if not isinstance(message, str) or not message.strip():
+        raise ValueError("message must be a non-empty string")
+    if len(message) > 16000:
+        raise ValueError("message is too long")
+    root = _root(base_url)
+    available = installed_models(base_url=root, timeout=min(timeout, 5))
+    task, candidates = select_candidates(message, model_map=model_map, available=available)
+    if not candidates:
+        raise RouterError("No recommended models are installed. Install one listed in docs/ELEPTICAL_OPEN_MODEL_ECOSYSTEM.md or configure a model_map.")
+    system = (persona or "You are Eleptical, a helpful, honest, security-conscious assistant. Reply in the user's language. State uncertainty and never claim actions you did not perform.")[:4000]
+    failures = []
+    for model in candidates:
+        payload = {"model": model, "stream": False, "messages": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": message.strip()}],
+            "options": {"temperature": 0.3, "num_predict": 1200}}
+        request = Request(root + "/api/chat", data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+                          headers={"Content-Type": "application/json"}, method="POST")
+        try:
+            with urlopen(request, timeout=timeout) as response:
+                data = json.loads(response.read().decode("utf-8"))
+            answer = data.get("message", {}).get("content", "") if isinstance(data, dict) else ""
+            if isinstance(answer, str) and answer.strip():
+                return {"answer": answer.strip(), "provider": "ollama-local", "model": model,
+                        "task": task, "fallback_used": bool(failures), "attempted_failures": failures,
+                        "local_only": True}
+            failures.append({"model": model, "reason": "empty response"})
+        except HTTPError as exc:
+            failures.append({"model": model, "reason": "HTTP " + str(exc.code)})
+        except (URLError, TimeoutError, OSError, json.JSONDecodeError, UnicodeDecodeError):
+            failures.append({"model": model, "reason": "request failed or invalid response"})
+    raise RouterError("All installed candidate models failed: " + ", ".join(x["model"] for x in failures))
