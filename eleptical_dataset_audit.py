@@ -56,12 +56,21 @@ def audit_split(source: Path, output_dir: Path, *, eval_fraction: float = 0.1, s
         raise ValueError(f"Dataset audit found {len(errors)} invalid rows; first errors: {errors[:10]}")
     if len(rows) < min_examples:
         raise ValueError(f"Need at least {min_examples} unique reviewed examples; found {len(rows)}")
+    # Keep identical/near-identical prompts in one partition to prevent evaluation leakage.
+    # Normalize whitespace and case for grouping, but preserve the original prompt text.
+    prompt_groups = {}
+    for row in rows:
+        prompt = row["messages"][0]["content"]
+        prompt_key = " ".join(prompt.casefold().split())
+        prompt_groups.setdefault(prompt_key, []).append(row)
+    groups = list(prompt_groups.values())
+    if len(groups) < 2:
+        raise ValueError("Need at least two distinct prompts to create leakage-safe train/evaluation splits")
     rng = random.Random(seed)
-    rng.shuffle(rows)
-    eval_count = max(1, round(len(rows) * eval_fraction))
-    if len(rows) - eval_count < 1:
-        raise ValueError("Not enough rows for train/evaluation split")
-    eval_rows, train_rows = rows[:eval_count], rows[eval_count:]
+    rng.shuffle(groups)
+    eval_group_count = max(1, min(len(groups) - 1, round(len(groups) * eval_fraction)))
+    eval_rows = [row for group in groups[:eval_group_count] for row in group]
+    train_rows = [row for group in groups[eval_group_count:] for row in group]
     output_dir.mkdir(parents=True, exist_ok=True)
     for name, subset in (("train.jsonl", train_rows), ("eval.jsonl", eval_rows)):
         with (output_dir / name).open("w", encoding="utf-8") as stream:
@@ -70,6 +79,7 @@ def audit_split(source: Path, output_dir: Path, *, eval_fraction: float = 0.1, s
     report = {
         "source_file": source.name,
         "unique_examples": len(rows),
+        "unique_prompt_groups": len(groups),
         "duplicate_examples_removed": duplicates,
         "train_examples": len(train_rows),
         "eval_examples": len(eval_rows),
@@ -78,6 +88,7 @@ def audit_split(source: Path, output_dir: Path, *, eval_fraction: float = 0.1, s
         "provenance_license_records": [
             {"provenance": row["provenance"], "license": row["license"]} for row in rows
         ],
+        "split_strategy": "deterministic prompt-group split; normalized duplicate prompts never cross train/eval",
         "warning": "Human review of factuality, safety, privacy, attribution, and license compatibility remains required. This audit does not establish legal permission or answer quality.",
     }
     (output_dir / "audit-report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
