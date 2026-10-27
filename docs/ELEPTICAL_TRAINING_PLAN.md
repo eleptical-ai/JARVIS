@@ -18,10 +18,10 @@ Eleptical currently consists of a local Ollama adapter around an existing open-w
 With Ollama running and the model pulled:
 
 ```sh
-python eleptical_benchmark.py --model qwen2.5:3b
+python -m unittest -v test_eleptical_benchmark.py test_eleptical_training.py test_jarvis_personal_model.py test_jarvis_prepare_training_data.py\npython eleptical_benchmark.py --model qwen2.5:3b
 ```
 
-It writes `eleptical-benchmark-results.json`. The benchmark runs locally and does not call cloud APIs. Its small set of keyword checks is only a smoke test, not a reliable measure of intelligence or proof of superiority.
+It writes `eleptical-benchmark-results.json`. Run the unit tests before using the training script. The benchmark runs locally and does not call cloud APIs. Its small set of keyword checks is only a smoke test, not a reliable measure of intelligence or proof of superiority.
 
 ## Hardware and cost
 
