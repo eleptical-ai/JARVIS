@@ -28,10 +28,12 @@ and require a human review before using gated or restricted assets.
 
 ## Generate a metadata catalog
 
+A small curated source index is also stored at `data/eleptical_model_sources.json`. It points to major model-family pages and official proprietary-provider documentation. It is intentionally a discovery seed, not an exhaustive model list. Include it in generated output with `--include-seed`.
+
 Run this only when internet access is available:
 
 ```bash
-python eleptical_model_catalog.py --limit-per-task 100 --output data/eleptical_model_catalog.json
+python eleptical_model_catalog.py --limit-per-task 100 --include-seed --output data/eleptical_model_catalog.json
 ```
 
 To make a smaller test catalog:
