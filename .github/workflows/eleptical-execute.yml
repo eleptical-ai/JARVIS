@@ -145,7 +145,7 @@ jobs:
             data/github_knowledge_manifest.json \
             data/eleptical_knowledge.sqlite
           tar -tzf data/eleptical-knowledge-snapshot.tar.gz >/dev/null
-          sha256sum data/eleptical-knowledge-snapshot.tar.gz > data/eleptical-knowledge-snapshot.tar.gz.sha256
+          (cd data && sha256sum eleptical-knowledge-snapshot.tar.gz > eleptical-knowledge-snapshot.tar.gz.sha256)
           (cd data && sha256sum -c eleptical-knowledge-snapshot.tar.gz.sha256)
           ls -lh data/eleptical-knowledge-snapshot.tar.gz data/eleptical-knowledge-snapshot.tar.gz.sha256
       - name: Publish durable knowledge snapshot to private repository release
