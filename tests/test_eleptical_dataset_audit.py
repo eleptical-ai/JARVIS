@@ -28,7 +28,7 @@ class DatasetAuditTests(unittest.TestCase):
             ]
             rows.append({"prompt": "  QUESTION   0 ", "response": "alternate reviewed answer",
                          "provenance": "reviewed#alternate", "license": "CC0-1.0"})
-            source.write_text("".join(json.dumps(row) + "\\n" for row in rows), encoding="utf-8")
+            source.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
             report = audit_split(source, out, min_examples=10, seed=7)
             train = [json.loads(line)["messages"][0]["content"] for line in (out / "train.jsonl").read_text(encoding="utf-8").splitlines()]
             evaluation = [json.loads(line)["messages"][0]["content"] for line in (out / "eval.jsonl").read_text(encoding="utf-8").splitlines()]
