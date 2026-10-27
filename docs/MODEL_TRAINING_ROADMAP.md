@@ -1,20 +1,29 @@
 # JARVIS model training roadmap
 
-## Current status
-The local personal-model adapter is an inference wrapper around an existing model. This repository does not contain a foundation model trained from scratch. The training-data utility in this branch validates explicitly supplied JSONL examples and converts them to chat-message format; it does not train weights.
+## What exists
+- `jarvis_personal_model.py`: local Ollama inference with JARVIS persona/context. It does not train weights.
+- `jarvis_prepare_training_data.py`: validates explicitly provided prompt/response examples and converts them to chat JSONL.
+- `train_jarvis_lora.py`: optional parameter-efficient LoRA fine-tuning script for a compatible open-weight model. It is not run by CI and has not been executed on a GPU in this repository session.
 
-## Data format
-Create a local UTF-8 JSONL file with one reviewed example per line:
+## Prepare data
+Make a local UTF-8 JSONL file, one reviewed example per line:
 ```json
 {"prompt":"Explain a simple Python loop","response":"A for loop repeats an operation for each item..."}
 ```
-Only use examples you have rights to use and that do not contain passwords, API keys, private conversations, personal data, or copyrighted material without permission. Do not export JARVIS chat history automatically.
+Only use data you have rights to use. Exclude passwords, API keys, private conversations, personal data, and copyrighted material without permission. JARVIS chat history is not exported automatically.
 
-## Validate/convert
+Convert:
 ```sh
 python jarvis_prepare_training_data.py examples.jsonl prepared.jsonl
 python -m unittest -v test_jarvis_prepare_training_data.py
 ```
 
-## Actual fine-tuning (future, separate hardware-dependent stage)
-For an 8 GB RAM CPU/integrated-graphics machine, training even a small language model may be extremely slow or infeasible. The practical route is to curate a small high-quality dataset locally, then use a supported parameter-efficient fine-tuning workflow (for example LoRA/QLoRA) on suitable rented or dedicated GPU hardware if available. That can incur costs. Evaluate on held-out examples, compare against the untouched base model, and keep rollback capability. Do not call the model “trained” until a training run completes and its resulting adapter/weights are saved and evaluated.
+## Fine-tune (optional; hardware-dependent)
+Create an isolated Python environment and install compatible versions of PyTorch, Transformers, PEFT, and Accelerate according to their official installation instructions. Then run:
+```sh
+python train_jarvis_lora.py --data prepared.jsonl --base-model Qwen/Qwen2.5-1.5B-Instruct --output ./jarvis-lora-output --epochs 1
+```
+The script requires CUDA by default and saves only a LoRA adapter locally. It downloads the base model from its model host, so internet and disk space are needed. Training can incur cloud GPU costs. Do not use `--allow-cpu` on the everyday 8 GB PC unless you intentionally accept extremely slow training.
+
+## Before using trained weights
+Hold out evaluation examples; compare the adapter against the untouched base model; inspect output quality, safety, and regressions; retain the original model and an easy rollback. Do not call a model trained until a real run finishes and its adapter is saved and evaluated. No training run has been performed by adding this code.
