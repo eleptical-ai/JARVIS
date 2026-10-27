@@ -24,7 +24,7 @@ on:
         default: "llm machine-learning python data-science"
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   tests:
@@ -51,6 +51,8 @@ jobs:
     needs: tests
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -152,19 +154,12 @@ jobs:
               --title "Eleptical knowledge snapshot (latest)" \
               --notes "Automatically refreshed bounded, license-filtered public documentation corpus and SQLite search index. Retrieval snapshot only; not model training. Check the manifest before reuse."
           fi
-      - name: Upload collection and index artifacts
+      - name: Note durable release as canonical output
         if: always()
-        continue-on-error: true
-        uses: actions/upload-artifact@v4
-        with:
-          name: eleptical-execution-artifacts-${{ github.run_id }}
-          path: |
-            data/eleptical_github_repo_candidates.json
-            data/github_knowledge_corpus.jsonl
-            data/github_knowledge_manifest.json
-            data/eleptical_knowledge.sqlite
-          if-no-files-found: warn
-          retention-days: 1
+        run: |
+          echo "The private GitHub Release is the canonical durable output."
+          echo "Transient Actions artifact uploads are intentionally disabled to avoid duplicate storage use."
+          echo "See release tag eleptical-knowledge-latest and its manifest for corpus integrity metadata."
 
 # Deliberately no automatic fine-tuning here: training changes model weights,
 # requires a reviewed dataset and a real GPU runtime. This workflow collects
