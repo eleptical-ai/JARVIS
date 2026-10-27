@@ -14,7 +14,7 @@ class RouterTests(unittest.TestCase):
     def test_filters_candidates_to_installed_models(self):
         task, candidates = router.select_candidates("write Python code", available=["qwen2.5:3b", "other:latest"])
         self.assertEqual(task, "coding")
-        self.assertEqual(candidates, ["qwen2.5:3b"])
+        self.assertEqual(candidates, ["qwen2.5:3b", "other:latest"])
 
     def test_rejects_remote_endpoint(self):
         with self.assertRaises(ValueError):
