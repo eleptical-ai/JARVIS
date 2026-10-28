@@ -4,7 +4,7 @@ Last audited: 2026-10-28. This checklist records evidence-backed status only; it
 
 ## Latest automation run — 2026-10-28
 
-- [ ] **Eleptical dataset-audit resource limits** implemented on branch `security/eleptical-dataset-bounds-2026-10-28`: 50 MiB source cap, 80,000-byte line cap with chunked draining, 50,000 unique-example cap, capped error diagnostics and provenance summary, and source-overwrite prevention. Added seven regression tests; GitHub Actions verification is pending. Do not mark verified until the Eleptical workflow passes.
+- [ ] **Eleptical dataset-audit resource limits** implemented on branch `security/eleptical-dataset-bounds-2026-10-28`: 50 MiB source cap, 80,000-byte line cap with chunked draining, 50,000 unique-example cap, capped error diagnostics and provenance summary, and source-overwrite prevention. Added seven regression tests. The first PR check run did not start Eleptical CI because its pull-request path filter omitted `tests/test_eleptical_dataset_audit.py`; that trigger was fixed in commit `c1da9203088f82e00ca084eb86c01452753183ed`. The dedicated Eleptical workflow must now pass before this item can be marked verified.
 - [ ] **Live AI inference remains blocked:** AppDeploy reports ready at snapshot `1793158371568`, but `list_app_secrets` currently returns an empty list. No live provider call was made because no provider configuration/quota was verified.
 - [ ] **Eleptical repository discovery:** the authenticated account's owner repositories are `desktop-tutorial`, `Sigma-Web-Dev-course`, and `JARVIS`; no separate Eleptical repository was found. Eleptical work remains within JARVIS.
 
