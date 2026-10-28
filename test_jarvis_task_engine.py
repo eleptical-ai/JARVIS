@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ast
 import tempfile
 import unittest
 from pathlib import Path
@@ -40,8 +41,17 @@ class TaskEngineTests(unittest.TestCase):
         self.assertEqual(result["status"], "completed")
         app = self.workspace / "app.py"
         self.assertTrue(app.is_file())
-        self.assertIn("JARVIS app workspace ready", app.read_text())
+        source = app.read_text(encoding="utf-8")
+        self.assertIn("JARVIS app workspace ready", source)
+        self.assertIn("\n", source)
+        ast.parse(source, filename="app.py")
+        self.assertTrue(result["steps"][1]["result"]["syntax_valid"])
         self.assertFalse(result["steps"][1]["result"]["executed"])
+
+    def test_file_step_rejects_invalid_python_syntax(self):
+        (self.workspace / "app.py").write_text("def broken(:\n    pass\n", encoding="utf-8")
+        with self.assertRaisesRegex(engine.TaskError, "generated_file_syntax_invalid"):
+            self.store._execute_step("test_file", {}, self.workspace)
 
     def test_existing_file_is_not_overwritten(self):
         (self.workspace / "app.py").write_text("keep", encoding="utf-8")
