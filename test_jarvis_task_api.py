@@ -100,6 +100,19 @@ class TaskApiTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(data["task"]["status"], "cancelled")
 
+    def test_status_dashboard_is_served_without_task_store_details(self):
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=3)
+        conn.request("GET", "/status")
+        response = conn.getresponse()
+        content_type = response.getheader("Content-Type", "")
+        raw = response.read().decode("utf-8")
+        status = response.status
+        conn.close()
+        self.assertEqual(status, 200)
+        self.assertIn("text/html", content_type)
+        self.assertIn("Project completion dashboard", raw)
+        self.assertIn("not a claim that JARVIS is production-complete", raw)
+
     def test_invalid_task_id_rejected(self):
         status, data = self.request("POST", "/api/tasks/run", {"task_id": "../../etc/passwd"})
         self.assertEqual(status, 400)
