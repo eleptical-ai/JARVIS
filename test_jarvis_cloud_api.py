@@ -4,6 +4,7 @@ from __future__ import annotations
 import base64
 import http.client
 import json
+import os
 import threading
 import unittest
 from unittest.mock import patch
@@ -51,6 +52,25 @@ class CloudApiTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(data["service"], "JARVIS Cloud Gateway")
         self.assertTrue(data["auth_required"])
+
+    def test_health_reports_local_inference_disabled_without_claiming_inference(self):
+        with patch.dict(os.environ, {"JARVIS_OLLAMA_ENABLED": "false"}):
+            status, data = self.request("GET", "/api/health")
+        self.assertEqual(status, 200)
+        self.assertEqual(data["local_inference"]["reason"], "disabled")
+        self.assertFalse(data["local_inference"]["inference_tested"])
+
+    def test_health_reports_enabled_local_engine_status(self):
+        expected = {"ok": True, "engine": "ollama", "models": ["qwen2.5:3b"],
+                    "model_count": 1, "inference_tested": False}
+        with patch.dict(os.environ, {"JARVIS_OLLAMA_ENABLED": "true"}), \
+             patch.object(jarvis_cloud.local_model_router, "health_check", return_value=expected) as mocked:
+            status, data = self.request("GET", "/api/health")
+        self.assertEqual(status, 200)
+        self.assertTrue(data["local_inference"]["enabled"])
+        self.assertTrue(data["local_inference"]["ok"])
+        self.assertFalse(data["local_inference"]["inference_tested"])
+        mocked.assert_called_once_with(timeout=2)
 
     def test_health_endpoint_accepts_post_without_processing_body(self):
         status, data = self.request("POST", "/api/health", {"ignored": True})
