@@ -62,8 +62,17 @@ jobs:
           set -euo pipefail
           apk="android/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$apk"
-          ls -lh "$apk"
-          gh release upload jarvis-client-builds-latest "$apk#jarvis-android-debug.apk" --clobber
+          # Validate the archive and Android package, not merely that a file exists.
+          test "$(stat -c %s "$apk")" -ge 10240
+          unzip -t "$apk" >/dev/null
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" | grep -F "package: name='com.vivekshende.jarvis'"
+          mkdir -p release-assets
+          cp "$apk" release-assets/jarvis-android-debug.apk
+          sha256sum release-assets/jarvis-android-debug.apk > release-assets/jarvis-android-debug.apk.sha256
+          ls -lh release-assets/jarvis-android-debug.apk release-assets/jarvis-android-debug.apk.sha256
+          gh release upload jarvis-client-builds-latest release-assets/jarvis-android-debug.apk release-assets/jarvis-android-debug.apk.sha256 --clobber
+          # Remove legacy duplicate names only after verified assets have been uploaded.
+          gh release delete-asset jarvis-client-builds-latest app-debug.apk --yes || true
 
   windows-exe:
     needs: prepare-release
@@ -98,6 +107,13 @@ jobs:
           if ($file.Length -lt 5MB) {
             throw "JARVIS.exe looks unexpectedly small ($($file.Length) bytes)."
           }
-          Write-Host "Verified $($file.Name), size $([math]::Round($file.Length / 1MB, 2)) MB"
-          gh release upload jarvis-client-builds-latest "$exe#JARVIS-windows-x64.exe" --clobber
+          New-Item -ItemType Directory -Force -Path release-assets | Out-Null
+          $publishedExe = "release-assets/JARVIS-windows-x64.exe"
+          Copy-Item $exe $publishedExe -Force
+          $hash = (Get-FileHash -Algorithm SHA256 $publishedExe).Hash.ToLowerInvariant()
+          "$hash  JARVIS-windows-x64.exe" | Set-Content -Encoding ascii "release-assets/JARVIS-windows-x64.exe.sha256"
+          Write-Host "Verified $($file.Name), size $([math]::Round($file.Length / 1MB, 2)) MB, SHA-256 $hash"
+          gh release upload jarvis-client-builds-latest $publishedExe "release-assets/JARVIS-windows-x64.exe.sha256" --clobber
           if ($LASTEXITCODE -ne 0) { throw "Failed to publish JARVIS.exe to the private release." }
+          gh release delete-asset jarvis-client-builds-latest JARVIS.exe --yes
+          if ($LASTEXITCODE -ne 0) { Write-Host "Legacy EXE asset cleanup skipped; new verified asset is published." }
