@@ -64,3 +64,10 @@ Last audited: 2026-10-28. This checklist records evidence-backed status only; it
 5. If a task requires credentials, a hosting dashboard, device access, external approval, or unavailable infrastructure, document the blocker and continue with independent work.
 6. Never expose secrets, fabricate test results, or mark features complete without evidence.
 7. Update this checklist and the roadmap as evidence changes. Report commit IDs, workflow links, verified outcomes, blockers, and a completion percentage only when calculated from explicitly defined verified checklist items.
+
+
+## Provider response-size hardening — 2026-10-28
+
+- [x] Add a 2,000,000-byte maximum response body to the multi-model router before JSON parsing.
+- [x] Add a regression test for an oversized provider response; existing CI includes `test_jarvis_multi_model_router.py`.
+- [ ] Await GitHub Actions test result; do not merge or mark verified until the test suite passes.
