@@ -1,0 +1,61 @@
+# Local credentials and environment files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+secrets/
+credentials/
+*_credentials.json
+service-account*.json
+
+# Local application data and logs
+memory.json
+*.log
+logs/
+*.sqlite
+*.sqlite3
+*.db
+*.tmp
+*.bak
+*.swp
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+ENV/
+
+# JavaScript / build output
+node_modules/
+dist/
+build/
+coverage/
+.playwright/
+
+# Generated model weights, datasets, and caches
+*.safetensors
+*.gguf
+*.pt
+*.pth
+*.onnx
+models/
+checkpoints/
+.cache/
+huggingface/
+data/private/
+data/processed/
+
+# IDE and local tool settings
+.vscode/
+.idea/
