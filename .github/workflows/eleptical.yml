@@ -36,6 +36,10 @@ on:
       - "eleptical_model_catalog.py"
       - "eleptical_model_router.py"
       - ".github/workflows/eleptical.yml"
+  # Daily readiness check and optional training at 09:30 UTC (15:00 IST).
+  # Training is gated by repository Variables so no paid GPU is provisioned implicitly.
+  schedule:
+    - cron: "30 9 * * *"
   workflow_dispatch:
     inputs:
       run_training:
@@ -86,9 +90,30 @@ jobs:
           tests.test_eleptical_model_router
           tests.test_eleptical_dataset_audit
 
+  training-readiness:
+    name: Scheduled training readiness (no GPU allocation)
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report safe training gates
+        env:
+          AUTO_TRAINING: ${{ vars.ELEPTICAL_AUTO_TRAINING }}
+          DATASET_REVIEWED: ${{ vars.ELEPTICAL_DATASET_REVIEWED }}
+          FREE_GPU_CONFIRMED: ${{ vars.ELEPTICAL_FREE_GPU_RUNNER_CONFIRMED }}
+        run: |
+          echo "Scheduled Eleptical training readiness check."
+          echo "Automatic training enabled: ${AUTO_TRAINING:-false}"
+          echo "Dataset review confirmed: ${DATASET_REVIEWED:-false}"
+          echo "Free/self-managed GPU runner confirmed: ${FREE_GPU_CONFIRMED:-false}"
+          if [ "${AUTO_TRAINING}" = "true" ] && [ "${DATASET_REVIEWED}" = "true" ] && [ "${FREE_GPU_CONFIRMED}" = "true" ]; then
+            echo "All repository gates are enabled; the gated GPU job may run."
+          else
+            echo "Training safely skipped: one or more required gates are not enabled."
+          fi
+
   train:
     name: Optional LoRA training (GPU runner)
-    if: github.event_name == 'workflow_dispatch' && inputs.run_training
+    if: (github.event_name == 'workflow_dispatch' && inputs.run_training) || (github.event_name == 'schedule' && vars.ELEPTICAL_AUTO_TRAINING == 'true' && vars.ELEPTICAL_DATASET_REVIEWED == 'true' && vars.ELEPTICAL_FREE_GPU_RUNNER_CONFIRMED == 'true')
     # This must be a GPU machine registered as a GitHub Actions self-hosted runner.
     # No paid cloud machine is provisioned automatically by this workflow.
     runs-on: [self-hosted, linux, x64, gpu]
@@ -100,9 +125,9 @@ jobs:
           python-version: "3.11"
       - name: Validate inputs and dataset
         env:
-          DATASET_PATH: ${{ inputs.dataset_path }}
-          TRAIN_EPOCHS: ${{ inputs.epochs }}
-          BASE_MODEL: ${{ inputs.base_model }}
+          DATASET_PATH: ${{ inputs.dataset_path || vars.ELEPTICAL_DATASET_PATH || 'data/eleptical-reviewed.jsonl' }}
+          TRAIN_EPOCHS: ${{ inputs.epochs || vars.ELEPTICAL_TRAIN_EPOCHS || '1' }}
+          BASE_MODEL: ${{ inputs.base_model || vars.ELEPTICAL_BASE_MODEL || 'Qwen/Qwen2.5-1.5B-Instruct' }}
         run: |
           python - <<'PY'
           import os
@@ -122,9 +147,9 @@ jobs:
         run: python -m pip install --upgrade pip torch transformers peft accelerate
       - name: Run LoRA training
         env:
-          DATASET_PATH: ${{ inputs.dataset_path }}
-          BASE_MODEL: ${{ inputs.base_model }}
-          TRAIN_EPOCHS: ${{ inputs.epochs }}
+          DATASET_PATH: ${{ inputs.dataset_path || vars.ELEPTICAL_DATASET_PATH || 'data/eleptical-reviewed.jsonl' }}
+          BASE_MODEL: ${{ inputs.base_model || vars.ELEPTICAL_BASE_MODEL || 'Qwen/Qwen2.5-1.5B-Instruct' }}
+          TRAIN_EPOCHS: ${{ inputs.epochs || vars.ELEPTICAL_TRAIN_EPOCHS || '1' }}
         run: >-
           python train_jarvis_lora.py
           --data "$DATASET_PATH"
