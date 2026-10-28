@@ -74,8 +74,6 @@ jobs:
           cat release-assets/jarvis-android-debug.apk.sha256
           ls -lh release-assets/jarvis-android-debug.apk release-assets/jarvis-android-debug.apk.sha256
           gh release upload jarvis-client-builds-latest release-assets/jarvis-android-debug.apk release-assets/jarvis-android-debug.apk.sha256 --clobber
-          # Remove legacy duplicate names only after verified assets have been uploaded.
-          gh release delete-asset jarvis-client-builds-latest app-debug.apk --yes || true
 
   windows-exe:
     needs: prepare-release
@@ -121,5 +119,3 @@ jobs:
           Get-Content "release-assets/JARVIS-windows-x64.exe.sha256"
           gh release upload jarvis-client-builds-latest $publishedExe "release-assets/JARVIS-windows-x64.exe.sha256" --clobber
           if ($LASTEXITCODE -ne 0) { throw "Failed to publish JARVIS.exe to the private release." }
-          gh release delete-asset jarvis-client-builds-latest JARVIS.exe --yes
-          if ($LASTEXITCODE -ne 0) { Write-Host "Legacy EXE asset cleanup skipped; new verified asset is published." }
