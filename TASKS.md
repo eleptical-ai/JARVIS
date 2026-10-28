@@ -42,6 +42,17 @@ Last audited: 2026-10-28. This checklist records evidence-backed status only; it
 - [ ] Expand retrieval corpus only with provenance, license review, bounded collection, and reproducible checksums.
 - [ ] Implement additional platform integrations one at a time with official APIs, permissions, tests, and documented limitations.
 
+## Security hardening branch — 2026-10-28
+
+- [x] Added root `.gitignore` for local environment files, credentials, private keys, local memory, generated weights/caches, and build artifacts. This does not untrack previously committed files.
+- [x] Added a placeholder-only `.env.example`; no real credentials included.
+- [x] Replaced the predictable local launcher token with a cryptographically random per-launch token and retained loopback binding. The token is shown in the local terminal for entry into protected UI fields; treat that terminal output as sensitive.
+- [x] Updated `SECURITY.md` with credential rotation and residual-risk guidance.
+- [x] Added scheduled and event-driven Gitleaks scanning of full Git history. The first workflow run must be reviewed for findings/false positives; encrypted GitHub/hosting secret values cannot be inspected through repository source.
+- [ ] Run CI, secret scanner, and dependency/static checks on this branch; do not mark them passed until GitHub Actions reports results.
+- [ ] Verify live Render configuration, public-chat abuse controls, and provider secret configuration separately from repository code.
+- [ ] Complete a full secret-history review and rotate any real credentials confirmed exposed.
+
 ## Verified baseline at audit
 
 - Repository: `vivekshende812/JARVIS`, private, default branch `main`; authenticated GitHub integration reports admin/push access.
