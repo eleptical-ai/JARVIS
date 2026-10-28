@@ -2,7 +2,7 @@
 
 This roadmap tracks completion evidence, not just implementation. A checked item means the stated work has been completed; deployment and device checks remain separate.
 
-## Current verified snapshot — 2026-10-22
+## Current verified snapshot — last repository baseline 2026-10-22; follow-up audit 2026-10-28
 
 - [x] AppDeploy JARVIS web dashboard is deployed and reports ready at https://jarvis-zv7efv.v2.appdeploy.ai/; latest QA snapshot reported no frontend or backend errors.
 - [x] Latest main-branch JARVIS tests passed on commit `d482d3a73724ca5cf3567eab2d50e99515c4f070` (Actions run [39812270016](https://github.com/vivekshende812/JARVIS/actions/runs/39812270016)).
@@ -80,6 +80,12 @@ Goal: discover relevant conversations or communities and help prepare thoughtful
 - [ ] Verify live chat and research requests against the selected provider/model.
 - [ ] Bound tool calls, response sizes, rate limits, and per-request cost.
 - [ ] Document API billing/quotas and rollback steps.
+
+## Eleptical dataset audit hardening — 2026-10-28
+
+- [ ] Feature branch `security/eleptical-dataset-bounds-2026-10-28` adds bounded JSONL dataset auditing: maximum source size, bounded line reads, maximum unique examples, capped diagnostics and provenance-summary output, and prevention of overwriting the source dataset. Seven regression tests were added; status remains **implemented, CI pending** until the Eleptical workflow passes. The audit prepares a split only; it does not train weights.
+- [ ] No separate Eleptical repository was found among the authenticated account's owner repositories. Current Eleptical implementation, training workflow, and model-card documentation remain in JARVIS.
+- [ ] No trained Eleptical weights, reviewed production dataset, held-out benchmark report, or verified free GPU runner is evidenced. Keep training gates closed.
 
 ## 7. Release readiness
 
