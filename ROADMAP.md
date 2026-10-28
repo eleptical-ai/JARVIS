@@ -94,3 +94,10 @@ Goal: discover relevant conversations or communities and help prepare thoughtful
 ## Definition of “complete”
 
 JARVIS is release-ready only after automated checks pass, live cloud chat works, the deployed web/API flows are verified, and supported clients are tested on target devices. Features dependent on external provider keys, platform approvals, or quotas must be clearly documented.
+
+
+## Current routing safety update — 2026-10-28 (feature branch, not merged)
+
+- [x] Provider response bodies are capped at 2,000,000 bytes on the provider-hardening branch; see [PR #31](https://github.com/vivekshende812/JARVIS/pull/31).
+- [x] Free-only hosted routing now requires explicit `JARVIS_FREE_TIER_PROVIDERS` opt-in on that branch; an API key alone no longer causes a hosted provider to be treated as free.
+- [ ] CI for the latest combined branch head and live provider inference remain pending. This does not verify current provider billing/quota or production deployment behavior.
