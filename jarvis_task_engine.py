@@ -219,7 +219,12 @@ class TaskStore:
                             item["status"] = "failed"
                             item["events"].append({"event": "step_failed", "step": i, "error": err, "at": _now()})
                         return self.update(task_id, mark_failed)
-            return self.update(task_id, lambda item: item.update(status="completed"))
+            def mark_completed(item):
+                # Cancellation may arrive while the final synchronous step is running.
+                # Never let the runner overwrite a concurrent cancellation.
+                if item["status"] != "cancelled":
+                    item["status"] = "completed"
+            return self.update(task_id, mark_completed)
         except TaskError as exc:
             if str(exc) == "task_cancelled":
                 return self.get(task_id) or task
