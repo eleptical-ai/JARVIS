@@ -7,6 +7,9 @@ Personal AI assistant project with a free-first cloud gateway and cross-platform
 - `jarvis_agent_core_v3.py` — standard-library agent core, chat routing, memory, calculator/time helpers, and approval-gate behavior.
 - `jarvis_cloud.py` — HTTP gateway, bearer-token authentication for protected endpoints, optional AI-provider adapter, public-chat rate limiting, health endpoint, and document/tool routes.
 - `jarvis_tool_registry.py` — allow-listed tools. It does not expose arbitrary shell commands, arbitrary Python, filesystem mutation, or OS control.
+- `jarvis_task_engine.py` — bounded deterministic task planning, durable task state, safe workspace file creation, cancellation, and resumable steps; generated code is never executed.
+- `web/status.html` — evidence-based project completion dashboard served at `/status`.
+- `test_jarvis_task_engine.py` and `test_jarvis_task_api.py` — task-engine and authenticated API regression suites.
 
 - `jarvis_reverse_engineering.py` — bounded static-only file triage (file signatures, hashes, printable strings, ZIP/APK metadata); uploaded samples are not executed.
 - `web/` — browser-facing JARVIS interface, tool panel, and document upload/extract/analyze UI.
@@ -18,6 +21,12 @@ Personal AI assistant project with a free-first cloud gateway and cross-platform
 - `render.yaml` — free-tier Render blueprint template.
 - `.github/workflows/jarvis-tests.yml` — CI workflow for Python test suites.
 - `.github/workflows/build-clients.yml` — Windows EXE and Android debug APK build workflow.
+
+## Task engine and project status
+
+- Open `/status` on the running gateway for the evidence-based feature dashboard.
+- The authenticated task API is documented in [docs/AUTONOMOUS_TASK_ENGINE.md](docs/AUTONOMOUS_TASK_ENGINE.md). Endpoints: `POST /api/tasks`, `GET /api/tasks`, `POST /api/tasks/run`, and `POST /api/tasks/cancel`.
+- The current task engine is intentionally a bounded first slice. It can create a minimal starter file in a server-owned workspace and verify file presence; it does not yet provide full app generation, external research/data adapters, dependency installation, or code execution. Multi-user task ownership is not implemented.
 
 ## Current verified scope
 
