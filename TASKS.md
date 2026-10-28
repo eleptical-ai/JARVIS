@@ -74,3 +74,14 @@ Last audited: 2026-10-28. This checklist records evidence-backed status only; it
 - [ ] Add a release artifact scan for accidental secrets and verify SHA-256/signature before distribution.
 - [ ] Review public web assets: assume all shipped HTML/JS/CSS can be inspected; remove secrets and enforce sensitive authorization server-side.
 - [ ] Do not claim reverse engineering is impossible. Client-side obfuscation only raises effort and does not stop decompilation, runtime instrumentation, or traffic observation.
+
+## P0 — JARVIS / Eleptical IP protection and authorized reverse engineering
+
+- [x] Document the goal and security boundary: harden JARVIS/Eleptical against cloning and tampering; keep Eleptical's reverse-engineering work limited to owned/authorized targets and isolated analysis. Security documentation commit: `86cec94b2c01670137a464753c1e16b3b68738e4`.
+- [ ] Audit every API route and tool for server-side authentication/authorization; confirm no client-controlled flag grants privileged access.
+- [ ] Add an isolated reverse-engineering worker with no production secrets, default-deny network, read-only samples, CPU/memory/time/output limits, and explicit approval for side effects.
+- [ ] Add tests proving analysis jobs cannot access host files outside their workspace, production environment secrets, or arbitrary network destinations.
+- [ ] Keep model weights, training data, retrieval indexes, proprietary prompts/configuration, and signing keys access-controlled; audit artifact/download permissions.
+- [ ] Add secret scanning to packaged Android/Windows/web artifacts and verify release checksums/signatures.
+- [ ] Enable and verify Android release R8 obfuscation; establish signed release builds without committing signing material.
+- [ ] Document that obfuscation raises cost but does not make reverse engineering impossible; never market the system as unbreakable.
