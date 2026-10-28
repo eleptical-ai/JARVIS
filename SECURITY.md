@@ -38,4 +38,4 @@ Report security issues privately to the repository owner. Do not publish live se
 
 - Branch `security/bound-ai-provider-responses-2026-10-28` caps OpenAI-compatible and Anthropic adapter response reads at 2,000,000 bytes plus one sentinel byte, rejecting oversized responses before JSON parsing.
 - A regression test verifies oversized bodies are rejected before JSON parsing. The existing router test module is already included in `.github/workflows/jarvis-tests.yml`.
-- **Verification pending:** changes are on a feature branch. The test has not been run in this environment and must pass in GitHub Actions before merge. This limit does not replace request timeouts, token limits, or upstream provider-side safeguards.
+- **CI verification:** GitHub Actions runs 345 (JARVIS tests), 409 (Python/Excel checks), and 73 (Eleptical CI) passed for commit `4284fef65d1c4cc90070f6ca7fabd307bc356c42`. This is CI verification, not a full production security review. The limit does not replace request timeouts, token limits, or upstream provider-side safeguards.
