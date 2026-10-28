@@ -32,3 +32,12 @@ This file records code-level hardening and remaining release risks. Passing auto
 - The browser E2E test uses a fake local AI provider; it proves client/gateway wiring, not real-provider availability or model safety.
 
 Report security issues privately to the repository owner. Do not publish live secrets, tokens, personal data, or exploit details in public issue reports.
+
+
+## Autonomous task engine (feature branch, not yet merged)
+
+- The task engine stores at most 200 task records in an atomic JSON journal, uses restrictive file permissions where supported, and writes files only beneath a server-configured per-task workspace.
+- The task API requires the existing bearer-token authentication. It does not accept client-specified workspace paths and does not return absolute workspace paths.
+- Model-generated code is never executed; shell commands and dependency installation are not exposed. High-impact intent detection blocks task execution pending a future explicit approval workflow.
+- Known limitations: deterministic heuristic planning; no tenant/user identity; JSON task storage is not encrypted; secret redaction is regex-only; cancellation is cooperative between steps; research, data-analysis, and code-generation adapters remain blocked; the starter-app step does not prove the generated app works.
+- CI results for this branch must be checked before describing tests as passing. No live provider or production deployment validation is implied.

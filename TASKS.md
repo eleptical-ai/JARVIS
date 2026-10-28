@@ -11,13 +11,19 @@ Last audited: 2026-10-28. This checklist records evidence-backed status only; it
 
 ## P1 — Core product reliability
 
+- [x] Add a bounded deterministic task engine with authenticated create/list/run/cancel endpoints, per-task workspaces, atomic persisted state, resumable completed steps, bounded retries, and approval-required states for detected high-impact instructions. Code is never executed. Commit branch: `feature/autonomous-task-engine-2026-10-28`; validation passed on commit `9e375a6a569548b7a5858ef67021f70b2e8dcd9c`: the main Python CI ran 141 tests plus 4 AI Council tests successfully; the Python/Excel syntax and unit-test workflow also passed. Earlier CI run exposed a task-store isolation assertion, which was fixed and the new run passed.
+- [x] Add `/status` evidence-based completion dashboard covering the 14 roadmap categories, source files, tests, and blockers. It is a manually maintained snapshot and must be reviewed as repository evidence changes.
+- [x] Fix task-engine starter-file newline escaping and validate generated `app.py` with `ast.parse` without executing it; add positive/negative regression tests. Commits: `23eacb6e6526a5ba6c3024d58afb16b4c5dece8a`, `f9447abf43cde57cb4ae57e3c7e232377679a741`. GitHub Actions was queued at audit time; do not mark CI verified until the runs finish.
+- [ ] Extend task adapters for actual research, code drafting, and data analysis only after privacy consent, provider routing, sandboxing, and dedicated tests exist.
+
 - [ ] Verify provider routing/fallback against a real configured provider and a safe simulated provider failure.
 - [ ] Bound and test request costs, output sizes, retries, timeouts, rate limits, and concurrent task/resource use.
 - [ ] Verify authentication/authorization for every protected API route and tool execution path.
 - [ ] Verify tenant isolation before enabling multi-user memory or document storage.
 - [ ] Test prompt-injection resistance and least-privilege tool scopes.
 - [ ] Verify file validation and bounded parsing for uploaded PDF/image/archive/APK samples; document OCR limitations.
-- [ ] Add/verify cancellation, resumability, idempotency, and durable task status for multi-step jobs where supported.
+- [x] Add cooperative cancellation, resumability for completed steps, bounded retries, and durable task status for the new deterministic task-engine slice; API tests and CI verification are pending. Idempotent external side effects are not implemented.
+- [ ] Add cross-user task ownership, deletion controls, and encryption at rest before multi-user hosting.
 - [ ] Verify deployment health checks, rollback steps, and configuration drift detection.
 
 ## P2 — Integrations and platform validation
@@ -41,6 +47,15 @@ Last audited: 2026-10-28. This checklist records evidence-backed status only; it
 - [ ] Verify training artifacts and held-out evaluation before claiming any model training is complete.
 - [ ] Expand retrieval corpus only with provenance, license review, bounded collection, and reproducible checksums.
 - [ ] Implement additional platform integrations one at a time with official APIs, permissions, tests, and documented limitations.
+
+## Verified baseline at audit
+
+### Feature branch verification — 2026-10-28
+
+- Branch: `feature/autonomous-task-engine-2026-10-28`; draft PR #29.
+- Commit `63a7a982d3522eed9d32d256926e455d6b84ae54`: JARVIS tests run 339 passed (142 tests + 4 AI Council tests); Python and Excel checks run 403 passed, including Python syntax, XML manifest validation, JavaScript syntax, and unit tests.
+- The task-engine tests cover planning, approval gating, workspace path traversal, no-overwrite behavior, bounded retries, sanitized errors, cancellation, resumed state, credential-like text redaction, file permissions, authenticated API endpoints, and dashboard route rendering.
+- Not verified: live hosted-provider inference, production deployment, multi-tenant isolation, true OS/container sandboxing, actual calculator functionality, or physical device behavior.
 
 ## Verified baseline at audit
 

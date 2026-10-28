@@ -26,6 +26,7 @@ import jarvis_openai_responses as openai_responses
 import jarvis_multi_model_router as multi_model_router
 import eleptical_model_router as local_model_router
 import jarvis_ai_council as ai_council
+import jarvis_task_engine as task_engine
 
 HOST = os.getenv("HOST", "0.0.0.0")
 PORT = int(os.getenv("PORT", os.getenv("JARVIS_PORT", "8080")))
@@ -40,6 +41,7 @@ AI_MODEL = os.getenv("AI_MODEL", "gpt-4o-mini")
 ALLOWED_ORIGINS = {x.strip() for x in os.getenv("CORS_ALLOWED_ORIGINS", "").split(",") if x.strip()}
 STATIC_DIR = Path(__file__).resolve().parent / "excel-addin"
 WEB_INDEX = Path(__file__).resolve().parent / "web" / "index.html"
+WEB_STATUS = Path(__file__).resolve().parent / "web" / "status.html"
 PUBLIC_CHAT_ENABLED = os.getenv("JARVIS_PUBLIC_CHAT", "true").lower() in ("1", "true", "yes", "on")
 PUBLIC_CHAT_LIMIT = int(os.getenv("JARVIS_PUBLIC_CHAT_LIMIT", "8"))
 PUBLIC_CHAT_WINDOW = int(os.getenv("JARVIS_PUBLIC_CHAT_WINDOW_SECONDS", "3600"))
@@ -190,6 +192,7 @@ def cloud_chat(message: str, memory: dict):
 # behavior remains in the existing core module.
 core.ollama_chat = cloud_chat
 core.MODEL = AI_MODEL
+TASK_STORE = task_engine.TaskStore()
 
 class Handler(BaseHTTPRequestHandler):
     server_version = "JARVIS-Cloud/1.1"
@@ -254,6 +257,20 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         self._begin()
+        if self.path in ("/status", "/status/"):
+            try:
+                raw = WEB_STATUS.read_bytes()
+            except OSError:
+                self.send_json(503, {"error": "status_dashboard_unavailable"})
+                return
+            self.send_response(200)
+            self._security_headers()
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(raw)))
+            self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            self.wfile.write(raw)
+            return
         if self.path == "/":
             try:
                 raw = WEB_INDEX.read_bytes()
@@ -290,6 +307,14 @@ class Handler(BaseHTTPRequestHandler):
             tools = tool_registry.list_tools()
             self.send_json(200, {"tools": tools, "count": len(tools)})
             return
+        if self.path == "/api/tasks":
+            if not self.authorized():
+                return
+            tasks = TASK_STORE.list()
+            for task in tasks:
+                task.pop("workspace", None)
+            self.send_json(200, {"tasks": tasks, "count": len(tasks), "engine": "deterministic_safe_actions_v1"})
+            return
         if self.path != "/api/health":
             self.send_json(404, {"error": "not_found"})
             return
@@ -314,7 +339,7 @@ class Handler(BaseHTTPRequestHandler):
                                  "auth_required": True, "ai_provider": AI_PROVIDER, "safe_mode": core.SAFE_MODE,
                                  "execution": "approval-only; no operating-system actions are executed"})
             return
-        if self.path not in ("/api/chat", "/api/approve", "/api/public-chat", "/api/tools/run", "/api/documents/extract", "/api/documents/analyze", "/api/council"):
+        if self.path not in ("/api/chat", "/api/approve", "/api/public-chat", "/api/tools/run", "/api/documents/extract", "/api/documents/analyze", "/api/council", "/api/tasks", "/api/tasks/run", "/api/tasks/cancel"):
             self.send_json(404, {"error": "not_found"})
             return
         is_public_chat = self.path == "/api/public-chat"
@@ -350,7 +375,37 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(body, dict):
                 self.send_json(400, {"error": "json_object_required"})
                 return
-            if self.path == "/api/council":
+            if self.path == "/api/tasks":
+                instruction = body.get("instruction")
+                workspace_root = Path(os.getenv("JARVIS_TASK_WORKSPACE", str(Path.home() / ".jarvis" / "workspaces"))).expanduser().resolve()
+                workspace_root.mkdir(parents=True, exist_ok=True)
+                workspace = workspace_root / ("task-" + uuid.uuid4().hex)
+                workspace.mkdir(mode=0o700)
+                try:
+                    task = TASK_STORE.create(instruction, str(workspace))
+                except (task_engine.TaskError, OSError) as exc:
+                    try:
+                        workspace.rmdir()
+                    except OSError:
+                        pass
+                    code = str(exc) if isinstance(exc, task_engine.TaskError) else "workspace_unavailable"
+                    self.send_json(400, {"error": code})
+                    return
+                task.pop("workspace", None)
+                self.send_json(201, {"task": task, "execution_policy": "allowlisted actions only; generated code is never executed"})
+            elif self.path in ("/api/tasks/run", "/api/tasks/cancel"):
+                task_id = body.get("task_id")
+                if not isinstance(task_id, str) or not re.fullmatch(r"task_[0-9a-f]{16}", task_id):
+                    self.send_json(400, {"error": "invalid_task_id"})
+                    return
+                try:
+                    task = TASK_STORE.run(task_id) if self.path.endswith("/run") else TASK_STORE.cancel(task_id)
+                except task_engine.TaskError as exc:
+                    self.send_json(409, {"error": str(exc)})
+                    return
+                task.pop("workspace", None)
+                self.send_json(200, {"task": task})
+            elif self.path == "/api/council":
                 message = body.get("message") or body.get("text") or body.get("prompt")
                 if not isinstance(message, str) or not message.strip() or len(message) > 6000:
                     self.send_json(400, {"error": "message_required_or_too_long"})
