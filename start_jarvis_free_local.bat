@@ -26,7 +26,13 @@ echo.
 set /p READY=Have you installed Ollama and downloaded qwen2.5:3b? (Y/N):
 if /I not "%READY%"=="Y" exit /b 0
 
-set "JARVIS_API_TOKEN=local-only-change-me"
+rem Create a fresh, cryptographically random token each launch. Never commit a token.
+for /f "delims=" %%T in ('python -c "import secrets; print(secrets.token_urlsafe(32))"') do set "JARVIS_API_TOKEN=%%T"
+if not defined JARVIS_API_TOKEN (
+  echo Failed to generate a secure JARVIS API token. Check Python and try again.
+  pause
+  exit /b 1
+)
 set "AI_PROVIDER=openai_compatible"
 set "AI_API_KEY=ollama-local-no-billing"
 set "AI_BASE_URL=http://127.0.0.1:11434/v1"
@@ -36,6 +42,12 @@ set "PORT=8080"
 set "CORS_ALLOWED_ORIGINS=http://127.0.0.1:8080"
 set "JARVIS_PUBLIC_CHAT=false"
 
+echo.
+echo A fresh local API token has been generated for this session.
+echo Copy it into the API token field in the JARVIS page when using protected tools.
+echo Do not share the token. It will change when you restart this launcher.
+echo Local API token: %JARVIS_API_TOKEN%
+echo.
 echo Starting JARVIS at http://127.0.0.1:8080
 echo Keep this terminal open. This server is bound to localhost only.
 python jarvis_cloud.py
