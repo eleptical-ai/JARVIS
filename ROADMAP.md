@@ -100,4 +100,4 @@ JARVIS is release-ready only after automated checks pass, live cloud chat works,
 
 - [x] Provider response bodies are capped at 2,000,000 bytes on the provider-hardening branch; see [PR #31](https://github.com/vivekshende812/JARVIS/pull/31).
 - [x] Free-only hosted routing now requires explicit `JARVIS_FREE_TIER_PROVIDERS` opt-in on that branch; an API key alone no longer causes a hosted provider to be treated as free.
-- [ ] CI for the latest combined branch head and live provider inference remain pending. This does not verify current provider billing/quota or production deployment behavior.
+- [x] GitHub Actions passed on the code/test commit: 126 + 4 JARVIS tests, 45 Python/Excel tests, and 41 Eleptical CPU tests; optional GPU training was skipped. The subsequent docs-only branch head also passed all three workflows. See [JARVIS tests](https://github.com/vivekshende812/JARVIS/actions/runs/40686191168), [Python/Excel](https://github.com/vivekshende812/JARVIS/actions/runs/40686191121), and [Eleptical CI](https://github.com/vivekshende812/JARVIS/actions/runs/40686191102). Live provider inference, account quota and production behavior remain unverified.
