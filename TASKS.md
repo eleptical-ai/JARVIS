@@ -68,6 +68,6 @@ Last audited: 2026-10-28. This checklist records evidence-backed status only; it
 
 ## Security automation update — 2026-10-28
 
-- [x] Added `.github/workflows/security-checks.yml` on branch `security/free-scanning-2026-10-28`: weekly/manual/push/PR security scanning with pinned Gitleaks, pip-audit, and Bandit versions; read-only repository permissions; bounded report retention.
+- [x] Added `.github/workflows/security-checks.yml` on branch `security/free-scanning-2026-10-28`: weekly/manual/push/PR dependency audit and Python static analysis with pinned pip-audit and Bandit; read-only repository permissions; bounded report retention. Secret scanning is not duplicated because PR #28 already proposes a separate workflow.
 - [ ] First Actions run pending. Do not mark secret scanning, dependency audit, or static analysis verified until the workflow actually runs and findings are triaged.
 - [ ] Confirm tool installation and scanner exit behavior on GitHub Actions; review reports and remediate findings without suppressing tests or disabling security checks.
