@@ -52,8 +52,8 @@ Last audited: 2026-10-28. This checklist records evidence-backed status only; it
 ### Feature branch verification — 2026-10-28
 
 - Branch: `feature/autonomous-task-engine-2026-10-28`; draft PR #29.
-- Commit `9e375a6a569548b7a5858ef67021f70b2e8dcd9c`: JARVIS tests run 336 passed (141 tests + 4 AI Council tests); Python and Excel checks run 400 passed, including Python syntax, XML manifest validation, JavaScript syntax, and unit tests.
-- The task-engine tests cover planning, approval gating, workspace path traversal, no-overwrite behavior, bounded retries, sanitized errors, cancellation, resumed state, credential-like text redaction, file permissions, and authenticated API endpoints.
+- Commit `63a7a982d3522eed9d32d256926e455d6b84ae54`: JARVIS tests run 339 passed (142 tests + 4 AI Council tests); Python and Excel checks run 403 passed, including Python syntax, XML manifest validation, JavaScript syntax, and unit tests.
+- The task-engine tests cover planning, approval gating, workspace path traversal, no-overwrite behavior, bounded retries, sanitized errors, cancellation, resumed state, credential-like text redaction, file permissions, authenticated API endpoints, and dashboard route rendering.
 - Not verified: live hosted-provider inference, production deployment, multi-tenant isolation, true OS/container sandboxing, actual calculator functionality, or physical device behavior.
 
 ## Verified baseline at audit
