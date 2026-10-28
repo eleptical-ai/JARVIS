@@ -94,6 +94,7 @@ jobs:
                       summary.append(f"- Truncated display: {len(vulns) - 100} additional findings.")
               summary.append("")
           Path(os.environ["GITHUB_STEP_SUMMARY"]).write_text("\n".join(summary), encoding="utf-8")
+          print("\n".join(summary))
           PY
 
       - name: Fail if a scanner failed or reported findings
