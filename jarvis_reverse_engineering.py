@@ -70,7 +70,7 @@ def analyze_file(args: dict) -> dict:
         "filename": PurePosixPath(name.replace("\\", "/")).name,
         "size_bytes": len(raw),
         "sha256": hashlib.sha256(raw).hexdigest(),
-        "md5": hashlib.md5(raw).hexdigest(),
+        "md5": hashlib.md5(raw, usedforsecurity=False).hexdigest(),  # Compatibility fingerprint, not a security primitive.
         "file_type": _format(raw),
         "analysis_mode": "static_only",
         "executed": False,

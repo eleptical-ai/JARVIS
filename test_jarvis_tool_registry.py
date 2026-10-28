@@ -133,9 +133,13 @@ class ToolRegistryTests(unittest.TestCase):
 
     def test_reverse_engineering_static_analysis(self):
         import base64
-        payload = base64.b64encode(b"MZ" + b"hello world" + b"powershell").decode()
+        import hashlib
+        raw = b"MZ" + b"hello world" + b"powershell"
+        payload = base64.b64encode(raw).decode()
         result = registry.run_tool("reverse_engineering", {"filename": "sample.exe", "content_base64": payload})
         self.assertEqual(result["result"]["file_type"], "PE/DOS executable (MZ header; PE signature not fully validated)")
+        self.assertEqual(result["result"]["sha256"], hashlib.sha256(raw).hexdigest())
+        self.assertEqual(result["result"]["md5"], hashlib.md5(raw, usedforsecurity=False).hexdigest())
         self.assertFalse(result["result"]["executed"])
         self.assertTrue(result["result"]["indicators"])
 
