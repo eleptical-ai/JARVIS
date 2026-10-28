@@ -51,3 +51,18 @@ No client application can be made impossible to reverse engineer. A person who c
 - The Windows workflow packages a PyInstaller executable; this does not prevent extraction/decompilation and the executable is currently unsigned.
 - The web UI is delivered as HTML/CSS/JavaScript and can be inspected by browser users.
 - No anti-reverse-engineering measure can guarantee that nobody will analyze or reproduce client-side behavior.
+
+## JARVIS + Eleptical: protect our systems, test others only with authorization
+
+Product objective: make JARVIS and Eleptical difficult to clone or tamper with, while allowing Eleptical to perform **authorized** reverse engineering of third-party software for interoperability, defensive research, malware triage, or security testing. These are separate capabilities and must not share unrestricted privileges.
+
+- **Least privilege:** run analysis in an isolated, disposable environment with no host credentials, no default network access, read-only input samples, CPU/memory/time/output limits, and explicit approval before any external side effect.
+- **Scope controls:** require a clear owner/authorization and permitted target scope for dynamic testing. Default to static-only inspection; do not bypass access controls, extract secrets, or test third-party systems without permission.
+- **Protect JARVIS/Eleptical internals:** keep credentials, signing keys, proprietary prompts/configuration, model-serving controls, and privileged orchestration on the server or protected infrastructure. Never treat client-side obfuscation as access control.
+- **Model and dataset protection:** restrict access to weights, checkpoints, training data, retrieval indexes, evaluation prompts, and deployment configuration; apply least-privilege repository/storage permissions and audit downloads.
+- **API hardening:** authenticate privileged endpoints, enforce per-user authorization server-side, apply quotas and request/output limits, and avoid returning internal stack traces, filesystem paths, prompts, or tool secrets.
+- **Release integrity:** use signed builds where supported, protect signing keys outside the repository, publish checksums, scan artifacts for secrets, and verify artifacts before installation.
+- **Detection and response:** keep security logs free of secrets, alert on unusual export/download volumes and repeated probing, maintain dependency scanning, and have a credential-rotation and release-revocation procedure.
+- **Honest limitation:** no software can guarantee that a sufficiently motivated person with device or server access cannot analyze it. Our goal is to minimize exposed information, constrain impact, detect abuse, and make cloning expensive—not promise impossibility.
+
+Eleptical's reverse-engineering capability must be used only on files/systems the operator owns or is explicitly authorized to assess. Its analysis sandbox must not inherit JARVIS production credentials or unrestricted control of the host.
