@@ -43,4 +43,86 @@ class DatasetAuditTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 audit_split(source,root/"out",min_examples=1)
 
+
+    def test_rejects_oversized_source_before_parsing(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); source = root / "input.jsonl"
+            source.write_text("{}\n", encoding="utf-8")
+            with patch("eleptical_dataset_audit.MAX_SOURCE_BYTES", 1):
+                with self.assertRaisesRegex(ValueError, "byte limit"):
+                    audit_split(source, root / "out", min_examples=1)
+
+    def test_rejects_overlong_line_with_bounded_read(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); source = root / "input.jsonl"
+            source.write_bytes(b'{"prompt":"' + b"x" * 100 + b'"}\n')
+            with patch("eleptical_dataset_audit.MAX_LINE_BYTES", 64):
+                with self.assertRaisesRegex(ValueError, "line_too_long"):
+                    audit_split(source, root / "out", min_examples=1)
+
+    def test_rejects_more_than_configured_unique_examples(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); source = root / "input.jsonl"
+            rows = [
+                {"prompt": f"question {i}", "response": f"answer {i}",
+                 "provenance": "reviewed", "license": "CC0-1.0"}
+                for i in range(11)
+            ]
+            source.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+            with patch("eleptical_dataset_audit.MAX_EXAMPLES", 10):
+                with self.assertRaisesRegex(ValueError, "10-unique-example limit"):
+                    audit_split(source, root / "out", min_examples=1)
+
+    def test_caps_invalid_row_diagnostics(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); source = root / "input.jsonl"
+            source.write_text("{bad}\n{bad}\n{bad}\n{bad}\n{bad}\n", encoding="utf-8")
+            with patch("eleptical_dataset_audit.MAX_ERRORS_REPORTED", 2):
+                with self.assertRaises(ValueError) as caught:
+                    audit_split(source, root / "out", min_examples=1)
+            message = str(caught.exception)
+            self.assertIn("found 5 invalid rows", message)
+            self.assertIn("maximum 2 shown", message)
+            self.assertNotIn("'line': 3", message)
+
+    def test_refuses_to_overwrite_source_dataset(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); source = root / "train.jsonl"
+            rows = [
+                {"prompt": f"question {i}", "response": f"answer {i}",
+                 "provenance": "reviewed", "license": "CC0-1.0"}
+                for i in range(10)
+            ]
+            source.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "must not overwrite"):
+                audit_split(source, root, min_examples=10)
+            self.assertEqual(len(source.read_text(encoding="utf-8").splitlines()), 10)
+
+    def test_bounds_provenance_report_size(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); source = root / "input.jsonl"; out = root / "out"
+            rows = [
+                {"prompt": f"question {i}", "response": f"answer {i}",
+                 "provenance": f"reviewed#{i}", "license": "CC0-1.0"}
+                for i in range(10)
+            ]
+            source.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+            with patch("eleptical_dataset_audit.MAX_PROVENANCE_LICENSE_RECORDS", 2):
+                report = audit_split(source, out, min_examples=10)
+            self.assertEqual(len(report["provenance_license_records"]), 2)
+            self.assertTrue(report["provenance_license_records_truncated"])
+            self.assertEqual(report["provenance_license_examples"], 10)
+
+    def test_rejects_invalid_utf8(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); source = root / "input.jsonl"
+            source.write_bytes(b"\xff\xfe\n")
+            with self.assertRaisesRegex(ValueError, "invalid_utf8"):
+                audit_split(source, root / "out", min_examples=1)
+
 if __name__=="__main__": unittest.main()
