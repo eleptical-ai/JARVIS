@@ -5,6 +5,7 @@ actions. It never executes model-generated code or shell commands.
 """
 from __future__ import annotations
 
+import ast
 import json
 import os
 import re
@@ -50,7 +51,7 @@ def plan_instruction(instruction: str) -> dict:
     elif any(word in low for word in ("calculator app", "create an app", "build an app", "web app")):
         kind = "build_app"
         actions = [
-            {"action": "create_file", "description": "Create a minimal application source file in the task workspace", "status": "pending", "path": "app.py", "content": "# Generated starter application\\nprint('JARVIS app workspace ready')\\n"},
+            {"action": "create_file", "description": "Create a minimal application source file in the task workspace", "status": "pending", "path": "app.py", "content": "# Generated starter application\nprint('JARVIS app workspace ready')\n"},
             {"action": "test_file", "description": "Verify the generated file exists and is non-empty", "status": "pending"},
         ]
     elif any(word in low for word in ("write code", "generate code", "coding", "script", "python program", "implement")):
@@ -65,7 +66,7 @@ def plan_instruction(instruction: str) -> dict:
     elif any(word in low for word in ("document", "write a report", "create a file", "make a note")):
         kind = "create_document"
         filename = "notes.txt"
-        actions = [{"action": "create_file", "description": "Create a starter document in the task workspace", "status": "pending", "path": filename, "content": safe + "\\n"}]
+        actions = [{"action": "create_file", "description": "Create a starter document in the task workspace", "status": "pending", "path": filename, "content": safe + "\n"}]
     else:
         kind = "assistant_task"
         actions = [{"action": "analyze_text", "description": "Record and classify the request; no external AI call is made", "status": "pending"}]
@@ -246,7 +247,12 @@ class TaskStore:
             target = (workspace / "app.py").resolve()
             if workspace not in target.parents or not target.is_file() or target.stat().st_size == 0:
                 raise TaskError("generated_file_test_failed")
-            return {"path": "app.py", "exists": True, "non_empty": True, "executed": False}
+            try:
+                ast.parse(target.read_text(encoding="utf-8"), filename="app.py")
+            except (SyntaxError, UnicodeDecodeError) as exc:
+                raise TaskError("generated_file_syntax_invalid") from exc
+            return {"path": "app.py", "exists": True, "non_empty": True,
+                    "syntax_valid": True, "executed": False}
         if action == "analyze_text":
             return {"classification": "assistant_task", "external_ai_called": False}
         if action in {"research", "generate_code", "analyze_data", "build_app"}:
