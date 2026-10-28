@@ -86,6 +86,14 @@ class HybridRouterTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 router._openai_compatible("https://provider.invalid/v1", "test-key", "model", "system", "hello")
 
+
+    def test_oversized_provider_response_is_rejected_before_json_parse(self):
+        import io
+        response = io.BytesIO(b"x" * (router.MAX_PROVIDER_RESPONSE_BYTES + 1))
+        with patch.object(router, "urlopen", return_value=response):
+            with self.assertRaisesRegex(ValueError, "size limit"):
+                router._request_json("https://provider.invalid/v1", {}, {})
+
     def test_provider_type_error_does_not_prevent_fallback(self):
         with patch.object(router, "_configured_providers", return_value={
             "gemini": {"call": lambda system, message: (_ for _ in ()).throw(TypeError("bad payload"))},
