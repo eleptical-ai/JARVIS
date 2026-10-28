@@ -2,6 +2,12 @@
 
 Last audited: 2026-10-28. This checklist records evidence-backed status only; it is not a claim that JARVIS is production-complete.
 
+## Latest automation run — 2026-10-28
+
+- [ ] **Eleptical dataset-audit resource limits** implemented on branch `security/eleptical-dataset-bounds-2026-10-28`: 50 MiB source cap, 80,000-byte line cap with chunked draining, 50,000 unique-example cap, capped error diagnostics and provenance summary, and source-overwrite prevention. Added seven regression tests; GitHub Actions verification is pending. Do not mark verified until the Eleptical workflow passes.
+- [ ] **Live AI inference remains blocked:** AppDeploy reports ready at snapshot `1793158371568`, but `list_app_secrets` currently returns an empty list. No live provider call was made because no provider configuration/quota was verified.
+- [ ] **Eleptical repository discovery:** the authenticated account's owner repositories are `desktop-tutorial`, `Sigma-Web-Dev-course`, and `JARVIS`; no separate Eleptical repository was found. Eleptical work remains within JARVIS.
+
 ## P0 — Release blockers
 
 - [ ] **Live AI provider configuration and inference** — GitHub issue #15 remains open. AppDeploy app `jarvis-zv7efv` is reported ready, but its backend secret list is empty. The prior secure-entry request expired; no provider key is bound and live inference has not been verified. Configure a valid server-side provider through the host's secure secret workflow, then verify a non-empty live answer and safe failover. Do not put keys in Git or chat.
@@ -46,7 +52,7 @@ Last audited: 2026-10-28. This checklist records evidence-backed status only; it
 
 - Repository: `vivekshende812/JARVIS`, private, default branch `main`; authenticated GitHub integration reports admin/push access.
 - Latest commit observed: `5a57330821a03ac76bfb39947f3258a550a4a3a2` — “Keep verified release workflow green when legacy assets are absent” (2026-10-28).
-- `README.md` and `ROADMAP.md` exist on main. `TASKS.md` was missing at this audit.
+- `README.md`, `ROADMAP.md`, and `TASKS.md` exist on main; the checklist is maintained in `TASKS.md`.
 - Latest open issue found: #15, live hybrid AI provider configuration and chat verification.
 - Open pull requests found include #25 (Claude review safety tests), #23 (multi-server deployment plan), #20 (AppDeploy companion parity documentation), and #19 (AI ecosystem registry). Review status and CI before merge; do not merge automatically without validating their current state.
 - AppDeploy app `jarvis-zv7efv` status returned “ready” at snapshot `1793158371568`, with no frontend/network/backend QA errors in that snapshot. This is not proof of live provider inference.
