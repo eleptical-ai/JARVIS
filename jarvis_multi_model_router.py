@@ -19,11 +19,18 @@ def _timeout_seconds() -> int:
     return min(120, max(1, value))
 
 
+MAX_PROVIDER_RESPONSE_BYTES = 2_000_000
+
+
 def _request_json(url: str, payload: dict, headers: dict) -> dict:
+    """Make a bounded provider request; never buffer an unbounded response body."""
     req = Request(url, data=json.dumps(payload).encode("utf-8"),
                   headers={"Content-Type": "application/json", **headers}, method="POST")
     with urlopen(req, timeout=_timeout_seconds()) as response:
-        data = json.loads(response.read().decode("utf-8"))
+        raw = response.read(MAX_PROVIDER_RESPONSE_BYTES + 1)
+    if len(raw) > MAX_PROVIDER_RESPONSE_BYTES:
+        raise ValueError("Provider response exceeds configured size limit")
+    data = json.loads(raw.decode("utf-8"))
     if not isinstance(data, dict):
         raise ValueError("Provider returned a non-object JSON response")
     return data
