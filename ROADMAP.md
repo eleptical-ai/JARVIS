@@ -83,7 +83,7 @@ Goal: discover relevant conversations or communities and help prepare thoughtful
 
 ## Eleptical dataset audit hardening — 2026-10-28
 
-- [ ] Feature branch `security/eleptical-dataset-bounds-2026-10-28` adds bounded JSONL dataset auditing: maximum source size, bounded line reads, maximum unique examples, capped diagnostics and provenance-summary output, and prevention of overwriting the source dataset. Seven regression tests were added; status remains **implemented, CI pending** until the Eleptical workflow passes. The audit prepares a split only; it does not train weights.
+- [ ] Feature branch `security/eleptical-dataset-bounds-2026-10-28` adds bounded JSONL dataset auditing: maximum source size, bounded line reads, maximum unique examples, capped diagnostics and provenance-summary output, and prevention of overwriting the source dataset. Seven regression tests were added. Initial PR CI did not trigger the Eleptical workflow because the pull-request path filter omitted the new test path; commit `c1da9203088f82e00ca084eb86c01452753183ed` adds that path. Status remains **implemented, Eleptical CI pending** until its dedicated job passes. The audit prepares a split only; it does not train weights.
 - [ ] No separate Eleptical repository was found among the authenticated account's owner repositories. Current Eleptical implementation, training workflow, and model-card documentation remain in JARVIS.
 - [ ] No trained Eleptical weights, reviewed production dataset, held-out benchmark report, or verified free GPU runner is evidenced. Keep training gates closed.
 
