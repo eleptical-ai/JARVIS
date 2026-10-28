@@ -52,10 +52,10 @@ jobs:
       - name: Summarize findings without exposing source snippets or secrets
         if: always()
         env:
-          GITHUB_STEP_SUMMARY: ${{ env.GITHUB_STEP_SUMMARY }}
         run: |
           python - <<'PY'
           import json
+          import os
           from pathlib import Path
 
           summary = ["## JARVIS security scan summary", ""]
