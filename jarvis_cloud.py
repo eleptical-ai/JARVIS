@@ -41,6 +41,7 @@ AI_MODEL = os.getenv("AI_MODEL", "gpt-4o-mini")
 ALLOWED_ORIGINS = {x.strip() for x in os.getenv("CORS_ALLOWED_ORIGINS", "").split(",") if x.strip()}
 STATIC_DIR = Path(__file__).resolve().parent / "excel-addin"
 WEB_INDEX = Path(__file__).resolve().parent / "web" / "index.html"
+WEB_STATUS = Path(__file__).resolve().parent / "web" / "status.html"
 PUBLIC_CHAT_ENABLED = os.getenv("JARVIS_PUBLIC_CHAT", "true").lower() in ("1", "true", "yes", "on")
 PUBLIC_CHAT_LIMIT = int(os.getenv("JARVIS_PUBLIC_CHAT_LIMIT", "8"))
 PUBLIC_CHAT_WINDOW = int(os.getenv("JARVIS_PUBLIC_CHAT_WINDOW_SECONDS", "3600"))
@@ -256,6 +257,20 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         self._begin()
+        if self.path in ("/status", "/status/"):
+            try:
+                raw = WEB_STATUS.read_bytes()
+            except OSError:
+                self.send_json(503, {"error": "status_dashboard_unavailable"})
+                return
+            self.send_response(200)
+            self._security_headers()
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(raw)))
+            self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            self.wfile.write(raw)
+            return
         if self.path == "/":
             try:
                 raw = WEB_INDEX.read_bytes()
