@@ -11,7 +11,7 @@ Last audited: 2026-10-28. This checklist records evidence-backed status only; it
 
 ## P1 — Core product reliability
 
-- [x] Add a bounded deterministic task engine with authenticated create/list/run/cancel endpoints, per-task workspaces, atomic persisted state, resumable completed steps, bounded retries, and approval-required states for detected high-impact instructions. Code is never executed. Commit branch: `feature/autonomous-task-engine-2026-10-28`; validation is pending CI.
+- [x] Add a bounded deterministic task engine with authenticated create/list/run/cancel endpoints, per-task workspaces, atomic persisted state, resumable completed steps, bounded retries, and approval-required states for detected high-impact instructions. Code is never executed. Commit branch: `feature/autonomous-task-engine-2026-10-28`; validation passed on commit `9e375a6a569548b7a5858ef67021f70b2e8dcd9c`: the main Python CI ran 141 tests plus 4 AI Council tests successfully; the Python/Excel syntax and unit-test workflow also passed. Earlier CI run exposed a task-store isolation assertion, which was fixed and the new run passed.
 - [x] Add `/status` evidence-based completion dashboard covering the 14 roadmap categories, source files, tests, and blockers. It is a manually maintained snapshot and must be reviewed as repository evidence changes.
 - [ ] Extend task adapters for actual research, code drafting, and data analysis only after privacy consent, provider routing, sandboxing, and dedicated tests exist.
 
@@ -46,6 +46,15 @@ Last audited: 2026-10-28. This checklist records evidence-backed status only; it
 - [ ] Verify training artifacts and held-out evaluation before claiming any model training is complete.
 - [ ] Expand retrieval corpus only with provenance, license review, bounded collection, and reproducible checksums.
 - [ ] Implement additional platform integrations one at a time with official APIs, permissions, tests, and documented limitations.
+
+## Verified baseline at audit
+
+### Feature branch verification — 2026-10-28
+
+- Branch: `feature/autonomous-task-engine-2026-10-28`; draft PR #29.
+- Commit `9e375a6a569548b7a5858ef67021f70b2e8dcd9c`: JARVIS tests run 336 passed (141 tests + 4 AI Council tests); Python and Excel checks run 400 passed, including Python syntax, XML manifest validation, JavaScript syntax, and unit tests.
+- The task-engine tests cover planning, approval gating, workspace path traversal, no-overwrite behavior, bounded retries, sanitized errors, cancellation, resumed state, credential-like text redaction, file permissions, and authenticated API endpoints.
+- Not verified: live hosted-provider inference, production deployment, multi-tenant isolation, true OS/container sandboxing, actual calculator functionality, or physical device behavior.
 
 ## Verified baseline at audit
 
