@@ -187,8 +187,14 @@ class TaskStore:
                         item["steps"][i]["result"] = res
                         item["events"].append({"event": "step_completed", "step": i, "at": _now()})
                     self.update(task_id, mark_done)
-                except TaskError:
-                    raise
+                except TaskError as exc:
+                    # Validation/permission failures are permanent: never retry them.
+                    def mark_permanent_failure(item, i=index, err=str(exc)):
+                        item["steps"][i]["status"] = "failed"
+                        item["steps"][i]["error"] = err
+                        item["status"] = "failed"
+                        item["events"].append({"event": "step_failed", "step": i, "error": err, "at": _now()})
+                    return self.update(task_id, mark_permanent_failure)
                 except Exception as exc:
                     # Bounded retry only for transient exceptions from safe local actions.
                     recovered = False
