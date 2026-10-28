@@ -77,6 +77,6 @@ Last audited: 2026-10-28. This checklist records evidence-backed status only; it
 
 - [x] Require an explicit `JARVIS_FREE_TIER_PROVIDERS` allowlist before hosted providers are selected when `JARVIS_AI_FREE_ONLY=true`; local Ollama remains separately opt-in via `JARVIS_OLLAMA_ENABLED=true`.
 - [x] Add mocked regression tests for absent allowlist, allowlisted-provider selection, ignored unknown names, and Ollama-to-hosted fallback.
-- [ ] Await GitHub Actions on the updated provider-hardening branch before treating the change as CI-verified.
+- [x] GitHub Actions verified code/test commit `39b2b5b03a970fa22bfed5eb7444397fa9e299fe`: [JARVIS tests run 40686126636](https://github.com/vivekshende812/JARVIS/actions/runs/40686126636) passed 126 + 4 AI Council tests; [Python/Excel run 40686126691](https://github.com/vivekshende812/JARVIS/actions/runs/40686126691) passed 45 tests; [Eleptical CI run 40686126634](https://github.com/vivekshende812/JARVIS/actions/runs/40686126634) passed 41 tests, with optional GPU jobs skipped. The later documentation-only head `ae86f144f90087f27d5297f39c3454ccfef1f519` also passed all three workflows (runs 40686191168, 40686191121, 40686191102).
 - [ ] Verify the selected provider's current plan/model/quota in its own account settings before listing it; the router does not query billing or guarantee that a hosted tier remains free.
 - [ ] Live provider inference remains blocked until server-side credentials and no-charge quota eligibility can be verified. AppDeploy currently reports no backend secrets.
