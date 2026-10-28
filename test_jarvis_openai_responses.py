@@ -79,6 +79,22 @@ class OpenAIResponsesTests(unittest.TestCase):
         self.assertEqual(error, "AI_PROVIDER_RESPONSE_TOO_LARGE")
         self.assertEqual(citations, [])
 
+
+    def test_malformed_timeout_configuration_uses_safe_default(self):
+        self.assertEqual(adapter._bounded_timeout("not-a-number"), 45)
+        self.assertEqual(adapter._bounded_timeout("-10"), 5)
+        self.assertEqual(adapter._bounded_timeout("999"), 90)
+
+    def test_server_error_is_reported_without_provider_body(self):
+        exc = HTTPError("https://api.openai.com/v1/responses", 503, "provider secret diagnostic", {}, None)
+        with patch.object(adapter, "urlopen", side_effect=exc):
+            answer, error, citations = adapter.responses_chat("Hi", "S", "secret-key", "m")
+        self.assertIsNone(answer)
+        self.assertEqual(error, "AI_PROVIDER_HTTP_503")
+        self.assertNotIn("provider secret diagnostic", error)
+        self.assertNotIn("secret-key", error)
+        self.assertEqual(citations, [])
+
     def test_http_error_does_not_leak_provider_body(self):
         exc = HTTPError("https://api.openai.com/v1/responses", 401, "no", {}, None)
         with patch.object(adapter, "urlopen", side_effect=exc):
