@@ -64,3 +64,13 @@ Last audited: 2026-10-28. This checklist records evidence-backed status only; it
 5. If a task requires credentials, a hosting dashboard, device access, external approval, or unavailable infrastructure, document the blocker and continue with independent work.
 6. Never expose secrets, fabricate test results, or mark features complete without evidence.
 7. Update this checklist and the roadmap as evidence changes. Report commit IDs, workflow links, verified outcomes, blockers, and a completion percentage only when calculated from explicitly defined verified checklist items.
+
+## P0 — Client IP protection / anti-reverse-engineering release work
+
+- [x] Document realistic anti-reverse-engineering limits and client/server trust boundaries in `SECURITY.md`. Commit: `76b56f76f0963efacbf2fdadf8c07a55976cdb45`.
+- [ ] Enable and verify Android R8 minification/obfuscation plus resource shrinking for a **release** build; keep debug APKs for testing only. Current workflow builds a debug APK, so no production obfuscation claim is made.
+- [ ] Establish a protected signing-key workflow and publish signed Android releases; never commit keystores or signing passwords.
+- [ ] Add Windows code signing if a trusted certificate becomes available; keep private logic and all credentials on the server regardless.
+- [ ] Add a release artifact scan for accidental secrets and verify SHA-256/signature before distribution.
+- [ ] Review public web assets: assume all shipped HTML/JS/CSS can be inspected; remove secrets and enforce sensitive authorization server-side.
+- [ ] Do not claim reverse engineering is impossible. Client-side obfuscation only raises effort and does not stop decompilation, runtime instrumentation, or traffic observation.
