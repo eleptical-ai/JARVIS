@@ -71,6 +71,19 @@ class CloudGatewayTests(unittest.TestCase):
                 self.assertFalse(cloud.ai_is_configured())
             with patch.dict(os.environ, {"JARVIS_AI_FREE_ONLY": "true"}, clear=True):
                 self.assertFalse(cloud.ai_is_configured())
+            # A hosted key is not enough in free-only mode unless its provider
+            # was explicitly verified and allowlisted by the operator.
+            with patch.dict(os.environ, {
+                "JARVIS_AI_FREE_ONLY": "true",
+                "GEMINI_API_KEY": "test-gemini-key",
+            }, clear=True):
+                self.assertFalse(cloud.ai_is_configured())
+            with patch.dict(os.environ, {
+                "JARVIS_AI_FREE_ONLY": "true",
+                "GEMINI_API_KEY": "test-gemini-key",
+                "JARVIS_FREE_TIER_PROVIDERS": "gemini",
+            }, clear=True):
+                self.assertTrue(cloud.ai_is_configured())
             with patch.dict(os.environ, {"JARVIS_AI_FREE_ONLY": "true", "JARVIS_OLLAMA_ENABLED": "true"}, clear=True):
                 self.assertTrue(cloud.ai_is_configured())
         finally:
