@@ -3,8 +3,10 @@ name: JARVIS tests
 on:
   push:
     branches: [main]
+  # Run on PRs targeting any branch, including stacked feature PRs, so
+  # regression tests cannot be silently skipped just because a PR targets
+  # another feature branch instead of main.
   pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
