@@ -94,3 +94,11 @@ Goal: discover relevant conversations or communities and help prepare thoughtful
 ## Definition of “complete”
 
 JARVIS is release-ready only after automated checks pass, live cloud chat works, the deployed web/API flows are verified, and supported clients are tested on target devices. Features dependent on external provider keys, platform approvals, or quotas must be clearly documented.
+
+
+## Automated security checks — 2026-10-28
+
+- [x] Added free scheduled/manual/PR security scanning on branch `security/free-scanning-2026-10-28`, PR #30: [workflow source](https://github.com/vivekshende812/JARVIS/blob/security/free-scanning-2026-10-28/.github/workflows/security-checks.yml).
+- [x] First run [40667460821](https://github.com/vivekshende812/JARVIS/actions/runs/40667460821) completed dependency audit successfully with zero known vulnerabilities in the installed CI environment, and found one high/high Bandit B324 finding at `jarvis_reverse_engineering.py:73`; the workflow correctly failed rather than hiding it.
+- [x] Marked the MD5 value as a non-security compatibility fingerprint in [commit be200e4](https://github.com/vivekshende812/JARVIS/commit/be200e40a7759dff074b77117eda8586cc0d381a) and added hash-output regression assertions in [commit 72a3bcd](https://github.com/vivekshende812/JARVIS/commit/72a3bcd4e8a9ef7efa572770f7fa6db8e9974457).
+- [ ] Verify the updated scanner run before marking static analysis as passing. Gitleaks is proposed separately in PR #28; no full-history secret-scan result is claimed here.
