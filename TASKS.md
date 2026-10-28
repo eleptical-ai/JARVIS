@@ -71,3 +71,12 @@ Last audited: 2026-10-28. This checklist records evidence-backed status only; it
 - [x] Add a 2,000,000-byte maximum response body to both the multi-model router and direct cloud gateway provider adapter before JSON parsing.
 - [x] Add a regression test for an oversized provider response; existing CI includes `test_jarvis_multi_model_router.py`.
 - [x] GitHub Actions verification passed for commit `4284fef65d1c4cc90070f6ca7fabd307bc356c42`: JARVIS tests run 345, Python/Excel checks run 409, and Eleptical CI run 73. Production behavior and provider integration remain unverified.
+
+
+## Free-tier routing eligibility gate — feature branch
+
+- [x] Require an explicit `JARVIS_FREE_TIER_PROVIDERS` allowlist before hosted providers are selected when `JARVIS_AI_FREE_ONLY=true`; local Ollama remains separately opt-in via `JARVIS_OLLAMA_ENABLED=true`.
+- [x] Add mocked regression tests for absent allowlist, allowlisted-provider selection, ignored unknown names, and Ollama-to-hosted fallback.
+- [ ] Await GitHub Actions on the updated provider-hardening branch before treating the change as CI-verified.
+- [ ] Verify the selected provider's current plan/model/quota in its own account settings before listing it; the router does not query billing or guarantee that a hosted tier remains free.
+- [ ] Live provider inference remains blocked until server-side credentials and no-charge quota eligibility can be verified. AppDeploy currently reports no backend secrets.
