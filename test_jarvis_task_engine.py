@@ -120,6 +120,24 @@ class TaskEngineTests(unittest.TestCase):
         self.assertEqual(reloaded["status"], "completed")
         self.assertEqual((self.workspace / "app.py").read_text(), "# existing verified output")
 
+    def test_cancellation_between_initial_read_and_start_is_preserved(self):
+        task = self.store.create("Explain something", str(self.workspace))
+        original_get = self.store.get
+        state = {"injected": False}
+
+        def cancel_after_initial_read(task_id):
+            result = original_get(task_id)
+            if not state["injected"]:
+                state["injected"] = True
+                self.store.cancel(task_id)
+            return result
+
+        with patch.object(self.store, "get", side_effect=cancel_after_initial_read):
+            with self.assertRaisesRegex(engine.TaskError, "task_cancelled"):
+                self.store.run(task["task_id"])
+
+        self.assertEqual(original_get(task["task_id"])["status"], "cancelled")
+
     def test_cancellation_during_final_step_is_not_overwritten(self):
         task = self.store.create("Explain something", str(self.workspace))
         original = self.store._execute_step

@@ -172,7 +172,14 @@ class TaskStore:
             raise TaskError("retry_limit_out_of_range")
         workspace = Path(task["workspace"]).resolve()
         workspace.mkdir(parents=True, exist_ok=True)
-        self.update(task_id, lambda item: item.update(status="running", attempts=item.get("attempts", 0) + 1))
+        def mark_running(item):
+            # Re-check under the store lock: cancellation may have landed after
+            # the initial read but before this state transition.
+            if item["status"] == "cancelled":
+                raise TaskError("task_cancelled")
+            item["status"] = "running"
+            item["attempts"] = item.get("attempts", 0) + 1
+        self.update(task_id, mark_running)
         try:
             for index, step in enumerate(task["steps"]):
                 current = self.get(task_id)
