@@ -68,6 +68,7 @@ Last audited: 2026-10-28. This checklist records evidence-backed status only; it
 
 ## Security automation update — 2026-10-28
 
-- [x] Added `.github/workflows/security-checks.yml` on branch `security/free-scanning-2026-10-28`: weekly/manual/push/PR dependency audit and Python static analysis with pinned pip-audit and Bandit; read-only repository permissions; bounded report retention. Secret scanning is not duplicated because PR #28 already proposes a separate workflow.
-- [ ] First Actions run pending. Do not mark secret scanning, dependency audit, or static analysis verified until the workflow actually runs and findings are triaged.
-- [ ] Confirm tool installation and scanner exit behavior on GitHub Actions; review reports and remediate findings without suppressing tests or disabling security checks.
+- [x] Added `.github/workflows/security-checks.yml` on branch `security/free-scanning-2026-10-28`: weekly/manual/push/PR dependency audit and Python static analysis with pinned pip-audit and Bandit; read-only repository permissions. Secret scanning is kept separate in PR #28.
+- [x] Initial scan run [40667460821](https://github.com/vivekshende812/JARVIS/actions/runs/40667460821): pip-audit completed with **0 known vulnerabilities in the installed CI environment**; Bandit reported one high/high B324 finding at `jarvis_reverse_engineering.py:73` (MD5 used for compatibility fingerprinting), so the workflow correctly failed.
+- [x] Fix commit [be200e4](https://github.com/vivekshende812/JARVIS/commit/be200e40a7759dff074b77117eda8586cc0d381a) marks MD5 explicitly `usedforsecurity=False`; regression test commit [72a3bcd](https://github.com/vivekshende812/JARVIS/commit/72a3bcd4e8a9ef7efa572770f7fa6db8e9974457) checks the preserved SHA-256/MD5 outputs.
+- [ ] Await the new scanner run on the updated branch head. Do not claim static-analysis checks are green until that run is inspected. Dependency results cover the installed CI environment, not every deployment or platform dependency.
