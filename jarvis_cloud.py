@@ -72,15 +72,9 @@ def local_inference_health():
 
 def ai_is_configured():
     if AI_PROVIDER == "hybrid":
-        hosted_key_names = (
-            "GEMINI_API_KEY", "GOOGLE_API_KEY", "GROQ_API_KEY",
-            "OPENROUTER_API_KEY", "MISTRAL_API_KEY",
-        )
-        if os.getenv("JARVIS_AI_FREE_ONLY", "false").strip().lower() not in ("1", "true", "yes", "on"):
-            hosted_key_names += ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "DEEPSEEK_API_KEY")
-        has_hosted_key = any(os.getenv(name, "").strip() for name in hosted_key_names)
-        local_ollama_enabled = os.getenv("JARVIS_OLLAMA_ENABLED", "false").strip().lower() in ("1", "true", "yes", "on")
-        return has_hosted_key or local_ollama_enabled
+        # Reuse the router's no-network configuration check so health status
+        # matches the same allowlist and key rules used by actual chat routing.
+        return bool(multi_model_router._configured_providers())
     return bool(AI_API_KEY)
 
 
