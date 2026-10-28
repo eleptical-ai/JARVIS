@@ -7,7 +7,7 @@ Personal AI assistant project with a free-first cloud gateway and cross-platform
 - `jarvis_agent_core_v3.py` — standard-library agent core, chat routing, memory, calculator/time helpers, and approval-gate behavior.
 - `jarvis_cloud.py` — HTTP gateway, bearer-token authentication for protected endpoints, optional AI-provider adapter, public-chat rate limiting, health endpoint, and document/tool routes.
 - `jarvis_tool_registry.py` — allow-listed tools. It does not expose arbitrary shell commands, arbitrary Python, filesystem mutation, or OS control.
-- `jarvis_task_engine.py` — bounded deterministic task planning, durable task state, safe workspace file creation, cancellation, and resumable steps; generated code is never executed.
+- `jarvis_task_engine.py` — bounded deterministic task planning, durable task state, safe workspace file creation, cancellation, resumable steps, and syntax-only validation of generated Python files; generated code is never executed.
 - `web/status.html` — evidence-based project completion dashboard served at `/status`.
 - `test_jarvis_task_engine.py` and `test_jarvis_task_api.py` — task-engine and authenticated API regression suites.
 
