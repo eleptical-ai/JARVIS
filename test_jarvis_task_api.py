@@ -40,7 +40,9 @@ class TaskApiTests(unittest.TestCase):
         self.work_root = self.root / "workspaces"
         self.work_root.mkdir(exist_ok=True)
         jarvis_cloud.API_TOKEN = "task-test-token"
-        jarvis_cloud.TASK_STORE = jarvis_task_engine.TaskStore(str(self.root / "tasks.json"))
+        tasks_path = self.root / "tasks.json"
+        tasks_path.unlink(missing_ok=True)
+        jarvis_cloud.TASK_STORE = jarvis_task_engine.TaskStore(str(tasks_path))
         self.env = patch.dict(os.environ, {"JARVIS_TASK_WORKSPACE": str(self.work_root)})
         self.env.start()
         self.addCleanup(self.env.stop)
