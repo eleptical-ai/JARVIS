@@ -24,6 +24,7 @@ import jarvis_agent_core_v3 as core
 import jarvis_tool_registry as tool_registry
 import jarvis_openai_responses as openai_responses
 import jarvis_multi_model_router as multi_model_router
+import eleptical_model_router as local_model_router
 import jarvis_ai_council as ai_council
 
 HOST = os.getenv("HOST", "0.0.0.0")
@@ -55,6 +56,18 @@ STATIC_FILES = {
     "/sw.js": "../web/sw.js",
     "/icon.svg": "../web/icon.svg",
 }
+
+def local_inference_health():
+    """Report whether local Ollama is enabled and reachable; never run a generation here."""
+    enabled = os.getenv("JARVIS_OLLAMA_ENABLED", "false").strip().lower() in ("1", "true", "yes", "on")
+    if not enabled:
+        return {"enabled": False, "ok": False, "reason": "disabled", "inference_tested": False}
+    try:
+        status = local_model_router.health_check(timeout=2)
+        return {"enabled": True, **status}
+    except (OSError, ValueError, RuntimeError):
+        return {"enabled": True, "ok": False, "reason": "health check failed", "inference_tested": False}
+
 
 def ai_is_configured():
     if AI_PROVIDER == "hybrid":
@@ -288,6 +301,7 @@ class Handler(BaseHTTPRequestHandler):
             "ai_configured": ai_is_configured(),
             "model": AI_MODEL,
             "ai_provider": AI_PROVIDER,
+            "local_inference": local_inference_health(),
             "safe_mode": core.SAFE_MODE,
             "execution": "approval-only; no operating-system actions are executed",
             "excel_taskpane": "/excel/taskpane.html"
