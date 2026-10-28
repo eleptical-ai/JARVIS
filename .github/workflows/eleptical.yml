@@ -113,7 +113,10 @@ jobs:
 
   train:
     name: Optional LoRA training (GPU runner)
-    if: (github.event_name == 'workflow_dispatch' && inputs.run_training) || (github.event_name == 'schedule' && vars.ELEPTICAL_AUTO_TRAINING == 'true' && vars.ELEPTICAL_DATASET_REVIEWED == 'true' && vars.ELEPTICAL_FREE_GPU_RUNNER_CONFIRMED == 'true')
+    if: vars.ELEPTICAL_DATASET_REVIEWED == 'true' && vars.ELEPTICAL_FREE_GPU_RUNNER_CONFIRMED == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.run_training) || (github.event_name == 'schedule' && vars.ELEPTICAL_AUTO_TRAINING == 'true'))
+    # Every path requires explicit dataset-review and free/self-managed-GPU confirmation.
+    # Scheduled runs additionally require ELEPTICAL_AUTO_TRAINING=true.
+    # Manual dispatch requires run_training=true but cannot bypass the safety gates.
     # This must be a GPU machine registered as a GitHub Actions self-hosted runner.
     # No paid cloud machine is provisioned automatically by this workflow.
     runs-on: [self-hosted, linux, x64, gpu]
