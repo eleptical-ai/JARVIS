@@ -6,7 +6,16 @@ from urllib.request import Request, urlopen
 
 OPENAI_BASE_URL = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
 OPENAI_REASONING_EFFORT = os.getenv("OPENAI_REASONING_EFFORT", "medium").strip().lower()
-OPENAI_TIMEOUT_SECONDS = max(5, min(90, int(os.getenv("OPENAI_TIMEOUT_SECONDS", "45"))))
+def _bounded_timeout(value: str) -> int:
+    """Parse deployment timeout safely and keep provider calls bounded."""
+    try:
+        seconds = int(value)
+    except (TypeError, ValueError):
+        return 45
+    return max(5, min(90, seconds))
+
+
+OPENAI_TIMEOUT_SECONDS = _bounded_timeout(os.getenv("OPENAI_TIMEOUT_SECONDS", "45"))
 ALLOWED_REASONING_EFFORTS = {"none", "low", "medium", "high", "xhigh"}
 
 def _extract_text_and_citations(data):
