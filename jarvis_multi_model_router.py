@@ -19,11 +19,18 @@ def _timeout_seconds() -> int:
     return min(120, max(1, value))
 
 
+MAX_PROVIDER_RESPONSE_BYTES = 2_000_000
+
+
 def _request_json(url: str, payload: dict, headers: dict) -> dict:
+    """Make a bounded provider request; never buffer an unbounded response body."""
     req = Request(url, data=json.dumps(payload).encode("utf-8"),
                   headers={"Content-Type": "application/json", **headers}, method="POST")
     with urlopen(req, timeout=_timeout_seconds()) as response:
-        data = json.loads(response.read().decode("utf-8"))
+        raw = response.read(MAX_PROVIDER_RESPONSE_BYTES + 1)
+    if len(raw) > MAX_PROVIDER_RESPONSE_BYTES:
+        raise ValueError("Provider response exceeds configured size limit")
+    data = json.loads(raw.decode("utf-8"))
     if not isinstance(data, dict):
         raise ValueError("Provider returned a non-object JSON response")
     return data
@@ -94,10 +101,19 @@ def _configured_providers():
             "call": lambda system, message: _openai_compatible(os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com"), os.getenv("DEEPSEEK_API_KEY", ""), os.getenv("DEEPSEEK_MODEL", "deepseek-chat"), system, message)},
     }
     if free_only:
-        # Local inference is opt-in: on a cloud host, loopback is not the user's PC.
-        # Include only local Ollama when explicitly enabled, plus configured hosted free-tier options.
+        # A key alone does not prove that a hosted provider/model is free for this account.
+        # The operator must verify current eligibility/quota and explicitly allowlist it.
         names = ("gemini", "groq", "openrouter", "mistral")
-        selected = {name: providers[name] for name in names if providers[name]["key"]}
+        raw_allowlist = os.getenv("JARVIS_FREE_TIER_PROVIDERS", "")
+        allowlist = {
+            item.strip().lower() for item in raw_allowlist.split(",")
+            if item.strip().lower() in names
+        }
+        selected = {
+            name: providers[name] for name in names
+            if name in allowlist and providers[name]["key"]
+        }
+        # On a cloud host, loopback is not the user's PC; local Ollama is explicit opt-in.
         if _enabled("JARVIS_OLLAMA_ENABLED"):
             selected = {"ollama": providers["ollama"], **selected}
         return selected

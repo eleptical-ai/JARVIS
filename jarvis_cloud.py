@@ -43,6 +43,7 @@ WEB_INDEX = Path(__file__).resolve().parent / "web" / "index.html"
 PUBLIC_CHAT_ENABLED = os.getenv("JARVIS_PUBLIC_CHAT", "true").lower() in ("1", "true", "yes", "on")
 PUBLIC_CHAT_LIMIT = int(os.getenv("JARVIS_PUBLIC_CHAT_LIMIT", "8"))
 PUBLIC_CHAT_WINDOW = int(os.getenv("JARVIS_PUBLIC_CHAT_WINDOW_SECONDS", "3600"))
+MAX_DIRECT_PROVIDER_RESPONSE_BYTES = 2_000_000
 # Number of trusted reverse proxies in front of this server (Render = 1). Without it every
 # visitor shares the proxy's address, so one person can exhaust the public-chat quota for all.
 TRUSTED_PROXY_HOPS = max(0, int(os.getenv("JARVIS_TRUSTED_PROXY_HOPS", "0")))
@@ -71,15 +72,9 @@ def local_inference_health():
 
 def ai_is_configured():
     if AI_PROVIDER == "hybrid":
-        hosted_key_names = (
-            "GEMINI_API_KEY", "GOOGLE_API_KEY", "GROQ_API_KEY",
-            "OPENROUTER_API_KEY", "MISTRAL_API_KEY",
-        )
-        if os.getenv("JARVIS_AI_FREE_ONLY", "false").strip().lower() not in ("1", "true", "yes", "on"):
-            hosted_key_names += ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "DEEPSEEK_API_KEY")
-        has_hosted_key = any(os.getenv(name, "").strip() for name in hosted_key_names)
-        local_ollama_enabled = os.getenv("JARVIS_OLLAMA_ENABLED", "false").strip().lower() in ("1", "true", "yes", "on")
-        return has_hosted_key or local_ollama_enabled
+        # Reuse the router's no-network configuration check so health status
+        # matches the same allowlist and key rules used by actual chat routing.
+        return bool(multi_model_router._configured_providers())
     return bool(AI_API_KEY)
 
 
@@ -155,7 +150,10 @@ def cloud_chat(message: str, memory: dict):
         )
     try:
         with urlopen(req, timeout=45) as response:
-            data = json.loads(response.read().decode("utf-8", "replace"))
+            raw_response = response.read(MAX_DIRECT_PROVIDER_RESPONSE_BYTES + 1)
+        if len(raw_response) > MAX_DIRECT_PROVIDER_RESPONSE_BYTES:
+            return None, "AI_PROVIDER_RESPONSE_TOO_LARGE"
+        data = json.loads(raw_response.decode("utf-8", "replace"))
         if AI_PROVIDER == "anthropic":
             blocks = data.get("content", [])
             answer = "\n".join(

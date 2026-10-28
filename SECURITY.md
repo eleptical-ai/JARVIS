@@ -32,3 +32,18 @@ This file records code-level hardening and remaining release risks. Passing auto
 - The browser E2E test uses a fake local AI provider; it proves client/gateway wiring, not real-provider availability or model safety.
 
 Report security issues privately to the repository owner. Do not publish live secrets, tokens, personal data, or exploit details in public issue reports.
+
+
+## Provider response-size hardening proposal — 2026-10-28
+
+- Branch `security/bound-ai-provider-responses-2026-10-28` caps multi-model-router and direct cloud-gateway provider response reads at 2,000,000 bytes plus one sentinel byte, rejecting oversized responses before JSON parsing.
+- A regression test verifies oversized bodies are rejected before JSON parsing. The existing router test module is already included in `.github/workflows/jarvis-tests.yml`.
+- **CI verification:** GitHub Actions runs 345 (JARVIS tests), 409 (Python/Excel checks), and 73 (Eleptical CI) passed for commit `4284fef65d1c4cc90070f6ca7fabd307bc356c42`. This is CI verification, not a full production security review. The limit does not replace request timeouts, token limits, or upstream provider-side safeguards.
+
+
+## Free-only provider eligibility
+
+- When `JARVIS_AI_FREE_ONLY=true`, hosted providers must be explicitly listed in `JARVIS_FREE_TIER_PROVIDERS` (comma-separated provider names: `gemini,groq,openrouter,mistral`). The router also requires that the matching server-side API key be configured.
+- This list is a deliberate operator assertion, not automatic verification. Before adding a provider, check its current terms, model eligibility, quota and billing settings in the provider account. Free-tier terms can change and a key does not imply a free quota.
+- Local Ollama remains separately opt-in and only works when reachable from the JARVIS gateway host. No API key is sent to generated code or client-side assets.
+- Regression tests use mocked providers and make no external provider requests. GitHub Actions passed on the code/test commit (JARVIS 126 + 4 tests; Python/Excel 45; Eleptical 41 CPU tests). Optional GPU training was skipped. Live inference remains unverified while AppDeploy's backend secret list is empty.
