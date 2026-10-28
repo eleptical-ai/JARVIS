@@ -271,5 +271,30 @@ class CloudGatewayTests(unittest.TestCase):
         self.assertIsNone(headers.get("Access-Control-Allow-Origin"))
 
 
+    def test_direct_provider_rejects_oversized_response_body(self):
+        old = (cloud.AI_API_KEY, cloud.AI_PROVIDER, cloud.AI_MODEL)
+        class OversizedResponse:
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def read(self, size=-1):
+                self.requested_size = size
+                return b"x" * size
+        response = OversizedResponse()
+        try:
+            cloud.AI_API_KEY = "test-provider-key"
+            cloud.AI_PROVIDER = "openai_compatible"
+            cloud.AI_MODEL = "test-model"
+            with patch.object(cloud, "urlopen", return_value=response):
+                answer, error = cloud.cloud_chat("hello", {"facts": []})
+            self.assertIsNone(answer)
+            self.assertEqual(error, "AI_PROVIDER_RESPONSE_TOO_LARGE")
+            self.assertEqual(response.requested_size, cloud.MAX_DIRECT_PROVIDER_RESPONSE_BYTES + 1)
+        finally:
+            cloud.AI_API_KEY, cloud.AI_PROVIDER, cloud.AI_MODEL = old
+
+
+
 if __name__ == "__main__":
     unittest.main()
