@@ -13,11 +13,26 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
-  actions: write
+  contents: write
 
 jobs:
+  prepare-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ensure durable client release exists
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="jarvis-client-builds-latest"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --title "JARVIS client builds (latest)" \
+              --notes "Latest CI-built Android debug APK and Windows desktop executable. These are development builds; review permissions and security before production use."
+          fi
+
   android-apk:
+    needs: prepare-release
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -31,7 +46,7 @@ jobs:
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
       - uses: gradle/actions/setup-gradle@v4
         with:
@@ -39,26 +54,19 @@ jobs:
       - name: Build debug APK
         working-directory: android
         run: gradle --no-daemon assembleDebug
-      - name: Remove previous JARVIS APK artifacts to free quota
+      - name: Verify and publish APK to private release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
-          gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/artifacts?per_page=100" \
-            --jq '.artifacts[] | select(.name == "jarvis-android-debug-apk") | .id' |
-          while read -r artifact_id; do
-            [ -n "$artifact_id" ] || continue
-            gh api --method DELETE "repos/${GITHUB_REPOSITORY}/actions/artifacts/$artifact_id"
-          done
-      - uses: actions/upload-artifact@v4
-        with:
-          name: jarvis-android-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 1
+          apk="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$apk"
+          ls -lh "$apk"
+          gh release upload jarvis-client-builds-latest "$apk#jarvis-android-debug.apk" --clobber
 
   windows-exe:
+    needs: prepare-release
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -77,8 +85,10 @@ jobs:
           --hidden-import=pytesseract
           --hidden-import=pyautogui
           desktop/jarvis_desktop.py
-      - name: Verify packaged executable
+      - name: Verify and publish EXE to private release
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $exe = "dist/JARVIS.exe"
           if (!(Test-Path $exe)) {
@@ -89,20 +99,5 @@ jobs:
             throw "JARVIS.exe looks unexpectedly small ($($file.Length) bytes)."
           }
           Write-Host "Verified $($file.Name), size $([math]::Round($file.Length / 1MB, 2)) MB"
-      - name: Remove previous JARVIS EXE artifacts to free quota
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        shell: pwsh
-        run: |
-          $response = gh api "repos/$env:GITHUB_REPOSITORY/actions/artifacts?per_page=100" | ConvertFrom-Json
-          $oldArtifacts = @($response.artifacts | Where-Object { $_.name -eq "jarvis-windows-exe" })
-          foreach ($artifact in $oldArtifacts) {
-            gh api --method DELETE "repos/$env:GITHUB_REPOSITORY/actions/artifacts/$($artifact.id)"
-            if ($LASTEXITCODE -ne 0) { throw "Failed to delete old JARVIS EXE artifact $($artifact.id)" }
-          }
-      - uses: actions/upload-artifact@v4
-        with:
-          name: jarvis-windows-exe
-          path: dist/JARVIS.exe
-          if-no-files-found: error
-          retention-days: 1
+          gh release upload jarvis-client-builds-latest "$exe#JARVIS-windows-x64.exe" --clobber
+          if ($LASTEXITCODE -ne 0) { throw "Failed to publish JARVIS.exe to the private release." }
