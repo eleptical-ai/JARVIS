@@ -11,13 +11,18 @@ Last audited: 2026-10-28. This checklist records evidence-backed status only; it
 
 ## P1 — Core product reliability
 
+- [x] Add a bounded deterministic task engine with authenticated create/list/run/cancel endpoints, per-task workspaces, atomic persisted state, resumable completed steps, bounded retries, and approval-required states for detected high-impact instructions. Code is never executed. Commit branch: `feature/autonomous-task-engine-2026-10-28`; validation is pending CI.
+- [x] Add `/status` evidence-based completion dashboard covering the 14 roadmap categories, source files, tests, and blockers. It is a manually maintained snapshot and must be reviewed as repository evidence changes.
+- [ ] Extend task adapters for actual research, code drafting, and data analysis only after privacy consent, provider routing, sandboxing, and dedicated tests exist.
+
 - [ ] Verify provider routing/fallback against a real configured provider and a safe simulated provider failure.
 - [ ] Bound and test request costs, output sizes, retries, timeouts, rate limits, and concurrent task/resource use.
 - [ ] Verify authentication/authorization for every protected API route and tool execution path.
 - [ ] Verify tenant isolation before enabling multi-user memory or document storage.
 - [ ] Test prompt-injection resistance and least-privilege tool scopes.
 - [ ] Verify file validation and bounded parsing for uploaded PDF/image/archive/APK samples; document OCR limitations.
-- [ ] Add/verify cancellation, resumability, idempotency, and durable task status for multi-step jobs where supported.
+- [x] Add cooperative cancellation, resumability for completed steps, bounded retries, and durable task status for the new deterministic task-engine slice; API tests and CI verification are pending. Idempotent external side effects are not implemented.
+- [ ] Add cross-user task ownership, deletion controls, and encryption at rest before multi-user hosting.
 - [ ] Verify deployment health checks, rollback steps, and configuration drift detection.
 
 ## P2 — Integrations and platform validation
