@@ -51,7 +51,6 @@ jobs:
       # GitHub Actions artifact storage quota has been exhausted.
       - name: Summarize findings without exposing source snippets or secrets
         if: always()
-        env:
         run: |
           python - <<'PY'
           import json
@@ -94,7 +93,7 @@ jobs:
                   if len(vulns) > 100:
                       summary.append(f"- Truncated display: {len(vulns) - 100} additional findings.")
               summary.append("")
-          Path("$GITHUB_STEP_SUMMARY").write_text("\n".join(summary), encoding="utf-8")
+          Path(os.environ["GITHUB_STEP_SUMMARY"]).write_text("\n".join(summary), encoding="utf-8")
           PY
 
       - name: Fail if a scanner failed or reported findings
