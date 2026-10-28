@@ -49,7 +49,7 @@ Last audited: 2026-10-28. This checklist records evidence-backed status only; it
 - [x] Replaced the predictable local launcher token with a cryptographically random per-launch token and retained loopback binding. The token is shown in the local terminal for entry into protected UI fields; treat that terminal output as sensitive.
 - [x] Updated `SECURITY.md` with credential rotation and residual-risk guidance.
 - [x] Added scheduled and event-driven Gitleaks scanning of full Git history. The first workflow run must be reviewed for findings/false positives; encrypted GitHub/hosting secret values cannot be inspected through repository source.
-- [ ] Run CI, secret scanner, and dependency/static checks on this branch; do not mark them passed until GitHub Actions reports results.
+- [x] Initial PR verification passed on the latest workflow run: JARVIS Python suite (run 333; Python compile and full unittest command passed), Python/Excel checks (run 397 passed), and Gitleaks secret scan (run 6 passed with no scanner findings for the scanned range). This does not audit encrypted GitHub/hosting secret values or prove live deployment safety. Dependency/static checks beyond the configured workflows remain pending.
 - [ ] Verify live Render configuration, public-chat abuse controls, and provider secret configuration separately from repository code.
 - [ ] Complete a full secret-history review and rotate any real credentials confirmed exposed.
 
