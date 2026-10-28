@@ -105,9 +105,10 @@ class TaskEngineTests(unittest.TestCase):
             item["steps"][0].update(status="completed", result={"path": "app.py", "bytes": 25})
         ))
         final = self.store.run(resumed["task_id"])
-        self.assertEqual(final["status"], "failed")  # second step detects that it cannot trust/rewrite the file
+        self.assertEqual(final["status"], "completed")
         reloaded = engine.TaskStore(str(self.root / "tasks.json")).get(resumed["task_id"])
-        self.assertEqual(reloaded["status"], "failed")
+        self.assertEqual(reloaded["status"], "completed")
+        self.assertEqual((self.workspace / "app.py").read_text(), "# existing verified output")
 
     def test_secret_like_assignments_are_redacted_from_persisted_instruction(self):
         task = self.store.create("Write a note with API_KEY=supersecretvalue", str(self.workspace))
