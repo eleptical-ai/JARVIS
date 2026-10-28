@@ -58,4 +58,4 @@ Run:
 python -m unittest -v test_jarvis_task_engine test_jarvis_task_api
 ```
 
-CI also compiles the new module and runs both test suites. A passing mocked/local test does not establish live provider, production deployment, or multi-user isolation.
+CI verified on commit `9e375a6a569548b7a5858ef67021f70b2e8dcd9c`: the main Python job passed 141 tests plus 4 AI Council tests, and the Python/Excel workflow passed syntax, manifest, JavaScript, and unit-test checks. A passing mocked/local test does not establish live provider, production deployment, or multi-user isolation.
