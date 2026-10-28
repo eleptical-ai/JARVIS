@@ -33,7 +33,10 @@ Last audited: 2026-10-28. This checklist records evidence-backed status only; it
 
 ## P3 — Training and advanced roadmap
 
-- [ ] Run Eleptical LoRA training only with an appropriate GPU runtime, a reviewed/licensed dataset, and explicit compute approval.
+- [x] Add a daily Eleptical training-readiness schedule in `.github/workflows/eleptical.yml` (09:30 UTC / 15:00 India time). The CPU readiness job runs on schedule; actual fine-tuning is gated by repository Variables `ELEPTICAL_AUTO_TRAINING=true`, `ELEPTICAL_DATASET_REVIEWED=true`, and `ELEPTICAL_FREE_GPU_RUNNER_CONFIRMED=true`. Commit: `d9b76e385e2ccf1b4c4567fab97e97e0b2f421cb`. Workflow execution has not yet been verified after this change.
+- [ ] Configure and verify a self-managed/free GPU runner; no GPU has been provisioned and no paid compute is authorized.
+- [ ] Prepare a reviewed, licensed JSONL training dataset on that runner at `data/eleptical-reviewed.jsonl` (or configure `ELEPTICAL_DATASET_PATH`); verify examples, provenance, and held-out split before enabling fine-tuning.
+- [ ] Only enable automatic fine-tuning after the dataset and free/self-managed GPU are confirmed. The workflow will skip training unless all three repository Variables above are explicitly set to `true`.
 - [ ] Verify training artifacts and held-out evaluation before claiming any model training is complete.
 - [ ] Expand retrieval corpus only with provenance, license review, bounded collection, and reproducible checksums.
 - [ ] Implement additional platform integrations one at a time with official APIs, permissions, tests, and documented limitations.
