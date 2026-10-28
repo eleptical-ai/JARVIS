@@ -43,6 +43,8 @@ jobs:
           name: jarvis-android-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 1
+          retention-days: 1
 
   windows-exe:
     runs-on: windows-latest
