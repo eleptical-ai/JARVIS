@@ -13,6 +13,7 @@ Last audited: 2026-10-28. This checklist records evidence-backed status only; it
 
 - [x] Add a bounded deterministic task engine with authenticated create/list/run/cancel endpoints, per-task workspaces, atomic persisted state, resumable completed steps, bounded retries, and approval-required states for detected high-impact instructions. Code is never executed. Commit branch: `feature/autonomous-task-engine-2026-10-28`; validation passed on commit `9e375a6a569548b7a5858ef67021f70b2e8dcd9c`: the main Python CI ran 141 tests plus 4 AI Council tests successfully; the Python/Excel syntax and unit-test workflow also passed. Earlier CI run exposed a task-store isolation assertion, which was fixed and the new run passed.
 - [x] Add `/status` evidence-based completion dashboard covering the 14 roadmap categories, source files, tests, and blockers. It is a manually maintained snapshot and must be reviewed as repository evidence changes.
+- [x] Fix task-engine starter-file newline escaping and validate generated `app.py` with `ast.parse` without executing it; add positive/negative regression tests. Commits: `23eacb6e6526a5ba6c3024d58afb16b4c5dece8a`, `f9447abf43cde57cb4ae57e3c7e232377679a741`. GitHub Actions was queued at audit time; do not mark CI verified until the runs finish.
 - [ ] Extend task adapters for actual research, code drafting, and data analysis only after privacy consent, provider routing, sandboxing, and dedicated tests exist.
 
 - [ ] Verify provider routing/fallback against a real configured provider and a safe simulated provider failure.
