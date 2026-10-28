@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: read
+  actions: write
 
 jobs:
   android-apk:
@@ -38,12 +39,23 @@ jobs:
       - name: Build debug APK
         working-directory: android
         run: gradle --no-daemon assembleDebug
+      - name: Remove previous JARVIS APK artifacts to free quota
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/artifacts?per_page=100" \
+            --jq '.artifacts[] | select(.name == "jarvis-android-debug-apk") | .id' |
+          while read -r artifact_id; do
+            [ -n "$artifact_id" ] || continue
+            gh api --method DELETE "repos/${GITHUB_REPOSITORY}/actions/artifacts/$artifact_id"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: jarvis-android-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          retention-days: 1
           retention-days: 1
 
   windows-exe:
@@ -77,8 +89,20 @@ jobs:
             throw "JARVIS.exe looks unexpectedly small ($($file.Length) bytes)."
           }
           Write-Host "Verified $($file.Name), size $([math]::Round($file.Length / 1MB, 2)) MB"
+      - name: Remove previous JARVIS EXE artifacts to free quota
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $response = gh api "repos/$env:GITHUB_REPOSITORY/actions/artifacts?per_page=100" | ConvertFrom-Json
+          $oldArtifacts = @($response.artifacts | Where-Object { $_.name -eq "jarvis-windows-exe" })
+          foreach ($artifact in $oldArtifacts) {
+            gh api --method DELETE "repos/$env:GITHUB_REPOSITORY/actions/artifacts/$($artifact.id)"
+            if ($LASTEXITCODE -ne 0) { throw "Failed to delete old JARVIS EXE artifact $($artifact.id)" }
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: jarvis-windows-exe
           path: dist/JARVIS.exe
           if-no-files-found: error
+          retention-days: 1
