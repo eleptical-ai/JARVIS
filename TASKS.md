@@ -64,3 +64,24 @@ Last audited: 2026-10-28. This checklist records evidence-backed status only; it
 5. If a task requires credentials, a hosting dashboard, device access, external approval, or unavailable infrastructure, document the blocker and continue with independent work.
 6. Never expose secrets, fabricate test results, or mark features complete without evidence.
 7. Update this checklist and the roadmap as evidence changes. Report commit IDs, workflow links, verified outcomes, blockers, and a completion percentage only when calculated from explicitly defined verified checklist items.
+
+## P0 — Client IP protection / anti-reverse-engineering release work
+
+- [x] Document realistic anti-reverse-engineering limits and client/server trust boundaries in `SECURITY.md`. Commit: `76b56f76f0963efacbf2fdadf8c07a55976cdb45`.
+- [ ] Enable and verify Android R8 minification/obfuscation plus resource shrinking for a **release** build; keep debug APKs for testing only. Current workflow builds a debug APK, so no production obfuscation claim is made.
+- [ ] Establish a protected signing-key workflow and publish signed Android releases; never commit keystores or signing passwords.
+- [ ] Add Windows code signing if a trusted certificate becomes available; keep private logic and all credentials on the server regardless.
+- [ ] Add a release artifact scan for accidental secrets and verify SHA-256/signature before distribution.
+- [ ] Review public web assets: assume all shipped HTML/JS/CSS can be inspected; remove secrets and enforce sensitive authorization server-side.
+- [ ] Do not claim reverse engineering is impossible. Client-side obfuscation only raises effort and does not stop decompilation, runtime instrumentation, or traffic observation.
+
+## P0 — JARVIS / Eleptical IP protection and authorized reverse engineering
+
+- [x] Document the goal and security boundary: harden JARVIS/Eleptical against cloning and tampering; keep Eleptical's reverse-engineering work limited to owned/authorized targets and isolated analysis. Security documentation commit: `86cec94b2c01670137a464753c1e16b3b68738e4`.
+- [ ] Audit every API route and tool for server-side authentication/authorization; confirm no client-controlled flag grants privileged access.
+- [ ] Add an isolated reverse-engineering worker with no production secrets, default-deny network, read-only samples, CPU/memory/time/output limits, and explicit approval for side effects.
+- [ ] Add tests proving analysis jobs cannot access host files outside their workspace, production environment secrets, or arbitrary network destinations.
+- [ ] Keep model weights, training data, retrieval indexes, proprietary prompts/configuration, and signing keys access-controlled; audit artifact/download permissions.
+- [ ] Add secret scanning to packaged Android/Windows/web artifacts and verify release checksums/signatures.
+- [ ] Enable and verify Android release R8 obfuscation; establish signed release builds without committing signing material.
+- [ ] Document that obfuscation raises cost but does not make reverse engineering impossible; never market the system as unbreakable.
