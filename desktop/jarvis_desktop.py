@@ -53,12 +53,12 @@ class JarvisDesktop:
         if not alias:
             return
         try:
-            preview = launch_app(alias, confirmed=False)
+            preview = launch_app(alias)
             if preview.get("status") == "approval_required":
                 if not messagebox.askyesno("Confirm action", f"Open {preview['app']} on this computer?", parent=self.root):
                     self.status.configure(text="Cancelled")
                     return
-            self.show_local_result("Windows tool", launch_app(alias, confirmed=True))
+            self.show_local_result("Windows tool", launch_app(alias, approval_token=preview['approval_token']))
         except Exception as exc:
             messagebox.showerror("Could not open app", str(exc), parent=self.root)
 
@@ -67,12 +67,12 @@ class JarvisDesktop:
         if not url:
             return
         try:
-            preview = open_website(url, confirmed=False)
+            preview = open_website(url)
             if preview.get("status") == "approval_required":
                 if not messagebox.askyesno("Confirm action", f"Open this site?\n{preview['url']}", parent=self.root):
                     self.status.configure(text="Cancelled")
                     return
-            self.show_local_result("Browser tool", open_website(url, confirmed=True))
+            self.show_local_result("Browser tool", open_website(url, approval_token=preview['approval_token']))
         except Exception as exc:
             messagebox.showerror("Website not allowed", str(exc), parent=self.root)
 
@@ -81,13 +81,13 @@ class JarvisDesktop:
         if not shortcut:
             return
         try:
-            preview = keyboard_shortcut(shortcut, confirmed=False)
+            preview = keyboard_shortcut(shortcut)
             if preview.get("status") == "approval_required":
                 if not messagebox.askyesno("Confirm keyboard action",
                     f"Send {preview['shortcut']} to the currently focused window?", parent=self.root):
                     self.status.configure(text="Cancelled")
                     return
-            self.show_local_result("Keyboard automation", keyboard_shortcut(shortcut, confirmed=True))
+            self.show_local_result("Keyboard automation", keyboard_shortcut(shortcut, approval_token=preview['approval_token']))
         except Exception as exc:
             messagebox.showerror("Keyboard automation unavailable", str(exc), parent=self.root)
 
@@ -113,14 +113,14 @@ class JarvisDesktop:
         if sheet is None or cell is None or value is None:
             return
         try:
-            preview = update_excel_cell(path, sheet, cell, value, confirmed=False)
-            details = (f"Workbook: {preview['filename']}\\nSheet: {preview['sheet']}\\n"
-                       f"Cell: {preview['cell']}\\nOld value: {preview['old_value']}\\n"
-                       f"New value: {preview['new_value']}\\n\\nA timestamped backup will be created. Continue?")
+            preview = update_excel_cell(path, sheet, cell, value)
+            details = (f"Workbook: {preview['filename']}\nSheet: {preview['sheet']}\n"
+                       f"Cell: {preview['cell']}\nOld value: {preview['old_value']}\n"
+                       f"New value: {preview['new_value']}\n\nA timestamped backup will be created. Continue?")
             if not messagebox.askyesno("Confirm Excel edit", details, parent=self.root):
                 self.status.configure(text="Excel edit cancelled")
                 return
-            self.show_local_result("Excel edit", update_excel_cell(path, sheet, cell, value, confirmed=True))
+            self.show_local_result("Excel edit", update_excel_cell(path, sheet, cell, value, approval_token=preview['approval_token']))
         except Exception as exc:
             messagebox.showerror("Excel edit failed", str(exc), parent=self.root)
 
@@ -177,7 +177,7 @@ class JarvisDesktop:
                 lines.append(f"{item['category'].title()} ({item['feedback_count']}): {item['suggestion']}")
             output.configure(state="normal")
             output.delete("1.0", "end")
-            output.insert("1.0", "\\n".join(lines))
+            output.insert("1.0", "\n".join(lines))
             output.configure(state="disabled")
 
         def save_entry():
