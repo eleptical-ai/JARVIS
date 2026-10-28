@@ -120,6 +120,21 @@ class TaskEngineTests(unittest.TestCase):
         self.assertEqual(reloaded["status"], "completed")
         self.assertEqual((self.workspace / "app.py").read_text(), "# existing verified output")
 
+    def test_cancellation_during_final_step_is_not_overwritten(self):
+        task = self.store.create("Explain something", str(self.workspace))
+        original = self.store._execute_step
+
+        def cancel_while_step_runs(action, step, workspace):
+            result = original(action, step, workspace)
+            self.store.cancel(task["task_id"])
+            return result
+
+        with patch.object(self.store, "_execute_step", side_effect=cancel_while_step_runs):
+            result = self.store.run(task["task_id"], max_retries=0)
+
+        self.assertEqual(result["status"], "cancelled")
+        self.assertEqual(result["steps"][0]["status"], "completed")
+
     def test_secret_like_assignments_are_redacted_from_persisted_instruction(self):
         task = self.store.create("Write a note with API_KEY=supersecretvalue", str(self.workspace))
         raw = (self.root / "tasks.json").read_text(encoding="utf-8")
