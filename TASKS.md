@@ -64,3 +64,10 @@ Last audited: 2026-10-28. This checklist records evidence-backed status only; it
 5. If a task requires credentials, a hosting dashboard, device access, external approval, or unavailable infrastructure, document the blocker and continue with independent work.
 6. Never expose secrets, fabricate test results, or mark features complete without evidence.
 7. Update this checklist and the roadmap as evidence changes. Report commit IDs, workflow links, verified outcomes, blockers, and a completion percentage only when calculated from explicitly defined verified checklist items.
+
+
+## Security automation update — 2026-10-28
+
+- [x] Added `.github/workflows/security-checks.yml` on branch `security/free-scanning-2026-10-28`: weekly/manual/push/PR security scanning with pinned Gitleaks, pip-audit, and Bandit versions; read-only repository permissions; bounded report retention.
+- [ ] First Actions run pending. Do not mark secret scanning, dependency audit, or static analysis verified until the workflow actually runs and findings are triaged.
+- [ ] Confirm tool installation and scanner exit behavior on GitHub Actions; review reports and remediate findings without suppressing tests or disabling security checks.
