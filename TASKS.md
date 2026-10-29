@@ -94,3 +94,16 @@ The implementation currently provides a guarded local-transcript-to-retrieval-da
 
 - [x] GitHub Actions Eleptical CI verified on commit `d4d481881439374d61a6000a5a171e289ad5016d`: the **Unit tests (cloud CPU runner)** job completed successfully, including `tests.test_youtube_transcript_ingest`. Run: https://github.com/vivekshende812/JARVIS/actions/runs/40902099397. This verifies the CI test job, not live YouTube ingestion, GPU training, or model quality.
 - [ ] Check the remaining workflow run conclusion and separately repair the unrelated JARVIS Python/Excel workflow failure: its log shows the existing “Check JARVIS web inline JavaScript syntax” step failed before unit tests ran. Run: https://github.com/vivekshende812/JARVIS/actions/runs/40902071563.
+
+
+### Video learning implementation — 2026-10-29
+
+- [x] Add original, concise neural-network study notes tied to the selected 3Blue1Brown video in `data/learning/neural_networks_intro.jsonl`. Commit: `a961f449ef83d0f0569d5f80a723585dbd87be23`.
+- [x] Add a regression test that indexes the note into a temporary SQLite FTS index and retrieves it with source attribution. Commit: `660958d990e2e30d0235219c4aa30c952fceacdf`.
+- [x] Add the test and learning-data path to Eleptical CI filters and test command. Commit: `47f73fe23a47088171ed2530ee6f8d50fd775d65`.
+- [x] Document the starter note and local indexing/search commands. Commit: `55dc78285d2129e561d0555e4bbe033451de0eb2`.
+- [ ] Verify the newest CI run and repair any failures.
+- [ ] Process an authorized creator-provided transcript and validate transcript-level retrieval.
+- [ ] Fine-tune only after rights review, a human-reviewed dataset, a verified GPU runner, and held-out evaluation.
+
+The starter note is an original summary for retrieval, not a downloaded video or transcript. It does not prove that JARVIS played the video, and it is not used as fine-tuning data. No model weights have been trained.
