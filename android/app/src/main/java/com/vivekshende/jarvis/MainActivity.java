@@ -133,7 +133,8 @@ public class MainActivity extends Activity {
                 });
             }
         });
-        content.addView(webView,new LinearLayout.LayoutParams(-1,0,1));
+        root.removeViewAt(1);
+        root.addView(webView, 1, new LinearLayout.LayoutParams(-1, 0, 1));
         webView.loadUrl(APP_URL);
     }
 
