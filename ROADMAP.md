@@ -94,3 +94,28 @@ Goal: discover relevant conversations or communities and help prepare thoughtful
 ## Definition of “complete”
 
 JARVIS is release-ready only after automated checks pass, live cloud chat works, the deployed web/API flows are verified, and supported clients are tested on target devices. Features dependent on external provider keys, platform approvals, or quotas must be clearly documented.
+
+
+## 6. ECC-compatible development skills
+
+**Status:** Initial read-only adapter implemented on `feature/ecc-safe-skill-adapter`; tests and CI are pending. This is not a completed ECC runtime integration.
+
+- [x] Add a local `SKILL.md` catalog/read adapter with bounded file sizes and skill count.
+- [x] Reject unsafe names, duplicate skill names, and paths that resolve outside the selected root.
+- [x] Treat skill Markdown as untrusted reference text; never execute skill scripts, hooks, shell, or MCP configuration.
+- [x] Document local setup, licensing review, and current limitations in `docs/ECC_INTEGRATION.md`.
+- [ ] Run the adapter regression tests and full existing Python CI suite.
+- [ ] Review exact ECC skill(s) and license before copying any upstream content into JARVIS.
+- [ ] Add opt-in UI/task-orchestrator integration only after tests and prompt-injection review.
+- [ ] Verify GitHub Actions on the feature branch and open a pull request for human review.
+
+
+## ECC-compatible skill adapter
+
+- [x] Add a read-only catalog for local Markdown skills with file/count/context limits.
+- [x] Enforce safe names, duplicate rejection, and resolved-path containment.
+- [x] Mark skill content as untrusted reference text; do not execute scripts, hooks, or MCP configuration.
+- [x] Add adapter documentation and unit tests.
+- [x] Run the full regression suite and verify feature-branch Actions (JARVIS tests run 40851752599 passed).
+- [ ] Review specific upstream ECC skills and license before importing any content.
+- [ ] Add optional task-orchestrator/UI integration after security and regression review.
