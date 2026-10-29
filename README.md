@@ -64,6 +64,10 @@ The workflow runs only when manually dispatched, has read-only repository permis
 
 The Windows desktop client includes a **Self-improvement** panel. It records feedback you explicitly enter in `~/.jarvis/self_improvement.json` (or the path set by `JARVIS_IMPROVEMENT_FILE`) and groups recurring themes into suggestions for regression tests and workflow improvements. The journal is bounded to 200 entries and 2,000 characters per entry. It is local-only and does not store chat transcripts, call an AI provider, edit source code, execute commands, or upload feedback. Review suggestions, then make code changes separately with a backup and tests; keep security and approval gates enabled.
 
+## Evidence-first fact checking
+
+The allow-listed `fact_check` tool searches a public claim and an official-source query, deduplicates links, notes distinct domains and possible primary-source candidates, and returns evidence links plus next verification steps. It deliberately returns `unverified` rather than calling a claim true or false from search snippets alone. Search failure is reported as unavailable; no results do not imply a claim is false. The feature is a research aid, not a substitute for opening primary sources or expert review on high-impact medical, legal, financial, or safety claims.
+
 ## AI provider configuration
 
 The cloud gateway supports `openai_compatible`, `anthropic`, `openai_responses`, and `hybrid` provider modes. The hybrid router can try configured providers in sequence and automatically fail over when a provider errors or returns an empty answer.
