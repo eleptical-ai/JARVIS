@@ -89,6 +89,7 @@ jobs:
           tests.test_eleptical_router_knowledge
           tests.test_eleptical_model_router
           tests.test_eleptical_dataset_audit
+          tests.test_youtube_transcript_ingest
 
   training-readiness:
     name: Scheduled training readiness (no GPU allocation)
