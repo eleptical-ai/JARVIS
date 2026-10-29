@@ -67,7 +67,7 @@ def fetch_summary(title: str, lang: str = "en") -> dict:
     source = re.sub(r"\s+", " ", source).strip()
     if not source:
         raise ValueError(f"No usable article text returned for {title!r}")
-    canonical = article.get("html_url") or f"https://{lang}.wikipedia.org/wiki/{encoded}"
+    canonical = f"https://{lang}.wikipedia.org/wiki/{encoded}"
     page_title = article.get("title") or title
     license_data = article.get("license") if isinstance(article.get("license"), dict) else {}
     license_title = license_data.get("title") if isinstance(license_data.get("title"), str) else ""
