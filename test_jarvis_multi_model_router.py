@@ -102,7 +102,7 @@ class HybridRouterTests(unittest.TestCase):
             "Solve this probability equation": "math_reasoning",
             "Translate this into Japanese": "multilingual",
             "Brainstorm a short story": "creative",
-            "Summarize this simple task cheaply": "research",  # research keyword has precedence
+            "Summarize this simple task cheaply": "low_cost",
         }
         for message, expected in cases.items():
             with self.subTest(message=message):
