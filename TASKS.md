@@ -73,6 +73,6 @@ Last audited: 2026-10-28. This checklist records evidence-backed status only; it
 - [x] Reject duplicate names and paths resolving outside the configured root.
 - [x] Add `test_jarvis_ecc_adapter.py` for discovery, context boundaries, traversal, duplicates, size limits, symlinks, and validation.
 - [x] Add the adapter tests to the JARVIS CI compile and unit-test commands.
-- [ ] Execute the adapter and full regression suites; resolve failures.
-- [ ] Verify GitHub Actions on this branch and open a PR for review.
+- [x] Execute the adapter and full regression suites; GitHub Actions run 40851752599 completed successfully.
+- [x] Verify GitHub Actions on this branch and open PR #41 for review; initial checks passed.
 - [ ] Review exact ECC skill contents and license before importing upstream material.
