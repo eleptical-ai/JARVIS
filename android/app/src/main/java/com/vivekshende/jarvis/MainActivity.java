@@ -28,6 +28,11 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         getWindow().setStatusBarColor(Color.rgb(8, 13, 27));
         getWindow().setNavigationBarColor(Color.rgb(8, 13, 27));
+        if (android.os.Build.VERSION.SDK_INT >= 23
+                && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[] { android.Manifest.permission.RECORD_AUDIO }, 702);
+        }
         showHome();
     }
 
@@ -59,7 +64,18 @@ public class MainActivity extends Activity {
         root.addView(status); setContentView(root);
     }
 
+    private void disposeWebView() {
+        if (webView != null) {
+            webView.stopLoading();
+            webView.setWebChromeClient(null);
+            webView.setWebViewClient(new WebViewClient());
+            webView.destroy();
+            webView = null;
+        }
+    }
+
     private void showHome() {
+        disposeWebView();
         stopMedia();
         base("OFFLINE + ONLINE");
         content.addView(text("Your assistant, even when the network is unavailable", 22, Color.WHITE));
@@ -75,6 +91,7 @@ public class MainActivity extends Activity {
     }
 
     private void showOnline() {
+        disposeWebView();
         stopMedia();
         base("ONLINE DASHBOARD");
         status.setText("Connecting to secure JARVIS web app…");
@@ -101,7 +118,20 @@ public class MainActivity extends Activity {
                 try { startActivityForResult(params.createIntent(),PICK_UPLOAD); return true; }
                 catch(Exception e) { uploadCallback=null; return false; }
             }
-            @Override public void onPermissionRequest(PermissionRequest request) { request.deny(); }
+            @Override public void onPermissionRequest(PermissionRequest request) {
+                runOnUiThread(() -> {
+                    Uri origin = Uri.parse(request.getOrigin().toString());
+                    boolean trusted = "https".equals(origin.getScheme())
+                        && ("jarvis-zv7efv.v2.appdeploy.ai".equals(origin.getHost())
+                            || "jarvis-cloud-0s16.onrender.com".equals(origin.getHost()));
+                    if (trusted && request.getResources().length == 1
+                            && PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(request.getResources()[0])
+                            && android.os.Build.VERSION.SDK_INT >= 23
+                            && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                        request.grant(new String[] { PermissionRequest.RESOURCE_AUDIO_CAPTURE });
+                    } else request.deny();
+                });
+            }
         });
         content.addView(webView,new LinearLayout.LayoutParams(-1,0,1));
         webView.loadUrl(APP_URL);
@@ -216,7 +246,7 @@ public class MainActivity extends Activity {
     }
     @Override protected void onDestroy() {
         if(uploadCallback!=null) uploadCallback.onReceiveValue(null);
-        if(webView!=null) { webView.stopLoading(); webView.destroy(); }
+        disposeWebView();
         stopMedia(); super.onDestroy();
     }
 }
