@@ -7,7 +7,7 @@ class ToolRegistryTests(unittest.TestCase):
     def test_tool_catalog(self):
         names = {item["name"] for item in registry.list_tools()}
         self.assertTrue({"calculator", "date_time", "text_stats", "json_format",
-                         "url_validate", "unit_convert", "text_sha256", "wiki_search", "web_search", "csv_inspect", "document_extract", "reverse_engineering", "reverse_engagement"}.issubset(names))
+                         "url_validate", "unit_convert", "text_sha256", "wiki_search", "web_search", "csv_inspect", "document_extract", "reverse_engineering", "reverse_engagement", "onion_fetch"}.issubset(names))
 
     def test_calculator(self):
         result = registry.run_tool("calculator", {"expression": "(12 + 8) * 3"})
@@ -46,6 +46,17 @@ class ToolRegistryTests(unittest.TestCase):
     def test_json_formatter(self):
         result = registry.run_tool("json_format", {"json": '{"ok":true,"count":2}'})
         self.assertIn('"ok": true', result["result"]["formatted"])
+
+    def test_onion_fetch_rejects_non_onion_destinations(self):
+        with self.assertRaises(ValueError):
+            registry.run_tool("onion_fetch", {"url": "https://example.com/"})
+
+    def test_onion_fetch_requires_explicit_tor_proxy(self):
+        import os
+        from unittest.mock import patch
+        with patch.dict(os.environ, {}, clear=True):
+            with self.assertRaisesRegex(RuntimeError, "tor_gateway_not_configured"):
+                registry.run_tool("onion_fetch", {"url": "http://example.onion/"})
 
     def test_url_parser_does_not_fetch(self):
         result = registry.run_tool("url_validate", {"url": "https://example.com/path"})
