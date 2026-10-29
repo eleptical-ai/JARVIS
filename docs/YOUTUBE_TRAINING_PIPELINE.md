@@ -50,9 +50,21 @@ Do not treat this placeholder as permission. Set rights_verified=true and review
 
 For authorized local transcript files, run `python youtube_transcript_ingest.py --transcript path/to/creator-provided.vtt --manifest path/to/source-manifest.json --output data/youtube-retrieval.jsonl`. This script never fetches a URL and never creates training examples. Then index the retrieval records with `python eleptical_knowledge_search.py index --input data/youtube-retrieval.jsonl --db data/eleptical_knowledge.sqlite`. Review the records before using them in a production assistant. For fine-tuning, create a separate human-reviewed prompt/response JSONL with provenance and license fields and run the dataset audit described above.
 
+## First lesson: neural networks
+
+A short original study note for [3Blue1Brown's neural-network introduction](https://www.youtube.com/watch?v=aircAruvnKk) is now stored at `data/learning/neural_networks_intro.jsonl`. It contains a concise explanation of neurons, layers, weights/biases, activation functions, and video-outline timestamps. It is explicitly marked retrieval-only; it is **not** a transcript, does not assert a license for the source video, and is not a fine-tuning dataset. The new regression test verifies that the note can be indexed and found through the SQLite retrieval search. This is a first small learning-note integration, not proof JARVIS played the video or trained model weights.
+
+To index the note locally after cloning the repo:
+
+```bash
+python eleptical_knowledge_search.py index --input data/learning/neural_networks_intro.jsonl --db data/eleptical_knowledge.sqlite
+python eleptical_knowledge_search.py search --query "weights biases" --db data/eleptical_knowledge.sqlite
+```
+
 ## Status
 
-- [ ] Choose and authorize the first video set.
+- [x] Add an original, retrieval-only study note for the neural-network introductory video; do not represent it as video ingestion or fine-tuning data.
+- [ ] Choose and authorize a first video set for transcript-level ingestion.
 - [ ] Supply authorized transcript/caption files and source/permission records.
 - [x] Add a local-only transcript importer with explicit rights/review gates, source attribution, and SHA-256 provenance (unit tests added; CI run still needs confirmation).
 - [ ] Supply a real authorized transcript and manifest; build and review retrieval documents.
@@ -60,5 +72,6 @@ For authorized local transcript files, run `python youtube_transcript_ingest.py 
 - [ ] Confirm a free/self-managed GPU runner and run the gated training workflow.
 - [ ] Evaluate the resulting adapter on held-out questions and publish run metrics/checksums.
 - [ ] Integrate approved retrieval records into the deployed JARVIS knowledge pipeline and verify end-to-end behavior.
+- [ ] Verify the new video-learning note and retrieval test in GitHub Actions after commit `47f73fe23a47088171ed2530ee6f8d50fd775d65`.
 
 **Current status:** this document defines the safe pipeline. It does not mean YouTube videos have been ingested or Eleptical weights have been trained.
