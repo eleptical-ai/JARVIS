@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   wikipedia-refresh:
-    name: Refresh Wikipedia (${ matrix.language })
+    name: Refresh Wikipedia (${{ matrix.language }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -36,7 +36,7 @@ jobs:
           python-version: "3.11"
       - name: Collect a small, bounded topic set
         env:
-          LANGUAGE: ${ matrix.language }
+          LANGUAGE: ${{ matrix.language }}
         run: |
           mkdir -p data/knowledge-refresh
           if [ "$LANGUAGE" = "hi" ]; then
@@ -49,7 +49,7 @@ jobs:
           python wikipedia_knowledge_ingest.py "${args[@]}" --language "$LANGUAGE" --per-topic 2 --delay 0.5 --output "data/knowledge-refresh/wikipedia-$LANGUAGE.jsonl" --index-db "data/knowledge-refresh/eleptical-$LANGUAGE.sqlite"
       - name: Smoke-test retrieval index
         env:
-          LANGUAGE: ${ matrix.language }
+          LANGUAGE: ${{ matrix.language }}
         run: |
           python - <<'PY'
           import os
@@ -59,7 +59,8 @@ jobs:
           db = f"data/knowledge-refresh/eleptical-{language}.sqlite"
           if not Path(db).is_file():
               raise SystemExit("Knowledge database was not created")
-          rows = search(db, "science mathematics", limit=3)
+          query = "विज्ञान" if language == "hi" else "science"
+          rows = search(db, query, limit=3)
           if not rows:
               raise SystemExit("Knowledge index smoke test returned no results")
           print(f"Retrieval smoke test passed for {language}: {len(rows)} result(s)")
@@ -69,10 +70,10 @@ jobs:
       - name: Upload refresh data and searchable index
         uses: actions/upload-artifact@v4
         with:
-          name: wikipedia-knowledge-${ matrix.language }-${ github.run_id }
+          name: wikipedia-knowledge-${{ matrix.language }}-${{ github.run_id }}
           path: |
-            data/knowledge-refresh/wikipedia-${ matrix.language }.jsonl
-            data/knowledge-refresh/eleptical-${ matrix.language }.sqlite
+            data/knowledge-refresh/wikipedia-${{ matrix.language }}.jsonl
+            data/knowledge-refresh/eleptical-${{ matrix.language }}.sqlite
           if-no-files-found: error
           retention-days: 14
 
@@ -119,7 +120,7 @@ jobs:
       - name: Upload authorized transcript index or empty-run report
         uses: actions/upload-artifact@v4
         with:
-          name: youtube-knowledge-${ github.run_id }
+          name: youtube-knowledge-${{ github.run_id }}
           path: data/knowledge-refresh/
           if-no-files-found: error
           retention-days: 14
