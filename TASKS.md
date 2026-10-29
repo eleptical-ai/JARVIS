@@ -64,3 +64,15 @@ Last audited: 2026-10-28. This checklist records evidence-backed status only; it
 5. If a task requires credentials, a hosting dashboard, device access, external approval, or unavailable infrastructure, document the blocker and continue with independent work.
 6. Never expose secrets, fabricate test results, or mark features complete without evidence.
 7. Update this checklist and the roadmap as evidence changes. Report commit IDs, workflow links, verified outcomes, blockers, and a completion percentage only when calculated from explicitly defined verified checklist items.
+
+
+## ECC adapter implementation batch
+
+- [x] Add `jarvis_ecc_adapter.py` for read-only `SKILL.md` discovery and retrieval.
+- [x] Bound file size, catalog size, context size, and accepted skill names.
+- [x] Reject duplicate names and paths resolving outside the configured root.
+- [x] Add `test_jarvis_ecc_adapter.py` for discovery, context boundaries, traversal, duplicates, size limits, symlinks, and validation.
+- [x] Add the adapter tests to the JARVIS CI compile and unit-test commands.
+- [ ] Execute the adapter and full regression suites; resolve failures.
+- [ ] Verify GitHub Actions on this branch and open a PR for review.
+- [ ] Review exact ECC skill contents and license before importing upstream material.
