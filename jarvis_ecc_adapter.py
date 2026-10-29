@@ -31,7 +31,7 @@ def _metadata(content: str, fallback_name: str) -> tuple[str, str]:
         key, sep, raw_value = line.partition(":")
         if not sep:
             continue
-        value = raw_value.strip().strip("\\"' ")
+        value = raw_value.strip().strip(chr(34) + "'" + " ")
         if key.strip() == "name" and value:
             name = value
         elif key.strip() == "description" and value:
