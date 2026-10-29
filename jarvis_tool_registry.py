@@ -463,6 +463,7 @@ _TOOLS = {
     "csv_inspect": {"description": "Inspect CSV headers, row count, and a preview of up to 10 rows", "input": {"csv": "string"}, "run": _csv_inspect},
     "document_extract": {"description": "Extract text from bounded TXT, Markdown, CSV, JSON, DOCX, HTML, XML or best-effort text PDF uploads", "input": {"filename": "string", "content_base64": "base64 string"}, "run": _document_extract},
     "web_search": {"description": "Search the public web through DuckDuckGo HTML results", "input": {"query": "string", "limit": "integer 1-10"}, "run": _web_search},
+    "onion_fetch": {"description": "Read-only fetch of a public .onion page through an explicitly configured Tor HTTP proxy; HTML/text only, no redirects or downloads", "input": {"url": "absolute HTTP(S) .onion URL"}, "run": lambda args: __import__("jarvis_onion_gateway").onion_fetch(args)},
     "wiki_search": {"description": "Search Wikipedia articles over the public MediaWiki API", "input": {"query": "string", "limit": "integer 1-10"}, "run": _wiki_search},
     "url_validate": {"description": "Validate and parse an HTTP(S) URL without making a network request", "input": {"url": "string"}, "run": _url_validate},
     "reverse_engineering": {"description": "Safely inspect a supplied file (max 5 MiB): identify format, calculate hashes, extract printable strings, and preview ZIP/APK metadata without executing it", "input": {"filename": "string", "content_base64": "base64 string"}, "run": _reverse_engineering},
