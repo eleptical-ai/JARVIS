@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, feature/autonomous-task-engine-2026-10-28]
   workflow_dispatch:
 
 permissions:
