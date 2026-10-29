@@ -453,7 +453,13 @@ def _url_validate(args: dict) -> dict:
             "port": parsed.port, "path": parsed.path or "/"}
 
 
-_TOOLS = {
+_def _fact_check(args: dict) -> dict:
+    """Search for a factual claim and return evidence links without inventing a verdict."""
+    from jarvis_fact_check import fact_check_claim
+    return fact_check_claim(args.get("claim", ""), limit=args.get("limit", 5))
+
+
+TOOLS = {
     "calculator": {"description": "Evaluate a bounded arithmetic expression", "input": {"expression": "string"}, "run": _calculator},
     "date_time": {"description": "Return the server's local date, time, and timezone", "input": {}, "run": _date_time},
     "text_stats": {"description": "Count characters, words, lines, and approximate sentences", "input": {"text": "string"}, "run": _text_stats},
@@ -463,6 +469,7 @@ _TOOLS = {
     "csv_inspect": {"description": "Inspect CSV headers, row count, and a preview of up to 10 rows", "input": {"csv": "string"}, "run": _csv_inspect},
     "document_extract": {"description": "Extract text from bounded TXT, Markdown, CSV, JSON, DOCX, HTML, XML or best-effort text PDF uploads", "input": {"filename": "string", "content_base64": "base64 string"}, "run": _document_extract},
     "web_search": {"description": "Search the public web through DuckDuckGo HTML results", "input": {"query": "string", "limit": "integer 1-10"}, "run": _web_search},
+    "fact_check": {"description": "Gather public web evidence for a claim; returns cautious unverified status, sources, and cross-check steps", "input": {"claim": "string", "limit": "integer 1-10"}, "run": _fact_check},
     "wiki_search": {"description": "Search Wikipedia articles over the public MediaWiki API", "input": {"query": "string", "limit": "integer 1-10"}, "run": _wiki_search},
     "url_validate": {"description": "Validate and parse an HTTP(S) URL without making a network request", "input": {"url": "string"}, "run": _url_validate},
     "reverse_engineering": {"description": "Safely inspect a supplied file (max 5 MiB): identify format, calculate hashes, extract printable strings, and preview ZIP/APK metadata without executing it", "input": {"filename": "string", "content_base64": "base64 string"}, "run": _reverse_engineering},
