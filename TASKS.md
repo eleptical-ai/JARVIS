@@ -11,6 +11,12 @@ Last audited: 2026-10-28. This checklist records evidence-backed status only; it
 
 ## P1 — Core product reliability
 
+- [x] Add evidence-first `fact_check` tool and regression tests on `feature/fact-check-engine` (PR #46); verdict remains unverified from snippets alone.
+- [x] Include fact-check module/tests in the CI compile and unit-test commands.
+- [ ] Confirm the GitHub Actions run for the PR passes; current run result has not been observed.
+- [ ] Add safe source-page retrieval and corroboration only with redirect/DNS/IP SSRF defenses, response/time limits, and tests.
+
+
 - [ ] Verify provider routing/fallback against a real configured provider and a safe simulated provider failure.
 - [ ] Bound and test request costs, output sizes, retries, timeouts, rate limits, and concurrent task/resource use.
 - [ ] Verify authentication/authorization for every protected API route and tool execution path.
