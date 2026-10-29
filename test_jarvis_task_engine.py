@@ -120,6 +120,18 @@ class TaskEngineTests(unittest.TestCase):
         self.assertEqual(reloaded["status"], "completed")
         self.assertEqual((self.workspace / "app.py").read_text(), "# existing verified output")
 
+    def test_concurrent_run_is_rejected_while_task_lock_is_held(self):
+        task = self.store.create("Explain something", str(self.workspace))
+        lock_path = self.store.path.with_name(self.store.path.name + "." + task["task_id"] + ".run.lock")
+        import fcntl
+        with open(lock_path, "a+") as handle:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            try:
+                with self.assertRaisesRegex(engine.TaskError, "task_already_running"):
+                    self.store.run(task["task_id"])
+            finally:
+                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+
     def test_secret_like_assignments_are_redacted_from_persisted_instruction(self):
         task = self.store.create("Write a note with API_KEY=supersecretvalue", str(self.workspace))
         raw = (self.root / "tasks.json").read_text(encoding="utf-8")
