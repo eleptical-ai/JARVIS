@@ -3,7 +3,7 @@ services:
     name: jarvis-cloud
     runtime: python
     plan: free
-    buildCommand: "python -m py_compile jarvis_agent_core_v3.py jarvis_tool_registry.py jarvis_cloud.py jarvis_openai_responses.py test_jarvis_openai_responses.py test_jarvis_multi_model_router.py test_agent_core_v3.py test_cloud_gateway.py test_jarvis_tool_registry.py test_jarvis_cloud_api.py && python -m unittest -v test_agent_core_v3 test_cloud_gateway test_jarvis_tool_registry test_jarvis_cloud_api test_security_hardening test_jarvis_openai_responses test_jarvis_multi_model_router"
+    buildCommand: "python -m py_compile jarvis_agent_core_v3.py jarvis_tool_registry.py jarvis_cloud.py jarvis_openai_responses.py jarvis_task_engine.py jarvis_task_worker.py test_jarvis_task_engine.py test_jarvis_task_api.py test_jarvis_task_worker.py test_jarvis_openai_responses.py test_jarvis_multi_model_router.py test_agent_core_v3.py test_cloud_gateway.py test_jarvis_tool_registry.py test_jarvis_cloud_api.py && python -m unittest -v test_agent_core_v3 test_cloud_gateway test_jarvis_tool_registry test_jarvis_cloud_api test_security_hardening test_jarvis_task_engine test_jarvis_task_api test_jarvis_task_worker test_jarvis_openai_responses test_jarvis_multi_model_router"
     startCommand: "python jarvis_cloud.py"
     healthCheckPath: /api/health
     envVars:
