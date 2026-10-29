@@ -1,5 +1,15 @@
 # JARVIS Roadmap
 
+## Continuous task worker — implementation in review (2026-10-29)
+
+- [x] Add an opt-in polling worker with a configurable one-second default interval, heartbeat, bounded retries for transient loop errors, and graceful stop handling.
+- [x] Add per-task process locks and cross-process journal mutation locks on POSIX hosts to reduce duplicate execution and lost updates.
+- [x] Keep high-impact tasks behind the existing approval gate; worker does not invoke AI or execute generated code.
+- [ ] Verify the new worker and concurrency tests in GitHub Actions before merging.
+- [ ] Migrate task persistence to a shared durable queue before deploying the worker as a separate Render service.
+- [ ] Verify on an always-on host; the default Render free web service can sleep and does not guarantee 24/7 execution.
+
+
 This roadmap tracks completion evidence, not just implementation. A checked item means the stated work has been completed; deployment and device checks remain separate.
 
 ## Current verified snapshot — 2026-10-22
