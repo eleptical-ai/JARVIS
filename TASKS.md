@@ -1,5 +1,15 @@
 # JARVIS Completion Tasks
 
+## Continuous worker — implementation in review (2026-10-29)
+
+- [x] Add an opt-in continuous task consumer with configurable polling (default 1 second), heartbeat, and graceful shutdown.
+- [x] Add POSIX cross-process locking around task runs and journal mutations to reduce duplicate work and lost updates.
+- [x] Add worker-specific tests for polling configuration, resumable tasks, approval gating, heartbeat, and stop behavior.
+- [ ] Verify CI for the worker branch and fix any failures before merge.
+- [ ] Implement a shared durable PostgreSQL/Valkey queue before using separate Render web and worker services; the current JSON journal is local-file based.
+- [ ] Obtain explicit approval before enabling any paid always-on hosting or managed queue.
+
+
 Last audited: 2026-10-28. This checklist records evidence-backed status only; it is not a claim that JARVIS is production-complete.
 
 ## P0 — Release blockers
