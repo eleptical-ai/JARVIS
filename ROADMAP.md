@@ -108,3 +108,14 @@ JARVIS is release-ready only after automated checks pass, live cloud chat works,
 - [ ] Review exact ECC skill(s) and license before copying any upstream content into JARVIS.
 - [ ] Add opt-in UI/task-orchestrator integration only after tests and prompt-injection review.
 - [ ] Verify GitHub Actions on the feature branch and open a pull request for human review.
+
+
+## ECC-compatible skill adapter
+
+- [x] Add a read-only catalog for local Markdown skills with file/count/context limits.
+- [x] Enforce safe names, duplicate rejection, and resolved-path containment.
+- [x] Mark skill content as untrusted reference text; do not execute scripts, hooks, or MCP configuration.
+- [x] Add adapter documentation and unit tests.
+- [ ] Run the full regression suite and verify feature-branch Actions.
+- [ ] Review specific upstream ECC skills and license before importing any content.
+- [ ] Add optional task-orchestrator/UI integration after security and regression review.
