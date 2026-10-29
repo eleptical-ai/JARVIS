@@ -111,12 +111,12 @@ def detect_capability(message: str) -> str:
     """Classify the request for provider preference only; this is not a safety decision."""
     text = message.casefold()
     patterns = (
-        ("coding", r"\b(refactor|codebase|pull request|multi.?file|debug|programming|implement|repository|github|coding|bug|unit test|sql)\\b"),
-        ("research", r"\b(deep research|research|sources|citations|latest|compare studies|fact.?check|web search)\\b"),
-        ("math_reasoning", r"\b(prove|theorem|equation|math|calculate|probability|derive|logic puzzle|reasoning)\\b"),
-        ("multilingual", r"\b(translate|translation|hindi|hinglish|japanese|chinese|korean|russian|multilingual)\\b"),
-        ("creative", r"\b(story|poem|brainstorm|creative|write a script|marketing copy|tagline|fiction)\\b"),
-        ("low_cost", r"\b(cheap|low.?cost|routine|summari[sz]e|classify|extract|simple task)\\b"),
+        ("coding", r"\b(refactor|codebase|pull request|multi.?file|debug|programming|implement|repository|github|coding|bug|unit test|sql)\b"),
+        ("research", r"\b(deep research|research|sources|citations|latest|compare studies|fact.?check|web search)\b"),
+        ("math_reasoning", r"\b(prove|theorem|equation|math|calculate|probability|derive|logic puzzle|reasoning)\b"),
+        ("multilingual", r"\b(translate|translation|hindi|hinglish|japanese|chinese|korean|russian|multilingual)\b"),
+        ("creative", r"\b(story|poem|brainstorm|creative|write a script|marketing copy|tagline|fiction)\b"),
+        ("low_cost", r"\b(cheap|low.?cost|routine|summari[sz]e|classify|extract|simple task)\b"),
     )
     for capability, pattern in patterns:
         if re.search(pattern, text, flags=re.IGNORECASE):
