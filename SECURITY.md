@@ -1,6 +1,6 @@
 # JARVIS Security Notes
 
-Updated: 25 October 2026
+Updated: 29 October 2026
 
 This file records code-level hardening and remaining release risks. Passing automated tests is not a substitute for a full penetration test or a live deployment review.
 
@@ -22,10 +22,11 @@ This file records code-level hardening and remaining release risks. Passing auto
 - Keep the local core bound to loopback unless remote access is deliberately configured behind authentication and a firewall.
 - Configure `JARVIS_LOCAL_ALLOWED_ORIGINS` explicitly for a local UI that needs cross-origin API access. Do not set it to `*`.
 - Verify the live Render deployment is running the intended commit and that health, authenticated chat, public-chat limits, and real-provider failover behave as expected.
+- The scheduled live-cloud smoke must not call a hosted model by default. This branch gates public AI chat behind repository variable `JARVIS_LIVE_CHAT_NO_CHARGE_CONFIRMED=true`; set it only after verifying that the selected provider/model is no-charge and quota is available. This variable is an operator attestation, not independent proof of provider billing status.
 
 ## Remaining risks / not yet verified
 
-- The live cloud AI smoke workflow has failed in previous runs; the exact provider/model/quota cause still needs live verification.
+- The latest scheduled live cloud smoke run [40751979783](https://github.com/vivekshende812/JARVIS/actions/runs/40751979783) passed health but failed chat with HTTP 502 `AI_PROVIDER_HTTP_503`; the exact provider/model/quota cause still needs live verification. This branch's default health-only mode does not verify inference.
 - Public anonymous chat remains an intentional exposure when enabled; in-memory rate limiting is per process and is not a shared quota across multiple instances.
 - No full external penetration test has been performed.
 - Real Android/Windows device validation and a production end-to-end security review are still required.

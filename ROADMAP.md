@@ -2,21 +2,16 @@
 
 This roadmap tracks completion evidence, not just implementation. A checked item means the stated work has been completed; deployment and device checks remain separate.
 
-## Current verified snapshot — 2026-10-22
+## Current verified snapshot — 2026-10-29
 
-- [x] AppDeploy JARVIS web dashboard is deployed and reports ready at https://jarvis-zv7efv.v2.appdeploy.ai/; latest QA snapshot reported no frontend or backend errors.
-- [x] Latest main-branch JARVIS tests passed on commit `d482d3a73724ca5cf3567eab2d50e99515c4f070` (Actions run [39812270016](https://github.com/vivekshende812/JARVIS/actions/runs/39812270016)).
-- [x] Latest Python and Excel checks passed on the same commit (Actions run [39812269820](https://github.com/vivekshende812/JARVIS/actions/runs/39812269820)).
-- [x] Android debug APK built successfully and artifact downloaded from Actions run [39812269555](https://github.com/vivekshende812/JARVIS/actions/runs/39812269555). The Android client now opens the active AppDeploy dashboard. Device installation/runtime test remains pending.
-- [x] Windows desktop installer built successfully and artifact downloaded from the same Actions run [39812269555](https://github.com/vivekshende812/JARVIS/actions/runs/39812269555). The Windows client now opens the active AppDeploy dashboard. Target-PC installation/runtime test remains pending.
-- [x] Repaired Android SDK CI setup after identifying a broken-pipe exit during SDK license acceptance; corrected workflow successfully built the APK.
-- [x] Hybrid AI router is merged from [PR #16](https://github.com/vivekshende812/JARVIS/pull/16): local Ollama plus optional hosted Gemini, Groq, OpenRouter, and Mistral routes; optional OpenAI, Claude, and DeepSeek; ordered automatic failover.
-- [x] Render blueprint defaults use `AI_PROVIDER=hybrid` and `JARVIS_AI_FREE_ONLY=true`; local Ollama remains explicit opt-in for cloud deployments.
-- [x] AppDeploy GitHub overview now uses a server-side encrypted `GITHUB_TOKEN`, reports an honest not-configured state, and does not fabricate private repository statistics. GitHub token entry is still pending, so live private-repository metadata is not yet connected.
-- [ ] **Blocking release issue (tracked in [issue #15](https://github.com/vivekshende812/JARVIS/issues/15)):** prior live cloud smoke checks found HTTP 502/503 from the upstream AI provider. Configure a valid server-side provider key, verify model/quota, and rerun the live smoke workflow. Never paste or commit API keys.
-- [ ] Complete secure GitHub token entry and verify private repository read access with least-privilege permissions. Never paste the token into chat.
-- [ ] Install and smoke-test the APK on a real Android device and the Windows installer on a target PC.
-- [ ] Verify deployed web UI/API, memory, document analysis, reverse-engineering tool, and reverse-engagement draft flow end-to-end.
+- [x] AppDeploy companion dashboard currently reports ready at https://jarvis-zv7efv.v2.appdeploy.ai/ (snapshot `1793158371568`), with no frontend/network/backend QA errors in that snapshot. This does not prove the separate Render AI gateway is healthy.
+- [x] Main branch head audited: `d00a3053f2b6ead59e30c880f67cf09b9d18e587` (2026-10-28). TASKS.md, SECURITY.md, relevant smoke code/workflow, open issues/PRs, Actions, and release assets were inspected.
+- [ ] **Live AI provider blocker remains open** ([issue #15](https://github.com/vivekshende812/JARVIS/issues/15)): scheduled smoke run [40751979783](https://github.com/vivekshende812/JARVIS/actions/runs/40751979783) passed health HTTP 200 but public chat failed with HTTP 502 `AI_PROVIDER_HTTP_503`. Provider configuration/quota has not been safely verified.
+- [ ] This feature branch makes live smoke health-only by default; a real AI request requires repository variable `JARVIS_LIVE_CHAT_NO_CHARGE_CONFIRMED=true` after the operator verifies no-charge eligibility and quota. This is a cost-safety gate, not proof of live inference.
+- [x] Latest main-branch Eleptical CI run [40723525600](https://github.com/vivekshende812/JARVIS/actions/runs/40723525600) succeeded with training gated. No training run or trained weights are verified; the published Eleptical archive is a retrieval/knowledge snapshot.
+- [x] Android debug APK and Windows EXE plus SHA-256 sidecars are present in [the client release](https://github.com/vivekshende812/JARVIS/releases/tag/jarvis-client-builds-latest); both remain development artifacts and physical-device validation is pending.
+- [ ] No separate Eleptical repository was found among repositories visible to the authenticated account; Eleptical implementation remains inside JARVIS.
+- [ ] Client E2E on physical Android/Windows devices, full deployed API verification, and a complete security review remain pending.
 
 ## 1. Stabilize the existing project
 
