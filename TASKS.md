@@ -1,8 +1,10 @@
 # JARVIS Completion Tasks
 
-Last audited: 2026-10-28. This checklist records evidence-backed status only; it is not a claim that JARVIS is production-complete.
+Last audited: 2026-10-29. This checklist records evidence-backed status only; it is not a claim that JARVIS is production-complete.
 
 ## P0 — Release blockers
+
+- [ ] **Render build/test isolation** — PR #39 (draft, unmerged) separates deployment syntax checks from unit tests and removes the pull-request branch filter. Its recorded Render-build failures include five `test_cloud_gateway` failures. Code inspection found the gateway and hardening test fixtures reset `AI_API_KEY` but inherited `AI_PROVIDER=hybrid`; `ai_is_configured()` then consults host environment provider-key variables instead of the fixture key. Follow-up branch `fix/render-test-isolation-2026-10-29` explicitly selects the single-key adapter for these tests and adds conditional task-engine test execution for stacked PR checkouts. CI verification is pending; assertions were not weakened.
 
 - [ ] **Live AI provider configuration and inference** — GitHub issue #15 remains open. AppDeploy app `jarvis-zv7efv` is reported ready, but its backend secret list is empty. The prior secure-entry request expired; no provider key is bound and live inference has not been verified. Configure a valid server-side provider through the host's secure secret workflow, then verify a non-empty live answer and safe failover. Do not put keys in Git or chat.
 - [ ] **Live deployment/API smoke tests** — Verify current deployed commit/config, health endpoint, authenticated routes, public-chat rate limits, tools, document extraction, and actual AI chat. Keep health success distinct from provider inference success.
@@ -42,7 +44,12 @@ Last audited: 2026-10-28. This checklist records evidence-backed status only; it
 - [ ] Expand retrieval corpus only with provenance, license review, bounded collection, and reproducible checksums.
 - [ ] Implement additional platform integrations one at a time with official APIs, permissions, tests, and documented limitations.
 
-## Verified baseline at audit
+## Verified baseline at audit — refreshed 2026-10-29
+
+- Current main remains `d00a3053f2b6ead59e30c880f67cf09b9d18e587`; the Render/test-isolation follow-up is on a separate branch stacked on draft PR #39 and has not been merged.
+- AppDeploy `jarvis-zv7efv` reports ready at snapshot `1793158371568`, but its backend secret list is empty. This does not verify the Render service's provider configuration or live inference.
+- The Render connector returned a workspace-selection error for service listing; no workspace was selected without explicit confirmation, so current Render deploy/log/health evidence could not be freshly retrieved in this run.
+- Accessible owner repositories remain `desktop-tutorial`, `Sigma-Web-Dev-course`, and `JARVIS`; no separate Eleptical repository was found.
 
 - Repository: `vivekshende812/JARVIS`, private, default branch `main`; authenticated GitHub integration reports admin/push access.
 - Latest commit observed: `5a57330821a03ac76bfb39947f3258a550a4a3a2` — “Keep verified release workflow green when legacy assets are absent” (2026-10-28).
