@@ -8,6 +8,7 @@ on:
       - "wikipedia_knowledge_ingest.py"
       - "youtube_transcript_ingest.py"
       - "eleptical_knowledge_search.py"
+      - "tests/test_wikipedia_knowledge_ingest.py"
   schedule:
     - cron: "15 10 * * *"
   workflow_dispatch:
@@ -19,82 +20,57 @@ on:
         default: true
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: continuous-knowledge-refresh
   cancel-in-progress: false
 
 jobs:
-  wikipedia-refresh:
-    name: Refresh Wikipedia (${{ matrix.language }})
+  refresh:
+    name: Refresh and persist reviewed knowledge snapshots
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        language: [en, hi]
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Collect a small, bounded topic set
-        env:
-          LANGUAGE: ${{ matrix.language }}
-        run: |
-          mkdir -p data/knowledge-refresh
-          if [ "$LANGUAGE" = "hi" ]; then
-            TOPICS=("कृत्रिम बुद्धिमत्ता" "विज्ञान" "गणित" "इतिहास" "कंप्यूटर विज्ञान")
-          else
-            TOPICS=("artificial intelligence" "science" "mathematics" "history" "computer science")
-          fi
-          args=()
-          for topic in "${TOPICS[@]}"; do args+=(--topic "$topic"); done
-          python wikipedia_knowledge_ingest.py "${args[@]}" --language "$LANGUAGE" --per-topic 2 --delay 0.5 --output "data/knowledge-refresh/wikipedia-$LANGUAGE.jsonl" --index-db "data/knowledge-refresh/eleptical-$LANGUAGE.sqlite"
-      - name: Smoke-test retrieval index
-        env:
-          LANGUAGE: ${{ matrix.language }}
-        run: |
-          python - <<'PY'
-          import os
-          from pathlib import Path
-          from eleptical_knowledge_search import search
-          language = os.environ["LANGUAGE"]
-          db = f"data/knowledge-refresh/eleptical-{language}.sqlite"
-          if not Path(db).is_file():
-              raise SystemExit("Knowledge database was not created")
-          query = "विज्ञान" if language == "hi" else "science"
-          rows = search(db, query, limit=3)
-          if not rows:
-              raise SystemExit("Knowledge index smoke test returned no results")
-          print(f"Retrieval smoke test passed for {language}: {len(rows)} result(s)")
-          for row in rows:
-              print(f"- {row['path']} | {row['source_url']}")
-          PY
-      - name: Upload refresh data and searchable index
-        uses: actions/upload-artifact@v4
-        with:
-          name: wikipedia-knowledge-${{ matrix.language }}-${{ github.run_id }}
-          path: |
-            data/knowledge-refresh/wikipedia-${{ matrix.language }}.jsonl
-            data/knowledge-refresh/eleptical-${{ matrix.language }}.sqlite
-          if-no-files-found: error
-          retention-days: 14
-
-  youtube-authorized-transcripts:
-    name: Index reviewed local YouTube transcripts (if supplied)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - name: Import only reviewed, authorized transcript files
+      - name: Fetch bounded Wikipedia topics in sequence
         shell: bash
         run: |
-          mkdir -p data/knowledge-refresh data/authorized_transcripts
+          mkdir -p data/knowledge-refresh
+          for LANGUAGE in en hi; do
+            if [ "$LANGUAGE" = "hi" ]; then
+              TOPICS=("कृत्रिम बुद्धिमत्ता" "विज्ञान" "गणित")
+            else
+              TOPICS=("artificial intelligence" "science" "computer science")
+            fi
+            args=()
+            for topic in "${TOPICS[@]}"; do args+=(--topic "$topic"); done
+            python wikipedia_knowledge_ingest.py "${args[@]}" --language "$LANGUAGE" --per-topic 1 --delay 1.5 --output "data/knowledge-refresh/wikipedia-$LANGUAGE.jsonl" --index-db "data/knowledge-refresh/eleptical-knowledge.sqlite"
+          done
+      - name: Verify both language indexes can retrieve source-backed records
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from eleptical_knowledge_search import search
+          db = "data/knowledge-refresh/eleptical-knowledge.sqlite"
+          if not Path(db).is_file():
+              raise SystemExit("Knowledge database was not created")
+          for language, query in (("en", "science"), ("hi", "विज्ञान")):
+              rows = search(db, query, limit=3)
+              if not rows:
+                  raise SystemExit(f"No indexed results for {language} query {query!r}")
+              if not all(row.get("source_url", "").startswith("https://") for row in rows):
+                  raise SystemExit(f"Missing source URL for {language} retrieval result")
+              print(f"{language}: {len(rows)} sourced retrieval result(s)")
+          PY
+      - name: Import approved local YouTube transcripts when supplied
+        shell: bash
+        run: |
           combined="data/knowledge-refresh/youtube-authorized-retrieval.jsonl"
           : > "$combined"
           found=0
@@ -116,16 +92,35 @@ jobs:
           done
           echo "Approved transcript files imported: $found"
           if [ "$found" -gt 0 ]; then
-            python eleptical_knowledge_search.py index --input "$combined" --db data/knowledge-refresh/eleptical-youtube.sqlite
-            python eleptical_knowledge_search.py search --query "learning knowledge" --db data/knowledge-refresh/eleptical-youtube.sqlite --limit 3
+            python eleptical_knowledge_search.py index --input "$combined" --db data/knowledge-refresh/eleptical-knowledge.sqlite
           else
-            echo "No authorized transcript files supplied. No YouTube fetching or scraping was attempted."
-            touch data/knowledge-refresh/NO_AUTHORIZED_TRANSCRIPTS.txt
+            rm -f "$combined"
+            echo "No approved local transcripts supplied; no YouTube fetching or scraping was attempted."
           fi
-      - name: Upload authorized transcript index or empty-run report
-        uses: actions/upload-artifact@v4
-        with:
-          name: youtube-knowledge-${{ github.run_id }}
-          path: data/knowledge-refresh/
-          if-no-files-found: error
-          retention-days: 14
+      - name: Persist latest JSONL snapshots on a dedicated branch
+        shell: bash
+        run: |
+          mkdir -p /tmp/jarvis-knowledge-snapshots
+          cp data/knowledge-refresh/wikipedia-en.jsonl /tmp/jarvis-knowledge-snapshots/
+          cp data/knowledge-refresh/wikipedia-hi.jsonl /tmp/jarvis-knowledge-snapshots/
+          if [ -s data/knowledge-refresh/youtube-authorized-retrieval.jsonl ]; then
+            cp data/knowledge-refresh/youtube-authorized-retrieval.jsonl /tmp/jarvis-knowledge-snapshots/
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin knowledge-snapshots >/dev/null 2>&1; then
+            git fetch origin knowledge-snapshots
+            git checkout -B knowledge-snapshots origin/knowledge-snapshots
+          else
+            git checkout --orphan knowledge-snapshots
+            git rm -rf . >/dev/null 2>&1 || true
+          fi
+          mkdir -p snapshots
+          cp /tmp/jarvis-knowledge-snapshots/*.jsonl snapshots/
+          git add snapshots/*.jsonl
+          if git diff --cached --quiet; then
+            echo "Knowledge snapshots are unchanged; no commit needed."
+          else
+            git commit -m "Refresh reviewed knowledge snapshots"
+            git push origin knowledge-snapshots
+          fi
