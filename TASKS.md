@@ -76,3 +76,17 @@ Last audited: 2026-10-28. This checklist records evidence-backed status only; it
 - [ ] Verify free/self-managed GPU runner and gated LoRA training; evaluate held-out questions before claiming training completion.
 
 **Important:** no YouTube videos have been ingested and no Eleptical model weights have been trained by this documentation change. The pipeline remains blocked on authorized source material, reviewed dataset, and verified GPU infrastructure.
+
+
+### Implementation update — 2026-10-29
+
+- [x] Add `youtube_transcript_ingest.py`: imports only local transcript files, validates a reviewed source manifest, requires `rights_verified=true`, approved review status, retrieval-use permission, records attribution and SHA-256, and emits retrieval JSONL. Commit: de80c74226db2122f7ecdc2b3929c8132f4344b6.
+- [x] Add importer regression tests for approved imports, permission rejection, pending-review rejection, missing retrieval permission, and invalid URLs. Commit: 533a913b6e54001b3c104e263ae16fe08b5d1e85.
+- [x] Add the importer and tests to Eleptical CI. Commit: 2fa220c3c8515c119e1e742b65d8fa5aeef361df.
+- [x] Document ingestion and SQLite retrieval-index commands. Commit: b5e11b4324c097c687cee68eb9db8c4faba5f276.
+- [ ] Verify the workflow run and fix any test or YAML failures.
+- [ ] Ingest a real creator-authorized transcript and verify retrieval returns the expected source URL and license.
+- [ ] Create reviewed Q&A examples manually; do not automatically convert transcript text into synthetic ground-truth answers.
+- [ ] Confirm GPU runner availability and run gated LoRA training only after source review, dataset audit, and held-out evaluation plan are complete.
+
+The implementation currently provides a guarded local-transcript-to-retrieval-data path. It does not scrape YouTube, download video/audio, fetch public transcripts, create fine-tuning examples, or train weights. No live source ingestion, successful CI run for these new changes, or model evaluation is claimed yet.
