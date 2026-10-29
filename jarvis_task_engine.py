@@ -7,10 +7,16 @@ from __future__ import annotations
 
 import ast
 import json
+try:
+    import fcntl  # POSIX process locks used by the Render/Linux worker.
+except ImportError:  # pragma: no cover - non-POSIX platforms retain thread-level locking.
+    fcntl = None
+import json
 import os
 import re
 import threading
 import time
+from contextlib import contextmanager
 import uuid
 from pathlib import Path
 from typing import Callable
@@ -80,6 +86,21 @@ class TaskStore:
         self.path = Path(path or os.getenv("JARVIS_TASK_STORE", str(Path.home() / ".jarvis" / "tasks.json")))
         self._lock = threading.RLock()
 
+    @contextmanager
+    def _process_lock(self):
+        """Cross-process store lock; required when the web process and worker share a journal."""
+        lock_path = self.path.with_name(self.path.name + ".store.lock")
+        lock_path.parent.mkdir(parents=True, exist_ok=True)
+        handle = open(lock_path, "a+", encoding="utf-8")
+        try:
+            if fcntl is not None:
+                fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+            yield
+        finally:
+            if fcntl is not None:
+                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+            handle.close()
+
     def _read(self) -> dict:
         try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
@@ -118,7 +139,7 @@ class TaskStore:
         task_id = "task_" + uuid.uuid4().hex[:16]
         task = {"task_id": task_id, **plan, "workspace": str(root), "status": "approval_required" if plan["requires_approval"] else "planned",
                 "created_at": _now(), "updated_at": _now(), "attempts": 0, "events": []}
-        with self._lock:
+        with self._lock, self._process_lock():
             data = self._read()
             data["tasks"][task_id] = task
             while len(data["tasks"]) > MAX_TASKS:
@@ -130,17 +151,17 @@ class TaskStore:
         return task
 
     def get(self, task_id: str) -> dict | None:
-        with self._lock:
+        with self._lock, self._process_lock():
             task = self._read()["tasks"].get(task_id)
             return dict(task) if task else None
 
     def list(self) -> list[dict]:
-        with self._lock:
+        with self._lock, self._process_lock():
             tasks = list(self._read()["tasks"].values())
         return sorted(tasks, key=lambda item: item.get("created_at", 0), reverse=True)
 
     def update(self, task_id: str, mutate: Callable[[dict], None]) -> dict:
-        with self._lock:
+        with self._lock, self._process_lock():
             data = self._read()
             task = data["tasks"].get(task_id)
             if task is None:
@@ -159,6 +180,28 @@ class TaskStore:
         return self.update(task_id, apply)
 
     def run(self, task_id: str, *, max_retries: int = MAX_ATTEMPTS) -> dict:
+        """Run one task under a process-wide per-task lock.
+
+        If a worker dies, the OS releases the lock; the persisted completed-step state
+        then allows a later worker to resume safely. Concurrent web/worker runs fail closed.
+        """
+        if not isinstance(task_id, str) or not re.fullmatch(r"task_[a-f0-9]{16}", task_id):
+            raise TaskError("task_not_found")
+        lock_path = self.path.with_name(self.path.name + "." + task_id + ".run.lock")
+        lock_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(lock_path, "a+", encoding="utf-8") as lock_handle:
+            if fcntl is not None:
+                try:
+                    fcntl.flock(lock_handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError as exc:
+                    raise TaskError("task_already_running") from exc
+            try:
+                return self._run_locked(task_id, max_retries=max_retries)
+            finally:
+                if fcntl is not None:
+                    fcntl.flock(lock_handle.fileno(), fcntl.LOCK_UN)
+
+    def _run_locked(self, task_id: str, *, max_retries: int = MAX_ATTEMPTS) -> dict:
         task = self.get(task_id)
         if task is None:
             raise TaskError("task_not_found")
