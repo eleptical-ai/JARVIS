@@ -41,17 +41,21 @@ Keep source records separate from model prompt/response rows, for example:
   "permission_evidence": "path-or-reference-to-written-permission",
   "license": "explicit license and version",
   "allowed_uses": ["transcription", "retrieval", "model-training"],
-  "review_status": "pending"
+  "rights_verified": true,
+  "review_status": "approved"
 }
 ```
 
-Do not treat this placeholder as permission. Replace it only with a real, verified source record.
+Do not treat this placeholder as permission. Set rights_verified=true and review_status=approved only after a person verifies the actual permission evidence. The importer rejects manifests that have not passed these gates.
+
+For authorized local transcript files, run `python youtube_transcript_ingest.py --transcript path/to/creator-provided.vtt --manifest path/to/source-manifest.json --output data/youtube-retrieval.jsonl`. This script never fetches a URL and never creates training examples. Then index the retrieval records with `python eleptical_knowledge_search.py index --input data/youtube-retrieval.jsonl --db data/eleptical_knowledge.sqlite`. Review the records before using them in a production assistant. For fine-tuning, create a separate human-reviewed prompt/response JSONL with provenance and license fields and run the dataset audit described above.
 
 ## Status
 
 - [ ] Choose and authorize the first video set.
 - [ ] Supply authorized transcript/caption files and source/permission records.
-- [ ] Build and review retrieval documents.
+- [x] Add a local-only transcript importer with explicit rights/review gates, source attribution, and SHA-256 provenance (unit tests added; CI run still needs confirmation).
+- [ ] Supply a real authorized transcript and manifest; build and review retrieval documents.
 - [ ] Produce reviewed prompt/response JSONL and pass dataset audit.
 - [ ] Confirm a free/self-managed GPU runner and run the gated training workflow.
 - [ ] Evaluate the resulting adapter on held-out questions and publish run metrics/checksums.
