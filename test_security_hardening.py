@@ -96,9 +96,13 @@ class MemoryAndJobs(unittest.TestCase):
 class GatewayHTTP(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.saved = (cloud.API_TOKEN, cloud.AI_API_KEY, cloud.PUBLIC_CHAT_ENABLED, cloud.PUBLIC_CHAT_LIMIT,
+        cls.saved = (cloud.API_TOKEN, cloud.AI_API_KEY, cloud.AI_PROVIDER, cloud.PUBLIC_CHAT_ENABLED, cloud.PUBLIC_CHAT_LIMIT,
                      cloud.TRUSTED_PROXY_HOPS, core.MEMORY_FILE)
-        cloud.API_TOKEN, cloud.AI_API_KEY, cloud.PUBLIC_CHAT_ENABLED = "hardening-test-token-123456", "test-ai-key-not-real-123456", True
+        # Use the single-key adapter with a fake key so tests never depend on
+        # provider secrets present in a hosting service's build environment.
+        cloud.API_TOKEN, cloud.AI_API_KEY, cloud.AI_PROVIDER, cloud.PUBLIC_CHAT_ENABLED = (
+            "hardening-test-token-123456", "test-ai-key-not-real-123456", "openai_compatible", True
+        )
         fd, cls.mem = tempfile.mkstemp(suffix=".json")
         os.close(fd)
         os.unlink(cls.mem)
@@ -111,7 +115,7 @@ class GatewayHTTP(unittest.TestCase):
     def tearDownClass(cls):
         cls.server.shutdown()
         cls.server.server_close()
-        (cloud.API_TOKEN, cloud.AI_API_KEY, cloud.PUBLIC_CHAT_ENABLED, cloud.PUBLIC_CHAT_LIMIT,
+        (cloud.API_TOKEN, cloud.AI_API_KEY, cloud.AI_PROVIDER, cloud.PUBLIC_CHAT_ENABLED, cloud.PUBLIC_CHAT_LIMIT,
          cloud.TRUSTED_PROXY_HOPS, core.MEMORY_FILE) = cls.saved
         if os.path.exists(cls.mem):
             os.unlink(cls.mem)

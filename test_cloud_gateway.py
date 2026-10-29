@@ -26,11 +26,15 @@ class CloudGatewayTests(unittest.TestCase):
         cls.original_config = {
             "API_TOKEN": cloud.API_TOKEN,
             "AI_API_KEY": cloud.AI_API_KEY,
+            "AI_PROVIDER": cloud.AI_PROVIDER,
             "ALLOWED_ORIGINS": cloud.ALLOWED_ORIGINS,
             "PUBLIC_CHAT_ENABLED": cloud.PUBLIC_CHAT_ENABLED,
         }
         cloud.API_TOKEN = "test-only-token"
         cloud.AI_API_KEY = ""
+        # Public-chat configuration tests must not inherit Render's hybrid
+        # provider mode or repository-level provider secrets from the build env.
+        cloud.AI_PROVIDER = "openai_compatible"
         cloud.ALLOWED_ORIGINS = {"https://addin.example.test"}
         cloud.PUBLIC_CHAT_ENABLED = True
         cls.server = ThreadingHTTPServer(("127.0.0.1", 0), cloud.Handler)
@@ -185,7 +189,10 @@ class CloudGatewayTests(unittest.TestCase):
     def test_public_chat_reports_missing_provider_configuration(self):
         if cloud.AI_API_KEY:
             self.skipTest("AI provider is configured in this test environment")
-        status, _, data = self.request("/api/public-chat", {"message": "Namaste"})
+        # Simulate Render's environment, where a hybrid-provider key may exist
+        # even though this test fixture deliberately selects the single-key mode.
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "render-build-test-key", "JARVIS_AI_FREE_ONLY": "true"}, clear=False):
+            status, _, data = self.request("/api/public-chat", {"message": "Namaste"})
         self.assertEqual(status, 503)
         self.assertEqual(data["error"], "ai_not_configured")
         self.assertIn("not configured", data["message"])
