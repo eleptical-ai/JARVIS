@@ -103,7 +103,7 @@ class HybridRouterTests(unittest.TestCase):
 
     def test_kimi_can_be_selected_as_preferred_provider(self):
         env = {"KIMI_API_KEY": "kimi-test-key", "JARVIS_AI_PREFERRED_PROVIDER": "kimi"}
-        with patch.dict(os.environ, env, clear=True), \\
+        with patch.dict(os.environ, env, clear=True), \
              patch.object(router, "_openai_compatible", return_value="Kimi selected") as mocked:
             answer, error, provider = router.route_chat("hello", "system")
         self.assertEqual((answer, error, provider), ("Kimi selected", None, "kimi"))
