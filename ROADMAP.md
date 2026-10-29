@@ -7,6 +7,7 @@
 - Follow-up branch `fix/render-test-isolation-2026-10-29` makes the gateway and security HTTP test fixtures independent of inherited hybrid-provider environment variables and conditionally runs task-engine regression tests when those files exist in a stacked checkout. CI passed on follow-up head `5fe4ba4f5e51f1429f4e12f53d17cedcebba0b34`: 123 JARVIS tests + 4 AI Council tests and 41 Eleptical CPU tests. The conditional task-engine step skipped because its source/tests are not present in this checkout. The separate task-engine PR #29's current head `0a45dc01161e6ce3ce0f822c024e031c25d813b0` passed 143 JARVIS tests + 4 AI Council tests, including task-engine suites. This does not prove the conditional step's positive branch in a stacked merge checkout; no assertion was weakened.
 - AppDeploy reports `ready` for https://jarvis-zv7efv.v2.appdeploy.ai/ at snapshot `1793158371568`; its backend secret list is empty. This is not evidence of live AI inference.
 - Current Render service/deploy/log evidence was unavailable because the Render connector requires a workspace to be selected and the workspace has not been explicitly confirmed. No Render changes were made.
+- The existing daily JARVIS + Eleptical automation is a periodic fallback, not continuous 24/7 execution. No persistent worker/queue/heartbeat has been verified, and no paid resource was provisioned.
 - No separate Eleptical repository was found in the accessible owner repository list. Training remains gated; no trained weights are verified.
 
 
