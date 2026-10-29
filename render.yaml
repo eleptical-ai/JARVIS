@@ -69,3 +69,5 @@ services:
         value: "1"   # Render's proxy appends the real client address; needed for per-client public-chat limits
       - key: JARVIS_SAFE_MODE
         value: "true"
+      - key: JARVIS_TOR_HTTP_PROXY
+        sync: false
