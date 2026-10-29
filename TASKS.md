@@ -64,3 +64,15 @@ Last audited: 2026-10-28. This checklist records evidence-backed status only; it
 5. If a task requires credentials, a hosting dashboard, device access, external approval, or unavailable infrastructure, document the blocker and continue with independent work.
 6. Never expose secrets, fabricate test results, or mark features complete without evidence.
 7. Update this checklist and the roadmap as evidence changes. Report commit IDs, workflow links, verified outcomes, blockers, and a completion percentage only when calculated from explicitly defined verified checklist items.
+
+
+## YouTube-derived learning for JARVIS / Eleptical
+
+- [x] Document a rights-aware workflow for video-derived retrieval and model training in [docs/YOUTUBE_TRAINING_PIPELINE.md](docs/YOUTUBE_TRAINING_PIPELINE.md). Commit: b870ee829a430ef9a0882786cbd68485cd30d74a.
+- [ ] Select videos whose rights holders have authorized the intended retrieval/training use; record permission and license evidence.
+- [ ] Provide creator-owned or otherwise authorized transcript/caption files; do not scrape YouTube or bypass access controls.
+- [ ] Review transcript-derived facts, create attributed retrieval records, and link answers to original video timestamps.
+- [ ] Prepare human-reviewed prompt/response JSONL with provenance and license fields; pass the dataset audit.
+- [ ] Verify free/self-managed GPU runner and gated LoRA training; evaluate held-out questions before claiming training completion.
+
+**Important:** no YouTube videos have been ingested and no Eleptical model weights have been trained by this documentation change. The pipeline remains blocked on authorized source material, reviewed dataset, and verified GPU infrastructure.
