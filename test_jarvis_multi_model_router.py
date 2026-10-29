@@ -94,6 +94,26 @@ class HybridRouterTests(unittest.TestCase):
             answer, error, provider = router.route_chat("hello", "system")
         self.assertEqual((answer, error, provider), ("fallback answer", None, "groq"))
 
+
+    def test_capability_classifier_routes_by_task_family(self):
+        cases = {
+            "Please debug this Python code": "coding",
+            "Deep research with citations about battery recycling": "research",
+            "Solve this probability equation": "math_reasoning",
+            "Translate this into Japanese": "multilingual",
+            "Brainstorm a short story": "creative",
+            "Summarize this simple task cheaply": "research",  # research keyword has precedence
+        }
+        for message, expected in cases.items():
+            with self.subTest(message=message):
+                self.assertEqual(router.detect_capability(message), expected)
+
+    def test_research_and_math_preference_orders_are_capability_aware(self):
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(router._preferred_order("Deep research with citations")[0], "openai")
+            self.assertEqual(router._preferred_order("Solve this equation")[0], "openai")
+            self.assertEqual(router._preferred_order("Translate into Japanese")[0], "gemini")
+
     def test_timeout_environment_is_bounded(self):
         with patch.dict(os.environ, {"JARVIS_AI_TIMEOUT_SECONDS": "9999"}, clear=True):
             self.assertEqual(router._timeout_seconds(), 120)
