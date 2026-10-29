@@ -16,6 +16,8 @@ on:
       - "tests/test_eleptical_model_router.py"
       - "tests/test_eleptical_dataset_audit.py"
       - "tests/test_youtube_transcript_ingest.py"
+      - "tests/test_video_learning_notes.py"
+      - "data/learning/**"
       - "eleptical_github_knowledge.py"
       - "eleptical_knowledge_search.py"
       - "eleptical_model_catalog.py"
@@ -92,6 +94,7 @@ jobs:
           tests.test_eleptical_model_router
           tests.test_eleptical_dataset_audit
           tests.test_youtube_transcript_ingest
+          tests.test_video_learning_notes
 
   training-readiness:
     name: Scheduled training readiness (no GPU allocation)
