@@ -103,6 +103,14 @@ curl -X POST "$JARVIS_BASE_URL/api/council" \
 - Use `/api/health` to inspect service status after deployment. A healthy HTTP endpoint does not prove AI chat works or that quota remains.
 - Public chat is rate-limited by client IP. Public deployments should add stronger abuse controls and per-user authentication before broad release.
 
+## Deep-web and Tor onion research
+
+JARVIS already has public-web search and a hosted web-research mode. The optional `onion_fetch` tool adds **read-only retrieval of public Tor .onion pages**; it does not provide anonymity for the user, crawl the dark web, or bypass access controls.
+
+To enable it, operate a Tor service and an HTTP proxy (for example, Privoxy configured to route through Tor) in an isolated, controlled environment. Set the server-side environment variable `JARVIS_TOR_HTTP_PROXY` to that proxy's internal URL. Keep the proxy bound to a private interface and do not expose it publicly. Without this variable, onion fetching fails closed. The hosted Render service does not get a Tor connection automatically merely by setting the variable; the proxy must be reachable from that service.
+
+Guardrails: only HTTP(S) URLs ending in `.onion`, GET requests, HTML/plain text, 15-second timeout, 1 MB response cap, 12,000-character extracted text cap, redirects blocked, no downloads or scripts, and no direct-connection fallback. Treat retrieved content as untrusted. Do not use this tool to access private accounts, stolen data, illegal marketplaces, or evade authorization. The service is not a complete Tor Browser and does not provide browser fingerprint protection.
+
 ## Security and product limitations
 
 - The approval endpoint records approval state but does not execute operating-system actions.
