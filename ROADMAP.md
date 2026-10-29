@@ -81,6 +81,16 @@ Goal: discover relevant conversations or communities and help prepare thoughtful
 - [ ] Bound tool calls, response sizes, rate limits, and per-request cost.
 - [ ] Document API billing/quotas and rollback steps.
 
+## 6A. Evidence-first fact checking (PR #46)
+
+- [x] Add a bounded fact-check module that searches a claim and an official-source query, deduplicates evidence URLs, and identifies possible primary-source candidates.
+- [x] Keep verdict `unverified` when only search snippets are available; no results must not be treated as proof that a claim is false.
+- [x] Register the fact-check operation as an allow-listed tool and add unit/regression coverage.
+- [x] Add the fact-check module and tests to the GitHub Actions compile/test commands.
+- [ ] Verify the PR's GitHub Actions run passes before merging.
+- [ ] Verify the deployed tool catalog and fact-check API flow end-to-end after deployment.
+- [ ] Add source-page retrieval/context comparison and independent corroboration with bounded fetching, SSRF protections, and regression tests before introducing any automated true/false verdict.
+
 ## 7. Release readiness
 
 - [x] Main-branch Python regression and Python/Excel checks passed on the current merge.
