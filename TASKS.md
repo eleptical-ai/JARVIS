@@ -107,3 +107,15 @@ The implementation currently provides a guarded local-transcript-to-retrieval-da
 - [ ] Fine-tune only after rights review, a human-reviewed dataset, a verified GPU runner, and held-out evaluation.
 
 The starter note is an original summary for retrieval, not a downloaded video or transcript. It does not prove that JARVIS played the video, and it is not used as fine-tuning data. No model weights have been trained.
+
+
+### Wikipedia knowledge source — 2026-10-29
+
+- [x] Add `wikipedia_knowledge_ingest.py`, a bounded MediaWiki REST API topic search/article importer that emits attributed JSONL records marked retrieval-only (commit `0053a5966fade6beed7497793ec3649b77410890`).
+- [x] Add mocked unit tests for topic encoding/result caps, attribution/license metadata, JSONL output, and language validation (commit `8a6ea39a483ec3d377e3fd2f8ac1c00565bf41bc`).
+- [x] Document English/Hindi starter commands and SQLite indexing/search workflow (commit `92fffcc75ff8a6b2f25483e362d141ed1d9f5a71`).
+- [ ] Add the Wikipedia importer test to `.github/workflows/eleptical.yml` and verify CI; the workflow edit was blocked in this session, so this new test is not yet confirmed to run in CI.
+- [ ] Execute a small live API ingestion, inspect returned article text and license/attribution, index it, and verify a search result with source URL.
+- [ ] Add a reviewed factuality benchmark before using Wikipedia-derived material for user-facing answers. Wikipedia records remain retrieval-only and are not a fine-tuning dataset.
+
+The importer has been committed, but no live Wikipedia article has yet been fetched or indexed by this session, and no model weights were trained.
