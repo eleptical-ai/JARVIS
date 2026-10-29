@@ -11,6 +11,8 @@ Last audited: 2026-10-29. This checklist records evidence-backed status only; it
 - [ ] **Client end-to-end validation** — APK is a debug build and EXE is unsigned; test on real Android/Windows devices before calling either production-ready.
 - [ ] **Security review completion** — Current review is partial. Run dependency and static checks available in CI; record findings, remediation, and residual risk.
 
+- [ ] **Continuous worker / 24×7 execution** — The existing JARVIS + Eleptical automation is a daily bounded run, not a continuously running worker. No persistent queue/worker/heartbeat has been verified. Render plan/service inspection is blocked because the connected Render tool requires the user to confirm a workspace; do not guess the workspace or provision paid infrastructure. Keep the daily cycle as a periodic fallback and do not claim 24/7 operation.
+
 ## P1 — Core product reliability
 
 - [ ] Verify provider routing/fallback against a real configured provider and a safe simulated provider failure.
