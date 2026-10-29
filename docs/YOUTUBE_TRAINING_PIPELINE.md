@@ -89,3 +89,12 @@ python eleptical_knowledge_search.py search --query "neural network weights" --d
 ```
 
 The importer caps results at 10 pages per topic, sets a short delay between articles, and uses a descriptive User-Agent. Start with small topic sets; do not turn this into a high-volume crawler. It currently stores article source text with conservative markup cleanup, so review quality and parsing before production use. Wikipedia is a starting reference, not a guarantee of correctness; fact-check important claims against independent sources. The test suite for this importer is in `tests/test_wikipedia_knowledge_ingest.py`.
+
+
+## Daily knowledge refresh automation
+
+The workflow `.github/workflows/continuous-knowledge-refresh.yml` runs daily at 10:15 UTC (15:45 India time) and can also be started manually from GitHub Actions. It refreshes a deliberately small English/Hindi topic set (up to two search results per topic), builds a SQLite FTS retrieval index, runs a retrieval smoke test, and uploads JSONL + SQLite artifacts with a 14-day retention period. This is bounded scheduled collection, not an unrestricted crawler.
+
+For YouTube, the scheduled workflow processes only transcripts already supplied in `data/authorized_transcripts/`. Pair each local transcript named `<id>.vtt`, `<id>.srt`, or `<id>.txt` with `<id>.manifest.json`. The importer rejects sources unless the manifest passes its permission, intended-use, and human-review gates. The workflow never scrapes YouTube or downloads videos/transcripts. With no approved files, it records that no transcript was processed.
+
+**Important deployment limitation:** the workflow's SQLite databases are uploaded as workflow artifacts; this change does not yet make the deployed AppDeploy service automatically download or query those artifacts. The daily job must pass and the artifact must be integrated into the live retrieval service before claiming that the live JARVIS chat continuously uses refreshed knowledge. Fine-tuning remains a separate, gated workflow and is not triggered by retrieval refresh.
