@@ -23,6 +23,7 @@ public class MainActivity extends Activity {
     private MediaPlayer audioPlayer;
     private VideoView videoView;
     private TextView status;
+    private boolean onlineMode = false;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -55,6 +56,7 @@ public class MainActivity extends Activity {
         TextView brand = text("JARVIS  •  " + title, 18, Color.WHITE);
         brand.setTypeface(null, 1); bar.addView(brand, new LinearLayout.LayoutParams(0, -2, 1));
         bar.addView(button("Home", this::showHome));
+        bar.addView(button(onlineMode ? "Go Offline" : "Go Online", this::toggleMode));
         root.addView(bar);
         ScrollView scroll = new ScrollView(this);
         content = new LinearLayout(this); content.setPadding(dp(12), dp(10), dp(12), dp(18));
@@ -74,7 +76,12 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void toggleMode() {
+        if (onlineMode) showHome(); else showOnline();
+    }
+
     private void showHome() {
+        onlineMode = false;
         disposeWebView();
         stopMedia();
         base("OFFLINE + ONLINE");
@@ -91,6 +98,7 @@ public class MainActivity extends Activity {
     }
 
     private void showOnline() {
+        onlineMode = true;
         disposeWebView();
         stopMedia();
         base("ONLINE DASHBOARD");
