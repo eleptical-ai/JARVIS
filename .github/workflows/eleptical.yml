@@ -17,12 +17,14 @@ on:
       - "tests/test_eleptical_dataset_audit.py"
       - "tests/test_youtube_transcript_ingest.py"
       - "tests/test_video_learning_notes.py"
+      - "tests/test_wikipedia_knowledge_ingest.py"
       - "data/learning/**"
       - "eleptical_github_knowledge.py"
       - "eleptical_knowledge_search.py"
       - "eleptical_model_catalog.py"
       - "eleptical_model_router.py"
       - "youtube_transcript_ingest.py"
+      - "wikipedia_knowledge_ingest.py"
       - ".github/workflows/eleptical.yml"
   pull_request:
     paths:
@@ -95,6 +97,7 @@ jobs:
           tests.test_eleptical_dataset_audit
           tests.test_youtube_transcript_ingest
           tests.test_video_learning_notes
+          tests.test_wikipedia_knowledge_ingest
 
   training-readiness:
     name: Scheduled training readiness (no GPU allocation)
