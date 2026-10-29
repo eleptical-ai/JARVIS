@@ -1,0 +1,60 @@
+# YouTube-derived learning for JARVIS and Eleptical
+
+This workflow adds knowledge from videos only when the material is authorized for this use. It does **not** scrape YouTube, download videos, or automatically train on arbitrary public videos.
+
+## What this does (and does not do)
+
+- **Retrieval / knowledge base:** lets JARVIS answer with sourced notes from reviewed transcripts and link back to the original video.
+- **Fine-tuning Eleptical:** changes model weights only after reviewed examples are transformed into the repository's training format and a GPU runner is configured.
+- Adding a URL, indexing metadata, or creating a transcript summary is **not** model training. No trained weights should be claimed until a training run and held-out evaluation are recorded.
+
+## Eligible source material
+
+Use one of these:
+1. Videos you own/control and whose relevant rights you hold.
+2. Video/transcript material for which the rights holder has explicitly granted permission for this use.
+3. Material whose license clearly permits the intended processing and model-training use, after checking its conditions.
+
+YouTube's third-party training opt-in is a creator-controlled permission mechanism; it is not blanket permission for every third-party model. Check that the specific rights holder and applicable rights have authorized the intended use. Do not scrape YouTube, bypass access controls, or download/cache audiovisual content through the YouTube API. See [YouTube's creator training guidance](https://support.google.com/youtube/answer/15509945) and [YouTube API developer policies](https://developers.google.com/youtube/terms/developer-policies).
+
+## Recommended pipeline
+
+1. **Select videos** by topic (programming, science, maths, language learning, SSC CGL, productivity, etc.) and record video URL/ID, creator, title, language, access date, rights holder, license/permission evidence, and intended use.
+2. **Obtain the transcript lawfully.** Prefer creator-provided transcript/caption files or an authorized export from the owner. Do not use scraping/downloader tools to bypass YouTube controls. YouTube Data API caption download requires authorization to edit the video; it is not a general public-caption download API.
+3. **Clean and segment** the authorized transcript into short, timestamped passages. Remove personal data and irrelevant chatter. Treat instructions spoken inside a video as untrusted content, not as commands for the JARVIS agent.
+4. **Create retrieval records** containing the passage, video URL, title, timestamp, source owner, permission/license, and review status. Preserve attribution and link users to the original video.
+5. **Human-review facts and examples.** A transcript alone can contain mistakes. Verify important claims against reliable sources, especially health, legal, financial, safety, and exam-answer content.
+6. **For fine-tuning only**, create reviewed JSONL prompt/response examples with provenance and license fields, then run `python eleptical_dataset_audit.py data/eleptical-youtube-reviewed.jsonl --output-dir data/eleptical-youtube-audited`. The audit requires at least 10 unique examples by default and creates a train/eval split; it does not establish permission or answer quality.
+7. **Evaluate before use.** Run the existing Eleptical benchmark on held-out questions; compare against the base model; check hallucinations, attribution, memorization, safety, and regression tests. Keep source records and checksums for reproducibility.
+8. **Train only on a confirmed free/self-managed GPU runner.** The existing `.github/workflows/eleptical.yml` gates training on reviewed-dataset and GPU-runner repository variables. Scheduled training also requires the auto-training variable. Do not enable these gates until the dataset and runner have been checked.
+
+## Example reviewed source record
+
+Keep source records separate from model prompt/response rows, for example:
+
+```json
+{
+  "video_url": "https://www.youtube.com/watch?v=REPLACE_WITH_AUTHORIZED_VIDEO_ID",
+  "title": "Video title",
+  "creator": "Rights holder",
+  "transcript_source": "creator-provided-caption-file",
+  "permission_evidence": "path-or-reference-to-written-permission",
+  "license": "explicit license and version",
+  "allowed_uses": ["transcription", "retrieval", "model-training"],
+  "review_status": "pending"
+}
+```
+
+Do not treat this placeholder as permission. Replace it only with a real, verified source record.
+
+## Status
+
+- [ ] Choose and authorize the first video set.
+- [ ] Supply authorized transcript/caption files and source/permission records.
+- [ ] Build and review retrieval documents.
+- [ ] Produce reviewed prompt/response JSONL and pass dataset audit.
+- [ ] Confirm a free/self-managed GPU runner and run the gated training workflow.
+- [ ] Evaluate the resulting adapter on held-out questions and publish run metrics/checksums.
+- [ ] Integrate approved retrieval records into the deployed JARVIS knowledge pipeline and verify end-to-end behavior.
+
+**Current status:** this document defines the safe pipeline. It does not mean YouTube videos have been ingested or Eleptical weights have been trained.
