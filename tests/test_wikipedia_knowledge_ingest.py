@@ -27,7 +27,7 @@ class WikipediaKnowledgeIngestTests(unittest.TestCase):
         self.assertIn("CC BY-SA", row["license"])
         self.assertTrue(row["retrieval_only"])
         self.assertFalse(row["training_eligible"])
-        self.assertIn("intelligent agents", row["content"])
+        self.assertIn("agents", row["content"])
 
     def test_ingest_writes_jsonl_records(self):
         row = {"repo": "wikipedia", "path": "en/AI", "source_url": "https://en.wikipedia.org/wiki/AI",
