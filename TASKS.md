@@ -114,8 +114,22 @@ The starter note is an original summary for retrieval, not a downloaded video or
 - [x] Add `wikipedia_knowledge_ingest.py`, a bounded MediaWiki REST API topic search/article importer that emits attributed JSONL records marked retrieval-only (commit `0053a5966fade6beed7497793ec3649b77410890`).
 - [x] Add mocked unit tests for topic encoding/result caps, attribution/license metadata, JSONL output, and language validation (commit `8a6ea39a483ec3d377e3fd2f8ac1c00565bf41bc`).
 - [x] Document English/Hindi starter commands and SQLite indexing/search workflow (commit `92fffcc75ff8a6b2f25483e362d141ed1d9f5a71`).
-- [ ] Add the Wikipedia importer test to `.github/workflows/eleptical.yml` and verify CI; the workflow edit was blocked in this session, so this new test is not yet confirmed to run in CI.
+- [x] Add `tests.test_wikipedia_knowledge_ingest` to the Eleptical CPU test command and add its script/test paths to push and pull-request filters (commits `f6c8d2bc4072c08a94661555dec68044e4c2ccc5` and `bd0e36429514f5b424d1697025968cd19364b871`). A new CI run must still be checked.
 - [ ] Execute a small live API ingestion, inspect returned article text and license/attribution, index it, and verify a search result with source URL.
 - [ ] Add a reviewed factuality benchmark before using Wikipedia-derived material for user-facing answers. Wikipedia records remain retrieval-only and are not a fine-tuning dataset.
 
 The importer has been committed, but no live Wikipedia article has yet been fetched or indexed by this session, and no model weights were trained.
+
+
+### Continuous knowledge refresh automation — 2026-10-29
+
+- [x] Add `.github/workflows/continuous-knowledge-refresh.yml`: daily scheduled bounded Wikipedia refresh for English and Hindi, manual workflow dispatch, SQLite indexing, retrieval smoke checks, and 14-day JSONL/index artifacts (commit `9a9d46ac5a558733c6ae46baafaff3d1c948bdec`; workflow-expression/smoke-test fix commit `b174017907a24cb3490355b2471cc60364ba701c`).
+- [x] Add a scheduled YouTube-transcript job that processes only local `.vtt`/`.srt`/`.txt` files paired with reviewed `.manifest.json` files under `data/authorized_transcripts/`; it does not scrape or download YouTube (same workflow).
+- [x] Add Wikipedia tests to Eleptical CI for pushes and pull requests (commit `bd0e36429514f5b424d1697025968cd19364b871`).
+- [ ] Verify the latest Eleptical CI run and first scheduled/manual knowledge-refresh workflow run.
+- [ ] Run a live small Wikipedia ingestion and review real returned license metadata, article text quality, and attribution. Current importer uses a generic CC BY-SA statement; production hardening should prefer the exact license metadata returned by the API.
+- [ ] Add persistence/rotation policy and integrate the generated index into the deployed JARVIS retrieval service. Workflow artifacts expire after 14 days and do not automatically update AppDeploy.
+- [ ] Add approved creator-owned/authorized transcript files and verify end-to-end retrieval with source attribution.
+- [ ] Build a human-reviewed, license-cleared fine-tuning dataset, verify free/self-managed GPU capacity, run gated training, and report held-out evaluation before claiming model training.
+
+**Status boundary:** scheduled automation code is committed, but its first run, live Wikipedia fetch, live AppDeploy integration, and actual fine-tuning have not yet been verified. No model weights are claimed as trained.
