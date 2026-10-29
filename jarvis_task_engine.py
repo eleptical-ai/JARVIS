@@ -7,20 +7,19 @@ from __future__ import annotations
 
 import ast
 import json
-try:
-    import fcntl  # POSIX process locks used by the Render/Linux worker.
-except ImportError:  # pragma: no cover - non-POSIX platforms retain thread-level locking.
-    fcntl = None
-import json
 import os
 import re
 import threading
 import time
-from contextlib import contextmanager
 import uuid
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Callable
 
+try:
+    import fcntl  # POSIX process locks used by the Render/Linux worker.
+except ImportError:  # pragma: no cover - non-POSIX platforms retain thread-level locking.
+    fcntl = None
 MAX_TASKS = 200
 MAX_INSTRUCTION_CHARS = 8000
 MAX_STEPS = 12
