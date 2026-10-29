@@ -27,6 +27,7 @@ import jarvis_multi_model_router as multi_model_router
 import eleptical_model_router as local_model_router
 import jarvis_ai_council as ai_council
 import jarvis_task_engine as task_engine
+import jarvis_task_worker
 
 HOST = os.getenv("HOST", "0.0.0.0")
 PORT = int(os.getenv("PORT", os.getenv("JARVIS_PORT", "8080")))
@@ -540,8 +541,29 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     if not API_TOKEN:
         print("WARNING: JARVIS_API_TOKEN is unset; protected endpoints will return 503.")
+    worker = None
+    worker_thread = None
+    worker_enabled = os.getenv("JARVIS_TASK_WORKER_ENABLED", "false").strip().lower() in ("1", "true", "yes", "on")
+    if worker_enabled:
+        try:
+            poll_interval = jarvis_task_worker.configured_poll_interval()
+            worker = jarvis_task_worker.ContinuousTaskWorker(TASK_STORE, poll_interval=poll_interval)
+            worker_thread = threading.Thread(target=worker.run_forever, name="jarvis-task-worker", daemon=True)
+            worker_thread.start()
+            print(f"JARVIS task worker enabled; poll_interval={poll_interval:g}s")
+        except (OSError, ValueError) as exc:
+            print("WARNING: JARVIS task worker could not start: " + type(exc).__name__, file=sys.stderr, flush=True)
+    else:
+        print("JARVIS task worker disabled; set JARVIS_TASK_WORKER_ENABLED=true to enable.")
     print(f"JARVIS Cloud Gateway listening on {HOST}:{PORT}")
-    ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
+    server = ThreadingHTTPServer((HOST, PORT), Handler)
+    try:
+        server.serve_forever()
+    finally:
+        server.server_close()
+        if worker is not None and worker_thread is not None:
+            worker.stop_event.set()
+            worker_thread.join(timeout=5)
 
 if __name__ == "__main__":
     main()
