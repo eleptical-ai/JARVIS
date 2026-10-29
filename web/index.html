@@ -14,6 +14,36 @@
 .hero{padding:26px 0 24px}.eyebrow{color:var(--accent);font-size:12px;letter-spacing:.18em;text-transform:uppercase}.hero h1{font-size:clamp(32px,7vw,58px);line-height:1.04;letter-spacing:-.04em;margin:12px 0}.hero p{max-width:610px;color:var(--muted);font-size:17px}
 .grid{display:grid;grid-template-columns:1fr;gap:16px}@media(min-width:760px){.grid{grid-template-columns:minmax(0,1.5fr) minmax(240px,1fr)}}
 .card{background:#101827eF;border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 18px 55px #0002}.card h2{margin:0 0 14px;font-size:17px}.chatlog{height:300px;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:4px 0 14px}.bubble{max-width:92%;white-space:pre-wrap;overflow-wrap:anywhere;padding:11px 13px;border-radius:14px;background:#1b2639;color:#e6edfa}.bubble.user{align-self:flex-end;background:#123b52;border:1px solid #1e6883}.bubble.bot{align-self:flex-start}.composer{display:flex;gap:8px;border:1px solid #34435a;border-radius:14px;padding:7px;background:#0b1220}.composer textarea{flex:1;resize:vertical;min-height:44px;max-height:130px;border:0;outline:0;background:transparent;color:var(--text);font:inherit;padding:8px}.btn{border:0;border-radius:11px;background:var(--accent);color:#04131b;font-weight:750;padding:0 16px;cursor:pointer}.btn:disabled{opacity:.5;cursor:wait}.hint{font-size:12px;color:var(--muted);margin-top:10px}.status{font-size:13px;color:var(--muted);margin:8px 0 0}.feature{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid #202b3d}.feature:last-child{border:0}.ico{color:var(--accent);font-size:18px}.feature b{display:block;font-size:14px}.feature span{color:var(--muted);font-size:13px}.foot{color:#74839a;font-size:12px;text-align:center;padding:25px 0 0}.tool-grid{display:grid;gap:12px}.tool-grid select,.tool-grid textarea{width:100%;border:1px solid #34435a;border-radius:10px;background:#0b1220;color:var(--text);padding:10px;font:inherit}.tool-grid textarea{min-height:110px;resize:vertical}.tool-list{display:grid;gap:8px}.tool-item{border:1px solid #253147;border-radius:10px;padding:10px}.tool-item b{display:block}.tool-item span{display:block;color:var(--muted);font-size:13px;margin-top:4px}.docform{display:grid;gap:10px}.docform input[type=password],.docform input[type=file]{width:100%;border:1px solid #34435a;border-radius:10px;background:#0b1220;color:var(--text);padding:10px;font:inherit}.doc-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.doc-result{white-space:pre-wrap;overflow-wrap:anywhere;max-height:360px;overflow:auto;background:#0b1220;border:1px solid #253147;border-radius:12px;padding:12px;color:#dce7f8;font-size:14px}.doc-btn{min-height:42px}.doc-title{margin-top:20px}
+
+/* JARVIS ULTRA HUD — futuristic responsive visual layer */
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+:root{color-scheme:dark;--bg:#050914;--panel:rgba(10,20,39,.84);--line:rgba(74,190,255,.28);--muted:#9aafca;--text:#edf8ff;--accent:#51e4ff;--violet:#9a7cff}
+body{font-family:'Space Grotesk',system-ui,sans-serif;background-color:#050914;background-image:linear-gradient(rgba(65,154,211,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(65,154,211,.055) 1px,transparent 1px),radial-gradient(ellipse at 50% -15%,#183d67 0%,#080f20 42%,#040711 78%);background-size:34px 34px,34px 34px,auto;background-attachment:fixed}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:linear-gradient(115deg,transparent 0 47%,rgba(81,228,255,.025) 50%,transparent 53%);opacity:.8}
+.wrap{position:relative;z-index:1;max-width:1180px;padding:28px 20px 44px}
+.top{padding:12px 16px;border:1px solid rgba(81,228,255,.2);border-radius:16px;background:rgba(5,13,29,.76);box-shadow:0 0 35px rgba(36,172,255,.07),inset 0 0 25px rgba(81,228,255,.025);backdrop-filter:blur(18px)}
+.logo{font-family:Orbitron,sans-serif;border-radius:12px;border-color:rgba(81,228,255,.8);background:linear-gradient(145deg,rgba(81,228,255,.13),rgba(154,124,255,.12));box-shadow:0 0 24px rgba(81,228,255,.22),inset 0 0 14px rgba(81,228,255,.12)}
+.brand,.hero h1,h2,h3{font-family:Orbitron,'Space Grotesk',sans-serif}
+.brand{letter-spacing:.2em;text-shadow:0 0 18px rgba(81,228,255,.3)}
+.sub,.eyebrow,.pill,.status,small,code{font-family:'IBM Plex Mono',monospace}
+.hero{padding:34px 8px 30px}.eyebrow{color:var(--accent);letter-spacing:.24em;text-shadow:0 0 14px rgba(81,228,255,.4)}
+.hero h1{letter-spacing:-.035em;text-shadow:0 0 32px rgba(81,228,255,.18)}
+.hero p{max-width:720px}
+.grid{gap:18px}
+.card{position:relative;overflow:hidden;background:linear-gradient(145deg,rgba(14,29,52,.9),rgba(7,15,30,.92));border:1px solid rgba(92,176,228,.25);border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.035);backdrop-filter:blur(18px);transition:border-color .22s ease,transform .22s ease,box-shadow .22s ease}
+.card:before{content:"";position:absolute;left:18px;right:18px;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(81,228,255,.65),rgba(154,124,255,.4),transparent);opacity:.7;pointer-events:none}
+.card:hover{border-color:rgba(81,228,255,.48);box-shadow:0 22px 65px rgba(0,0,0,.3),0 0 26px rgba(81,228,255,.055);transform:translateY(-2px)}
+button,.button,input,textarea,select{font-family:inherit}
+button,.button{transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
+button:hover,.button:hover{border-color:rgba(81,228,255,.65);box-shadow:0 0 20px rgba(81,228,255,.12)}
+input,textarea,select{background:rgba(3,9,21,.8)!important;border-color:rgba(96,159,205,.3)!important;border-radius:12px!important}
+input:focus,textarea:focus,select:focus{outline:1px solid rgba(81,228,255,.7);box-shadow:0 0 0 3px rgba(81,228,255,.09)!important}
+.pill{background:rgba(81,228,255,.06);border-color:rgba(81,228,255,.25);color:#a9f6df}
+a{color:#75eaff}
+hr{border:0;border-top:1px solid rgba(81,228,255,.16)}
+@media(max-width:600px){.wrap{padding:14px 12px 28px}.top{gap:9px;padding:10px}.brand{font-size:16px}.hero{padding:25px 4px 22px}.card{padding:16px;border-radius:15px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
 </style></head>
 <body><main class="wrap">
 <header class="top"><div class="logo">J</div><div><div class="brand">JARVIS</div><div class="sub">PERSONAL AI ASSISTANT</div></div><div class="pill" id="health">● Checking server…</div></header>
