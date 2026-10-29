@@ -22,7 +22,7 @@ This file records code-level hardening and remaining release risks. Passing auto
 - Keep the local core bound to loopback unless remote access is deliberately configured behind authentication and a firewall.
 - Configure `JARVIS_LOCAL_ALLOWED_ORIGINS` explicitly for a local UI that needs cross-origin API access. Do not set it to `*`.
 - Verify the live Render deployment is running the intended commit and that health, authenticated chat, public-chat limits, and real-provider failover behave as expected.
-- The scheduled live-cloud smoke must not call a hosted model by default. This branch gates public AI chat behind repository variable `JARVIS_LIVE_CHAT_NO_CHARGE_CONFIRMED=true`; set it only after verifying that the selected provider/model is no-charge and quota is available. This variable is an operator attestation, not independent proof of provider billing status.
+- The scheduled live-cloud smoke must not call a hosted model by default. Draft [PR #40](https://github.com/vivekshende812/JARVIS/pull/40), commit `b62c80742af4cdd382f273d2ee3a809ca0159541`, gates public AI chat behind repository variable `JARVIS_LIVE_CHAT_NO_CHARGE_CONFIRMED=true`; set it only after verifying that the selected provider/model is no-charge and quota is available. This variable is an operator attestation, not independent proof of provider billing status. Regression CI passed (124 JARVIS tests + 4 AI Council tests, 44 Python/Excel tests, 41 Eleptical CPU tests); live inference remains unverified.
 
 ## Remaining risks / not yet verified
 
