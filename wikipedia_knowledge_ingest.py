@@ -9,23 +9,34 @@ import argparse
 import json
 import re
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
 
 API_ROOT = "https://{lang}.wikipedia.org/w/rest.php/v1"
-USER_AGENT = "JARVIS-Eleptical-KnowledgeBot/1.0 (educational retrieval; contact: repository maintainer)"
-LICENSE = "Wikipedia text: CC BY-SA; attribute article and contributors; share adaptations under compatible terms"
+USER_AGENT = "JARVIS-Eleptical-KnowledgeBot/1.1 (https://github.com/vivekshende812/JARVIS; low-volume educational retrieval)"
+LICENSE = "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)"
 
 
 def request_json(url: str) -> dict:
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=20) as response:
-        if response.status != 200:
-            raise RuntimeError(f"Wikipedia API returned HTTP {response.status}")
-        payload = response.read(2_000_000)
-    return json.loads(payload.decode("utf-8"))
-
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(req, timeout=20) as response:
+                if response.status != 200:
+                    raise RuntimeError(f"Wikipedia API returned HTTP {response.status}")
+                payload = response.read(2_000_000)
+            return json.loads(payload.decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            if exc.code not in {429, 500, 502, 503, 504} or attempt == 3:
+                raise
+            try:
+                delay = float(exc.headers.get("Retry-After", ""))
+            except (TypeError, ValueError):
+                delay = 2 ** (attempt + 1)
+            time.sleep(max(1.0, min(delay, 30.0)))
+    raise RuntimeError("Wikipedia API retry loop exhausted")
 
 def search_titles(topic: str, lang: str = "en", limit: int = 5) -> list[str]:
     if not re.fullmatch(r"[a-z]{2,12}", lang):
@@ -58,8 +69,15 @@ def fetch_summary(title: str, lang: str = "en") -> dict:
         raise ValueError(f"No usable article text returned for {title!r}")
     canonical = article.get("html_url") or f"https://{lang}.wikipedia.org/wiki/{encoded}"
     page_title = article.get("title") or title
+    license_data = article.get("license") if isinstance(article.get("license"), dict) else {}
+    license_title = license_data.get("title") if isinstance(license_data.get("title"), str) else ""
+    license_url = license_data.get("url") if isinstance(license_data.get("url"), str) else ""
+    license_verified = bool(license_title and license_url)
+    license_value = f"{license_title} ({license_url})" if license_verified else "License metadata missing from API response; manual review required"
     return {"repo": "wikipedia", "path": f"{lang}/{page_title}", "source_url": canonical,
-            "license": LICENSE, "content": (f"Article: {page_title}. Description: {summary}. " + source)[:200_000],
+            "license": license_value, "license_title": license_title, "license_url": license_url,
+            "license_metadata_verified": license_verified,
+            "content": (f"Article: {page_title}. Description: {summary}. " + source)[:200_000],
             "creator": "Wikipedia contributors", "source_type": "MediaWiki REST API article source",
             "language": lang, "retrieval_only": True, "training_eligible": False,
             "attribution_required": True}
