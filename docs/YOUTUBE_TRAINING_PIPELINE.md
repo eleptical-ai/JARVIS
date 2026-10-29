@@ -75,3 +75,17 @@ python eleptical_knowledge_search.py search --query "weights biases" --db data/e
 - [ ] Verify the new video-learning note and retrieval test in GitHub Actions after commit `47f73fe23a47088171ed2530ee6f8d50fd775d65`.
 
 **Current status:** this document defines the safe pipeline. It does not mean YouTube videos have been ingested or Eleptical weights have been trained.
+
+## Wikipedia knowledge ingestion
+
+JARVIS now has a bounded MediaWiki REST API importer at `wikipedia_knowledge_ingest.py`. It searches topics and fetches article source through the official REST API, writes JSONL with source URLs, language, contributor attribution, and CC BY-SA reuse metadata, and marks records `retrieval_only=true` and `training_eligible=false`. It does not train weights. Wikipedia content is reusable under its stated license conditions; preserve attribution and share adaptations under compatible terms. See [MediaWiki REST API docs](https://www.mediawiki.org/wiki/API%3AREST_API) and [Wikimedia licensing/API information](https://enterprise.wikimedia.com/project-data/wikipedia-api/).
+
+Example (English + Hindi starter topics, limited to three articles per topic):
+
+```bash
+python wikipedia_knowledge_ingest.py --topic "artificial intelligence" --topic "physics" --topic "mathematics" --topic "history" --topic "computer science" --language en --per-topic 3 --output data/wikipedia-retrieval.jsonl --index-db data/eleptical_knowledge.sqlite
+python wikipedia_knowledge_ingest.py --topic "कृत्रिम बुद्धिमत्ता" --topic "भौतिकी" --topic "गणित" --language hi --per-topic 3 --output data/wikipedia-hi-retrieval.jsonl --index-db data/eleptical_knowledge.sqlite
+python eleptical_knowledge_search.py search --query "neural network weights" --db data/eleptical_knowledge.sqlite
+```
+
+The importer caps results at 10 pages per topic, sets a short delay between articles, and uses a descriptive User-Agent. Start with small topic sets; do not turn this into a high-volume crawler. It currently stores article source text with conservative markup cleanup, so review quality and parsing before production use. Wikipedia is a starting reference, not a guarantee of correctness; fact-check important claims against independent sources. The test suite for this importer is in `tests/test_wikipedia_knowledge_ingest.py`.
