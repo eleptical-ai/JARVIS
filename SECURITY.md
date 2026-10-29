@@ -1,6 +1,6 @@
 # JARVIS Security Notes
 
-Updated: 25 October 2026
+Updated: 29 October 2026
 
 This file records code-level hardening and remaining release risks. Passing automated tests is not a substitute for a full penetration test or a live deployment review.
 
@@ -32,3 +32,11 @@ This file records code-level hardening and remaining release risks. Passing auto
 - The browser E2E test uses a fake local AI provider; it proves client/gateway wiring, not real-provider availability or model safety.
 
 Report security issues privately to the repository owner. Do not publish live secrets, tokens, personal data, or exploit details in public issue reports.
+
+
+## Render build test isolation — follow-up pending CI
+
+- The gateway's hybrid readiness check reads hosted provider-key environment variables when `AI_PROVIDER=hybrid`; setting only the module-level `AI_API_KEY` to empty is not enough to isolate tests running in a Render build environment.
+- The gateway and hardening HTTP test fixtures now save/restore `AI_PROVIDER` and explicitly use `openai_compatible` with a fake test key. The missing-provider regression test simulates an unrelated hosted provider key in the environment and still expects the same 503 configuration error.
+- No assertions were weakened. This follow-up is on `fix/render-test-isolation-2026-10-29`, stacked on draft PR #39. Await GitHub Actions before calling it verified.
+- Render deployment logs and environment variables were not re-read because the connected Render tools require explicit workspace selection. No secrets were inspected or changed.
