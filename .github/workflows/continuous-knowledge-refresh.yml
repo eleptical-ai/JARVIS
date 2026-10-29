@@ -4,13 +4,6 @@ on:
   schedule:
     - cron: "15 10 * * *"
   workflow_dispatch:
-    inputs:
-      language:
-        description: "Wikipedia language(s) to refresh"
-        required: true
-        type: choice
-        options: [both, en, hi]
-        default: both
 
 permissions:
   contents: read
@@ -27,7 +20,6 @@ jobs:
       fail-fast: false
       matrix:
         language: [en, hi]
-    if: github.event_name != 'workflow_dispatch' || inputs.language == 'both' || inputs.language == matrix.language
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
