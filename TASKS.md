@@ -134,3 +134,16 @@ The importer has been committed, but no live Wikipedia article has yet been fetc
 - [ ] Build a human-reviewed, license-cleared fine-tuning dataset, verify free/self-managed GPU capacity, run gated training, and report held-out evaluation before claiming model training.
 
 **Status boundary:** scheduled automation and one live Wikipedia fetch/index run are verified; six records (three English and three Hindi) were persisted with canonical article URLs and API-returned license metadata. The run indexed 231 chunks and confirmed source-backed retrieval in both languages. YouTube transcript import found zero approved local transcripts. Live AppDeploy integration and actual fine-tuning remain unverified; no model weights are claimed as trained.
+
+
+### Satellite imagery intelligence — 2026-10-30
+
+- [ ] Add public Sentinel-2/Landsat STAC scene search with fixed catalog host, strict bbox/date/collection validation, bounded response size and HTTPS-only asset links.
+- [ ] Add mocked regression tests for scene parsing, tiny/oversized AOIs, invalid dates, unsupported collections and unsafe asset URLs.
+- [ ] Add authenticated API and UI workflow for selecting an area/date range and browsing available scenes.
+- [ ] Add imagery preview/download with source attribution, license checks, size caps and safe storage policy.
+- [ ] Add environmental analysis (vegetation, water/flood, burn scar and land-cover change) with resolution/uncertainty disclosures.
+- [ ] Keep individual-person/vehicle identification and tracking out of scope; public satellite catalogs are not real-time surveillance.
+- [ ] Verify live catalog access, CI, deployed API/UI and data-provider terms before marking complete.
+
+**Important:** catalog search returns existing imagery metadata and asset links. It does not control a satellite, guarantee a new capture, provide live video, or prove that imagery has been downloaded or analyzed.
