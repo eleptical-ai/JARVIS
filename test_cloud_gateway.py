@@ -180,7 +180,9 @@ class CloudGatewayTests(unittest.TestCase):
             self.assertIn("text/html", response.headers.get("Content-Type", ""))
             body = response.read().decode("utf-8")
         self.assertIn("Chat with JARVIS", body)
-        self.assertIn("/api/public-chat", body)
+        self.assertIn("fetch('/api/chat'", body)
+        self.assertIn("'Authorization':'Bearer '+token", body)
+        self.assertNotIn("fetch('/api/public-chat'", body)
 
     def test_public_chat_reports_missing_provider_configuration(self):
         if cloud.AI_API_KEY:
