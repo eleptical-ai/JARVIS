@@ -19,7 +19,7 @@ PRIMARY_HINTS = (
 def _clean_claim(claim: object) -> str:
     if not isinstance(claim, str):
         raise ValueError("claim must be a string")
-    claim = re.sub(r"\\s+", " ", claim).strip()
+    claim = re.sub(r"\s+", " ", claim).strip()
     if not claim or len(claim) > MAX_CLAIM_CHARS:
         raise ValueError("claim must contain 1-1200 characters")
     return claim
@@ -39,7 +39,7 @@ def _is_primary_hint(host: str) -> bool:
 
 
 def _terms(text: str) -> set[str]:
-    return {word.casefold() for word in re.findall(r"[\\w'-]{3,}", text, flags=re.UNICODE)}
+    return {word.casefold() for word in re.findall(r"[\w'-]{3,}", text, flags=re.UNICODE)}
 
 
 def assess_evidence(claim: str, results: list[dict]) -> dict:
