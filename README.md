@@ -228,3 +228,8 @@ The collector marks source licenses as unverified and the output as retrieval-on
 JARVIS is being extended toward public Earth-observation discovery. The initial supported direction is searching existing Sentinel-2 and Landsat scenes by an area bounding box, date range and cloud-cover threshold through a fixed public STAC catalog. Planned follow-on work includes map previews, licensed downloads, before/after comparisons and environmental analysis (vegetation, water/flood and land-cover change).
 
 This is **not** live satellite video and does not command a satellite to take a new photograph. Scene availability, resolution, revisit timing, cloud cover and licensing vary. The feature is intended for area-level environmental analysis, not identification or tracking of people or private vehicles. See [ROADMAP.md](ROADMAP.md) for completion gates.
+
+
+### On-demand commercial satellite tasking (provider-gated)
+
+A Planet Tasking adapter is available behind the server-side `PL_API_KEY` secret: `satellite_tasking_quote` estimates contract/quota cost, `satellite_tasking_submit` submits a new collection order only when `confirm_cost=true` is supplied after explicit user cost approval, and `satellite_tasking_status` checks order/capture progress. Planet high-resolution tasking requires an eligible commercial contract and may incur charges. A submitted order is not an instantaneous photo: satellite scheduling, weather, collection opportunity, downlink and processing determine capture/delivery time. Never put the API key in browser code or commit it to Git. The feature is unavailable until an authorized Planet account and secret are configured. See the [Planet Tasking API documentation](https://docs.planet.com/develop/apis/tasking/).
