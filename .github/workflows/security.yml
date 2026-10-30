@@ -16,7 +16,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Scan Git history
-        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest git /repo --config=/repo/.gitleaks.toml --redact --exit-code 1
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest git /repo --config=/repo/.gitleaks.toml --redact --verbose --exit-code 1
       - name: Scan working tree
         run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest dir /repo --config=/repo/.gitleaks.toml --redact --exit-code 1
 
