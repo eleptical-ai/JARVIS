@@ -7,7 +7,7 @@ class ToolRegistryTests(unittest.TestCase):
     def test_tool_catalog(self):
         names = {item["name"] for item in registry.list_tools()}
         self.assertTrue({"calculator", "date_time", "text_stats", "json_format",
-                         "url_validate", "unit_convert", "text_sha256", "wiki_search", "web_search", "csv_inspect", "document_extract", "reverse_engineering", "reverse_engagement", "onion_fetch"}.issubset(names))
+                         "url_validate", "unit_convert", "text_sha256", "wiki_search", "web_search", "csv_inspect", "document_extract", "reverse_engineering", "reverse_engagement", "onion_fetch", "fact_check"}.issubset(names))
 
     def test_calculator(self):
         result = registry.run_tool("calculator", {"expression": "(12 + 8) * 3"})
@@ -119,6 +119,13 @@ class ToolRegistryTests(unittest.TestCase):
             "filename": "sample.pdf", "content_base64": payload
         })
         self.assertIn("Hello PDF", result["result"]["text"])
+
+    def test_fact_check_tool_returns_unverified_when_search_fails(self):
+        from unittest.mock import patch
+        with patch("jarvis_tool_registry._web_search", side_effect=RuntimeError("offline")):
+            result = registry.run_tool("fact_check", {"claim": "A factual claim"})
+        self.assertEqual(result["result"]["verdict"], "unverified")
+        self.assertEqual(result["result"]["status"], "search_unavailable")
 
     def test_web_search_rejects_empty_query_without_network(self):
         with self.assertRaises(ValueError):
