@@ -122,3 +122,14 @@ JARVIS is release-ready only after automated checks pass, live cloud chat works,
 - [ ] Test against provider sandbox/mocks and verify a real authorized end-to-end capture before marking complete.
 
 **Reality check:** provider tasking is an order request, not a command that guarantees an immediate photograph. Planet documents scheduling, collection, downlink and delivery stages; commercial access requires a Planet API key/contract. No live capture or paid order is claimed by this adapter alone.
+
+
+## Free-first network and offline operation
+
+- [x] Add a dependency-free network status/diagnostics module with bounded fixed-endpoint probes and no credential collection.
+- [x] Register allow-listed online/offline status and diagnostics tools.
+- [x] Add mocked regression tests and compile coverage.
+- [ ] Add a user-facing Online/Offline mode control in the web and mobile clients, with honest status and no implied network activation.
+- [ ] Verify on Windows, Android, Linux and macOS; interface naming and mobile OS permissions may differ.
+- [ ] Verify offline chat with a locally installed lightweight model; do not download large models automatically.
+- [ ] Detect and display an OS-connected satellite terminal as an ordinary network interface where the platform exposes it; never claim free satellite access or provider activation.
