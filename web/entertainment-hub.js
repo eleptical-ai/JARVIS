@@ -4,7 +4,7 @@
   const $ = id => document.getElementById(id);
   const STORAGE = 'jarvis-entertainment-v1';
   const COMMUNITY = 'jarvis-community-v1';
-  const state = { catalog: [], activeUrl: '', objectUrl: '', favorites: new Set(), history: [], kids: false };
+  const state = { catalog: [], activeUrl: '', objectUrl: '', subtitleUrl: '', favorites: new Set(), history: [], progress: {}, kids: false };
   const safeText = value => String(value ?? '').slice(0, 500);
   const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key) || 'null') ?? fallback; } catch { return fallback; } };
   const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } };
@@ -19,9 +19,9 @@
     const saved = read(STORAGE, {});
     state.catalog = Array.isArray(saved.catalog) ? saved.catalog : [];
     state.favorites = new Set(Array.isArray(saved.favorites) ? saved.favorites : []);
-    state.history = Array.isArray(saved.history) ? saved.history : [];
+    state.history = Array.isArray(saved.history) ? saved.history : []; state.progress = saved.progress && typeof saved.progress === 'object' ? saved.progress : {};
     state.kids = !!saved.kids;
-    renderCatalog(); renderCommunity();
+    renderCatalog(); renderCommunity(); renderHistory();
     $('entadd').addEventListener('click', addCatalogItem);
     $('entsearch').addEventListener('input', renderCatalog);
     $('entcategory').addEventListener('change', renderCatalog);
@@ -35,7 +35,7 @@
     $('entroomfilter').addEventListener('change', renderCommunity);
   }
   function persist() {
-    const ok = write(STORAGE, {catalog: state.catalog, favorites: [...state.favorites], history: state.history.slice(0,100), kids: state.kids});
+    const ok = write(STORAGE, {catalog: state.catalog, favorites: [...state.favorites], history: state.history.slice(0,100), progress: state.progress, kids: state.kids});
     if (!ok) status('Browser storage is full or unavailable. Export important links separately.');
   }
   function addCatalogItem() {
@@ -74,12 +74,16 @@
     state.activeUrl=item.url;
     const media=$('entplayer'), frame=$('entframe');
     media.pause(); media.removeAttribute('src'); media.load(); frame.hidden=true;
+    if(state.subtitleUrl){URL.revokeObjectURL(state.subtitleUrl);state.subtitleUrl='';}
+    const trackInput=$('entsubtitle'); if(trackInput) trackInput.value='';
     const ext=(new URL(item.url)).pathname.toLowerCase();
-    if (/\.(mp4|webm|ogv|m3u8)(?:$)/.test(ext)) { media.hidden=false; media.src=item.url; media.load(); media.play().catch(()=>status('Playback blocked or format unsupported. Use Open provider page if available.')); }
-    else if (/\.(mp3|m4a|aac|ogg|opus|wav|flac)(?:$)/.test(ext)) { media.hidden=false; media.src=item.url; media.load(); media.play().catch(()=>status('Audio playback blocked or format unsupported.')); }
+    if (/\.(mp4|webm|ogv|m3u8)(?:$)/.test(ext)) { media.hidden=false; media.src=item.url; media.load(); const resume=Number(state.progress[item.id]||0); if(resume>0) media.addEventListener('loadedmetadata',()=>{if(Number.isFinite(media.duration)&&resume<media.duration)media.currentTime=resume;},{once:true}); media.play().catch(()=>status('Playback blocked or format unsupported. Use Open provider page if available.')); }
+    else if (/\.(mp3|m4a|aac|ogg|opus|wav|flac)(?:$)/.test(ext)) { media.hidden=false; media.src=item.url; media.load(); const resume=Number(state.progress[item.id]||0); if(resume>0) media.addEventListener('loadedmetadata',()=>{if(Number.isFinite(media.duration)&&resume<media.duration)media.currentTime=resume;},{once:true}); media.play().catch(()=>status('Audio playback blocked or format unsupported.')); }
     else { media.hidden=true; window.open(item.url,'_blank','noopener,noreferrer'); status('Opened the provider page in a new tab. Playback depends on the provider and browser.'); }
     state.history.unshift({id:item.id,title:item.title,url:item.url,at:Date.now()}); state.history=state.history.slice(0,100); persist(); renderHistory();
   }
+  $('entplayer').addEventListener('timeupdate',()=>{const p=$('entplayer');if(state.activeUrl&&!state.activeUrl.startsWith('blob:')&&Number.isFinite(p.currentTime)&&p.currentTime>0){const item=state.catalog.find(x=>x.url===state.activeUrl);if(item){state.progress[item.id]=Math.floor(p.currentTime);if(!state._progressSaveAt||Date.now()-state._progressSaveAt>10000){state._progressSaveAt=Date.now();persist();}}}});
+  const subtitleInput=$('entsubtitle'); if(subtitleInput) subtitleInput.addEventListener('change',async()=>{const file=subtitleInput.files&&subtitleInput.files[0];if(!file)return;if(file.size>1000000)return status('Subtitle file exceeds 1 MB.');let text=await file.text();if(file.name.toLowerCase().endsWith('.srt')){text='WEBVTT\\n\\n'+text.replace(/(\\d{2}:\\d{2}:\\d{2}),(\\d{3})/g,'$1.$2');}else if(!/^WEBVTT/m.test(text))text='WEBVTT\\n\\n'+text;const blob=new Blob([text],{type:'text/vtt'});if(state.subtitleUrl)URL.revokeObjectURL(state.subtitleUrl);state.subtitleUrl=URL.createObjectURL(blob);const player=$('entplayer');player.querySelectorAll('track').forEach(t=>t.remove());const track=document.createElement('track');track.kind='subtitles';track.label='Subtitles';track.srclang='en';track.src=state.subtitleUrl;track.default=true;player.append(track);status('Subtitles loaded. Enable them from the player captions menu.');});
   function playUrl() {
     const url=$('entquickurl').value.trim();
     if (!validHttpUrl(url)) return status('Enter a valid HTTP(S) media URL.');
@@ -95,7 +99,7 @@
     player.play().catch(()=>status('Local media loaded. Press Play to start.'));
     status('Playing local file: '+file.name+'. It stays on this device; it is not uploaded.');
   }
-  function stopPlayback() { const player=$('entplayer'); player.pause(); player.removeAttribute('src'); player.load(); if(state.objectUrl){URL.revokeObjectURL(state.objectUrl);state.objectUrl='';} state.activeUrl=''; status('Playback stopped.'); }
+  function stopPlayback() { const player=$('entplayer'); player.pause(); player.removeAttribute('src'); player.load(); if(state.objectUrl){URL.revokeObjectURL(state.objectUrl);state.objectUrl='';} if(state.subtitleUrl){URL.revokeObjectURL(state.subtitleUrl);state.subtitleUrl='';} state.activeUrl=''; status('Playback stopped.'); }
   function downloadCurrent() {
     if (!state.activeUrl || state.activeUrl.startsWith('blob:')) return status('Choose a direct public media URL first. Local file download is managed by your device.');
     const a=document.createElement('a'); a.href=state.activeUrl; a.target='_blank'; a.rel='noopener noreferrer'; a.textContent='Open download source'; a.click();
@@ -133,6 +137,6 @@
     }
   }
   function mutatePost(id, fn) { const posts=read(COMMUNITY,[]), p=posts.find(x=>x.id===id); if(!p)return; fn(p); write(COMMUNITY,posts); renderCommunity(); }
-  window.addEventListener('beforeunload',()=>{if(state.objectUrl)URL.revokeObjectURL(state.objectUrl);});
+  window.addEventListener('beforeunload',()=>{if(state.objectUrl)URL.revokeObjectURL(state.objectUrl); if(state.subtitleUrl)URL.revokeObjectURL(state.subtitleUrl);});
   document.addEventListener('DOMContentLoaded',init); if(document.readyState!=='loading')init();
 })();
