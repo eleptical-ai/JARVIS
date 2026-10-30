@@ -233,3 +233,10 @@ This is **not** live satellite video and does not command a satellite to take a 
 ### On-demand commercial satellite tasking (provider-gated)
 
 A Planet Tasking adapter is available behind the server-side `PL_API_KEY` secret: `satellite_tasking_quote` estimates contract/quota cost, `satellite_tasking_submit` submits a new collection order only when `confirm_cost=true` is supplied after explicit user cost approval, and `satellite_tasking_status` checks order/capture progress. Planet high-resolution tasking requires an eligible commercial contract and may incur charges. A submitted order is not an instantaneous photo: satellite scheduling, weather, collection opportunity, downlink and processing determine capture/delivery time. Never put the API key in browser code or commit it to Git. The feature is unavailable until an authorized Planet account and secret are configured; the authenticated quote/approval/status UI and end-to-end live capture validation remain pending. See the [Planet Tasking API documentation](https://docs.planet.com/develop/apis/tasking/).
+
+
+## Free-first network manager
+
+JARVIS includes an allow-listed `free_network_status` and `free_network_diagnostics` tool. It reports OS-visible interface names, makes short TCP reachability probes to fixed public endpoints, and distinguishes reachable internet, a local-network/captive-portal possibility, and no detected route. It does not scan Wi-Fi networks, collect passwords, change network settings, run shell commands, or start paid services. Interface type is a best-effort guess from OS interface names.
+
+This is **not** free satellite internet: satellite access still requires a compatible terminal/device and an authorised provider service. The manager can detect a network supplied by such a terminal if the operating system exposes it, but cannot activate a satellite connection. Offline/local JARVIS functionality remains available only to the extent supported by the installed client and local model setup.
