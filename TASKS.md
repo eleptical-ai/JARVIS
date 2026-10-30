@@ -134,3 +134,12 @@ The importer has been committed, but no live Wikipedia article has yet been fetc
 - [ ] Build a human-reviewed, license-cleared fine-tuning dataset, verify free/self-managed GPU capacity, run gated training, and report held-out evaluation before claiming model training.
 
 **Status boundary:** scheduled automation and one live Wikipedia fetch/index run are verified; six records (three English and three Hindi) were persisted with canonical article URLs and API-returned license metadata. The run indexed 231 chunks and confirmed source-backed retrieval in both languages. YouTube transcript import found zero approved local transcripts. Live AppDeploy integration and actual fine-tuning remain unverified; no model weights are claimed as trained.
+
+
+## Image intelligence
+- [x] Implement authenticated image upload/analysis endpoint for JPEG, PNG, and WEBP (4 MiB cap).
+- [x] Add vision-capable OpenAI-compatible, OpenAI Responses, and Anthropic provider adapters.
+- [x] Add web UI image preview and analysis output; no image persistence.
+- [x] Add tests and CI coverage for MIME/signature validation, size bounds, and provider payloads.
+- [ ] Wait for CI, merge PR, and verify live app deployment.
+- [ ] Implement optional lightweight local vision model for offline mode.
