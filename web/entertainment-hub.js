@@ -17,9 +17,9 @@
   function init() {
     if (!$('entertainment-hub')) return;
     const saved = read(STORAGE, {});
-    state.catalog = Array.isArray(saved.catalog) ? saved.catalog : [];
+    state.catalog = Array.isArray(saved.catalog) ? saved.catalog.filter(item => item && typeof item.title === 'string' && validHttpUrl(item.url)).map(item => ({id:String(item.id || Date.now()+Math.random()),title:item.title.slice(0,120),url:item.url,category:String(item.category || 'Other'),tags:Array.isArray(item.tags)?item.tags.filter(t=>typeof t==='string').slice(0,12):[],addedAt:Number(item.addedAt)||Date.now()})) : [];
     state.favorites = new Set(Array.isArray(saved.favorites) ? saved.favorites : []);
-    state.history = Array.isArray(saved.history) ? saved.history : []; state.progress = saved.progress && typeof saved.progress === 'object' ? saved.progress : {};
+    state.history = Array.isArray(saved.history) ? saved.history.filter(item => item && typeof item.title==='string' && validHttpUrl(item.url)).slice(0,100) : []; state.progress = saved.progress && typeof saved.progress === 'object' ? saved.progress : {};
     state.kids = !!saved.kids;
     renderCatalog(); renderCommunity(); renderHistory();
     $('entadd').addEventListener('click', addCatalogItem);
@@ -113,14 +113,14 @@
   function createPost() {
     const room=$('entroom').value, body=$('entposttext').value.trim();
     if (!body) return status('Write a post first.');
-    const posts=read(COMMUNITY,[]);
+    const posts=read(COMMUNITY,[]).filter(p=>p&&typeof p.body==='string'&&typeof p.room==='string'&&Array.isArray(p.comments));
     posts.unshift({id:Date.now()+'-'+Math.random(),room,body,at:Date.now(),likes:0,comments:[]});
     if (!write(COMMUNITY,posts.slice(0,200))) return status('Could not save this post in browser storage.');
     $('entposttext').value=''; renderCommunity(); status('Saved to this browser only. It has not been published or sent to other users.');
   }
   function renderCommunity() {
     const el=$('entposts'); if (!el) return; el.replaceChildren();
-    const filter=$('entroomfilter').value, posts=read(COMMUNITY,[]);
+    const filter=$('entroomfilter').value, posts=read(COMMUNITY,[]).filter(p=>p&&typeof p.body==='string'&&typeof p.room==='string'&&Array.isArray(p.comments));
     const shown=posts.filter(p=>filter==='all'||p.room===filter);
     if (!shown.length) { const p=document.createElement('p'); p.className='media-note'; p.textContent='No local posts yet. Create a post to start your private, on-device community board.'; el.append(p); return; }
     for (const post of shown) {
@@ -136,7 +136,7 @@
       el.append(card);
     }
   }
-  function mutatePost(id, fn) { const posts=read(COMMUNITY,[]), p=posts.find(x=>x.id===id); if(!p)return; fn(p); write(COMMUNITY,posts); renderCommunity(); }
+  function mutatePost(id, fn) { const posts=read(COMMUNITY,[]).filter(x=>x&&typeof x.body==='string'&&Array.isArray(x.comments)), p=posts.find(x=>x.id===id); if(!p)return; fn(p); write(COMMUNITY,posts); renderCommunity(); }
   window.addEventListener('beforeunload',()=>{if(state.objectUrl)URL.revokeObjectURL(state.objectUrl); if(state.subtitleUrl)URL.revokeObjectURL(state.subtitleUrl);});
   document.addEventListener('DOMContentLoaded',init); if(document.readyState!=='loading')init();
 })();
