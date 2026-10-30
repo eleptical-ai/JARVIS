@@ -129,7 +129,7 @@ JARVIS is release-ready only after automated checks pass, live cloud chat works,
 - [x] Add a dependency-free network status/diagnostics module with bounded fixed-endpoint probes and no credential collection.
 - [x] Register allow-listed online/offline status and diagnostics tools.
 - [x] Add mocked regression tests and compile coverage.
-- [ ] Add a user-facing Online/Offline mode control in the web and mobile clients, with honest status and no implied network activation.
+- [x] Add a web Network Manager panel and retain the Online/Offline mode control; diagnostics use the authenticated tool API and browser online hint. Mobile client control remains pending.
 - [ ] Verify on Windows, Android, Linux and macOS; interface naming and mobile OS permissions may differ.
 - [ ] Verify offline chat with a locally installed lightweight model; do not download large models automatically.
 - [ ] Detect and display an OS-connected satellite terminal as an ordinary network interface where the platform exposes it; never claim free satellite access or provider activation.
