@@ -40,7 +40,7 @@ AI_MODEL = os.getenv("AI_MODEL", "gpt-4o-mini")
 ALLOWED_ORIGINS = {x.strip() for x in os.getenv("CORS_ALLOWED_ORIGINS", "").split(",") if x.strip()}
 STATIC_DIR = Path(__file__).resolve().parent / "excel-addin"
 WEB_INDEX = Path(__file__).resolve().parent / "web" / "index.html"
-PUBLIC_CHAT_ENABLED = os.getenv("JARVIS_PUBLIC_CHAT", "true").lower() in ("1", "true", "yes", "on")
+PUBLIC_CHAT_ENABLED = os.getenv("JARVIS_PUBLIC_CHAT", "false").strip().lower() in ("1", "true", "yes", "on")
 PUBLIC_CHAT_LIMIT = int(os.getenv("JARVIS_PUBLIC_CHAT_LIMIT", "8"))
 PUBLIC_CHAT_WINDOW = int(os.getenv("JARVIS_PUBLIC_CHAT_WINDOW_SECONDS", "3600"))
 # Number of trusted reverse proxies in front of this server (Render = 1). Without it every
@@ -206,8 +206,21 @@ class Handler(BaseHTTPRequestHandler):
         return peer
 
     def _security_headers(self):
+        # The UI uses inline CSS/JS and Google Fonts; keep those narrowly scoped.
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
         self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Permissions-Policy", "camera=(), microphone=(self), geolocation=(), payment=(), usb=()")
+        self.send_header(
+            "Content-Security-Policy",
+            "default-src 'self'; "
+            "base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; "
+            "script-src 'self' 'unsafe-inline'; "
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+            "font-src 'self' https://fonts.gstatic.com data:; "
+            "img-src 'self' data: blob:; media-src 'self' blob:; "
+            "frame-src 'self' blob:; connect-src 'self';"
+        )
         self.send_header("X-Request-ID", self.request_id)
 
     def send_json(self, status, obj):
