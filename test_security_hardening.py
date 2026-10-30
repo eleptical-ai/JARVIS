@@ -116,6 +116,9 @@ class GatewayHTTP(unittest.TestCase):
         if os.path.exists(cls.mem):
             os.unlink(cls.mem)
 
+    def test_public_chat_default_is_disabled(self):
+        self.assertFalse(self.saved[2], "public unauthenticated chat must default to disabled")
+
     def setUp(self):
         cloud._PUBLIC_CHAT_HITS.clear()
         if os.path.exists(self.mem):
