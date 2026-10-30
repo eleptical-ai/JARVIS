@@ -94,3 +94,12 @@ Goal: discover relevant conversations or communities and help prepare thoughtful
 ## Definition of “complete”
 
 JARVIS is release-ready only after automated checks pass, live cloud chat works, the deployed web/API flows are verified, and supported clients are tested on target devices. Features dependent on external provider keys, platform approvals, or quotas must be clearly documented.
+
+
+## Image intelligence (implementation in progress)
+- [x] Add bounded JPEG/PNG/WEBP image validation (4 MiB maximum) and authenticated visual-analysis API.
+- [x] Support configured OpenAI-compatible, OpenAI Responses, and Anthropic vision endpoints.
+- [x] Add browser upload, preview, analysis results, and privacy/safety limits.
+- [x] Add regression tests for image validation and provider payloads.
+- [ ] Verify CI, merge the feature PR, and confirm the live deployment.
+- [ ] Add a separately packaged local vision model path for genuine offline image analysis.
