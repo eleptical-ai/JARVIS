@@ -142,6 +142,23 @@ JARVIS has an optional local integration guide for **[REA (Reverse Engineer Anyt
 
 **Status:** the repository now documents the integration contract and local setup. A live REA MCP session, workstation installation, hosted bridge, and end-to-end APK analysis are not yet verified. The hosted Render service cannot directly access files or Android devices on the user's PC. Runtime interactions with a target require separate explicit approval.
 
+## REA advanced reverse-engineering tools
+
+JARVIS now registers optional `rea_status` and `rea_analyze` tools that call
+the official REA CLI on the same machine as the Python backend. Supported
+workflows include Android APK package inspection, .NET/managed assemblies,
+generic artifacts, JavaScript/Electron applications, ELF notes, and SQLite
+databases. Configure `JARVIS_REA_CLI` when `rea` is not on PATH.
+
+The adapter uses fixed command names, no shell, absolute local paths, a 1 GiB
+input-file ceiling, a 180-second timeout, and a 2 MiB JSON response ceiling.
+Install REA and its optional providers separately. On Render, it can only see
+files on the Render instance; for private phone/PC APK analysis, run the JARVIS
+backend and REA locally on that same device.
+
+See [REA integration and setup](docs/REA_INTEGRATION.md). This optional feature
+does not remove JARVIS's existing bounded static file triage.
+
 ## Reverse engineering tool
 
 JARVIS now registers `reverse_engineering` through the existing tool API. It accepts a caller-supplied file encoded as base64 (`filename`, `content_base64`, maximum 5 MiB), returns a SHA-256/MD5 digest, best-effort file-type identification, bounded printable strings, heuristic indicators, and a ZIP/APK entry preview. It is static triage only: it does not execute samples, unpack archive contents, or declare a file safe/malicious. Results are heuristic and must be reviewed by a person. Use the existing `/api/tools` endpoint to discover the tool and `/api/tools/run` to invoke it with `{"tool":"reverse_engineering","arguments":{"filename":"sample.apk","content_base64":"<base64-data>"}}`; follow the gateway's normal authentication/configuration requirements.
