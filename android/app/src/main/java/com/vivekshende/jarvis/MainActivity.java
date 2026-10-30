@@ -88,6 +88,7 @@ public class MainActivity extends Activity {
         content.addView(text("Your assistant, even when the network is unavailable", 22, Color.WHITE));
         content.addView(text("ONLINE", 13, Color.rgb(56,189,248)));
         content.addView(button("Open JARVIS AI Dashboard", this::showOnline));
+        content.addView(button("Offline Bluetooth Mesh Chat", () -> startActivity(new Intent(this, MeshChatActivity.class))));
         content.addView(text("Uses the live JARVIS web app. AI answers, research and cloud integrations require a working connection and configured provider.", 13, Color.LTGRAY));
         content.addView(text("OFFLINE TOOLS", 13, Color.rgb(56,189,248)));
         content.addView(button("Open / Edit a Text File", this::pickText));

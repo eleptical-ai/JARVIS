@@ -94,3 +94,57 @@ Goal: discover relevant conversations or communities and help prepare thoughtful
 ## Definition of “complete”
 
 JARVIS is release-ready only after automated checks pass, live cloud chat works, the deployed web/API flows are verified, and supported clients are tested on target devices. Features dependent on external provider keys, platform approvals, or quotas must be clearly documented.
+
+
+## Satellite Imagery Intelligence
+
+**Status:** Initial public-catalog discovery tool is proposed/in development. It does not task satellites or provide live video.
+
+- [ ] Add a bounded search tool for existing public Sentinel-2 and Landsat scenes using a fixed STAC catalog endpoint.
+- [ ] Search by area bounding box, date range, collection and maximum cloud cover; return scene dates, coverage metadata and HTTPS asset links.
+- [ ] Add map preview, scene thumbnails, imagery download, and before/after comparison only after format, licensing, storage and size handling are implemented.
+- [ ] Add environmental analysis workflows: vegetation/NDVI, water/flood extent, burn scars, land-use and construction change, with uncertainty and source attribution.
+- [ ] Add resolution, revisit, cloud-cover and acquisition-date disclosures; no real-time or guaranteed tasking claims.
+- [ ] Keep analysis at area/environment level; do not identify or track individuals, private vehicles or sensitive personal activity.
+- [ ] Add tests for bbox/date validation, response limits, URL scheme filtering, provider errors and mocked scene metadata.
+- [ ] Verify the authenticated API, map UI, downloads, licensing and deployment end-to-end.
+
+**Data-source scope:** start with public Earth-observation catalogs such as Element 84 Earth Search (Sentinel-2/Landsat). Additional NASA/USGS catalogs and commercial tasking providers require separate API/license review. Commercial satellite tasking may cost money and requires provider authorization.
+
+
+### Commercial on-demand satellite capture
+
+- [ ] Configure an authorized Planet Tasking contract and store `PL_API_KEY` only in the deployment secret manager.
+- [ ] Verify quote endpoint, contract quota, permitted AOI, product availability and pricing with a real authorized account.
+- [ ] Build authenticated UI showing the quote and requiring a separate explicit user approval before any paid order is submitted.
+- [ ] Submit an order only after approval; show order ID, provider status, scheduled/capture time when supplied, and expected delivery caveats.
+- [ ] Poll order/capture status safely and display delivered imagery with provider licensing and attribution.
+- [ ] Test against provider sandbox/mocks and verify a real authorized end-to-end capture before marking complete.
+
+**Reality check:** provider tasking is an order request, not a command that guarantees an immediate photograph. Planet documents scheduling, collection, downlink and delivery stages; commercial access requires a Planet API key/contract. No live capture or paid order is claimed by this adapter alone.
+
+
+## Free-first network and offline operation
+
+- [x] Add a dependency-free network status/diagnostics module with bounded fixed-endpoint probes and no credential collection.
+- [x] Register allow-listed online/offline status and diagnostics tools.
+- [x] Add mocked regression tests and compile coverage.
+- [x] Add a web Network Manager panel and retain the Online/Offline mode control; diagnostics use the authenticated tool API and browser online hint. Mobile client control remains pending.
+- [ ] Verify on Windows, Android, Linux and macOS; interface naming and mobile OS permissions may differ.
+- [ ] Verify offline chat with a locally installed lightweight model; do not download large models automatically.
+- [ ] Detect and display an OS-connected satellite terminal as an ordinary network interface where the platform exposes it; never claim free satellite access or provider activation.
+
+
+## Nearby offline mesh messaging
+
+- [x] Add Android Nearby Connections dependency and permission declarations.
+- [x] Add native Android screen for nearby advertising/discovery and text chat.
+- [x] Add relay fan-out to currently connected peers with bounded message-ID de-duplication.
+- [x] Add Android pull-request build workflow.
+- [ ] Add durable encrypted local message storage and identity/key verification.
+- [ ] Add attachments, contact/DM/group UX, geohash rooms, and Nostr relay synchronization.
+- [ ] Add background operation with Android foreground-service and battery/privacy review.
+- [ ] Test on multiple physical Android devices and verify delivery/relay behavior under disconnect/reconnect.
+- [ ] Assess iOS interoperability separately; Google Nearby Connections is not a universal cross-platform mesh protocol.
+
+**Status:** initial Android peer-chat implementation only; not full Bitchat feature parity. See [docs/NEARBY_MESH_CHAT.md](docs/NEARBY_MESH_CHAT.md).

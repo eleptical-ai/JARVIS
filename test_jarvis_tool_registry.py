@@ -7,7 +7,7 @@ class ToolRegistryTests(unittest.TestCase):
     def test_tool_catalog(self):
         names = {item["name"] for item in registry.list_tools()}
         self.assertTrue({"calculator", "date_time", "text_stats", "json_format",
-                         "url_validate", "unit_convert", "text_sha256", "wiki_search", "web_search", "csv_inspect", "document_extract", "reverse_engineering", "reverse_engagement", "onion_fetch"}.issubset(names))
+                         "url_validate", "unit_convert", "text_sha256", "wiki_search", "web_search", "csv_inspect", "document_extract", "reverse_engineering", "reverse_engagement", "onion_fetch", "free_network_status", "free_network_diagnostics"}.issubset(names))
 
     def test_calculator(self):
         result = registry.run_tool("calculator", {"expression": "(12 + 8) * 3"})
@@ -181,5 +181,105 @@ class ToolRegistryTests(unittest.TestCase):
             registry.run_tool("shell", {"command": "echo unsafe"})
 
 
+    def test_satellite_imagery_validates_area_and_dates_without_network(self):
+        with self.assertRaises(ValueError):
+            registry.run_tool("satellite_imagery_search", {
+                "bbox": [77.0, 28.0, 77.005, 28.005],
+                "start_date": "2026-01-01", "end_date": "2026-01-31"
+            })
+        with self.assertRaises(ValueError):
+            registry.run_tool("satellite_imagery_search", {
+                "bbox": [77.0, 28.0, 78.0, 29.0],
+                "start_date": "2026-02-01", "end_date": "2026-01-01"
+            })
+
+    def test_satellite_imagery_search_returns_scene_metadata(self):
+        import io
+        import json
+        from unittest.mock import patch
+        response = {
+            "features": [{
+                "id": "scene-123", "collection": "sentinel-2-l2a",
+                "bbox": [77.0, 28.0, 78.0, 29.0],
+                "properties": {"datetime": "2026-01-10T05:00:00Z", "eo:cloud_cover": 4.2},
+                "assets": {"thumbnail": {"href": "https://example-bucket.s3.amazonaws.com/thumb.jpg"},
+                           "unsafe": {"href": "http://not-https.example/file"}}
+            }]
+        }
+        with patch("jarvis_satellite_imagery.urlopen", return_value=io.BytesIO(json.dumps(response).encode())):
+            result = registry.run_tool("satellite_imagery_search", {
+                "bbox": [77.0, 28.0, 78.0, 29.0],
+                "start_date": "2026-01-01", "end_date": "2026-01-31",
+                "max_cloud_cover": 20, "limit": 3
+            })
+        data = result["result"]
+        self.assertEqual(data["scene_count"], 1)
+        self.assertEqual(data["scenes"][0]["id"], "scene-123")
+        self.assertIn("thumbnail", data["scenes"][0]["assets"])
+        self.assertNotIn("unsafe", data["scenes"][0]["assets"])
+        self.assertIn("not live imagery", " ".join(data["limitations"]))
+
+    def test_planet_tasking_requires_configuration_and_cost_approval(self):
+        import os
+        from unittest.mock import patch
+        with patch.dict(os.environ, {}, clear=True):
+            with self.assertRaisesRegex(RuntimeError, "planet_tasking_not_configured"):
+                registry.run_tool("satellite_tasking_quote", {
+                    "geometry": {"type": "Point", "coordinates": [77.2, 28.6]}
+                })
+        with patch.dict(os.environ, {"PL_API_KEY": "test-key"}):
+            with self.assertRaisesRegex(PermissionError, "explicit_user_cost_approval_required"):
+                registry.run_tool("satellite_tasking_submit", {
+                    "geometry": {"type": "Point", "coordinates": [77.2, 28.6]}
+                })
+
+    def test_planet_tasking_quote_and_submit_use_fixed_api(self):
+        import os
+        from unittest.mock import patch
+        import jarvis_planet_tasking as tasking
+        with patch.dict(os.environ, {"PL_API_KEY": "test-key"}):
+            with patch.object(tasking, "_request", return_value={"estimated_quota_cost": 12}) as request:
+                quote = registry.run_tool("satellite_tasking_quote", {
+                    "geometry": {"type": "Point", "coordinates": [77.2, 28.6]}
+                })
+                self.assertFalse(quote["result"]["order_submitted"])
+                self.assertEqual(request.call_args.args[0:2], ("POST", "/pricing/"))
+            with patch.object(tasking, "_request", return_value={"id": "12345678-1234-4234-8234-123456789abc", "status": "RECEIVED"}) as request:
+                submitted = registry.run_tool("satellite_tasking_submit", {
+                    "geometry": {"type": "Point", "coordinates": [77.2, 28.6]},
+                    "confirm_cost": True
+                })
+                self.assertEqual(submitted["result"]["order_id"], "12345678-1234-4234-8234-123456789abc")
+                self.assertEqual(request.call_args.args[0:2], ("POST", "/orders/"))
+
+    def test_planet_tasking_rejects_invalid_geometry_and_order_ids(self):
+        import jarvis_planet_tasking as tasking
+        with self.assertRaises(ValueError):
+            tasking._geometry({"geometry": {"type": "Point", "coordinates": [181, 91]}})
+        with self.assertRaises(ValueError):
+            tasking.status({"order_id": "not-a-uuid"})
+
+    def test_satellite_imagery_rejects_unknown_collection(self):
+        with self.assertRaises(ValueError):
+            registry.run_tool("satellite_imagery_search", {
+                "bbox": [77.0, 28.0, 78.0, 29.0],
+                "start_date": "2026-01-01", "end_date": "2026-01-31",
+                "collection": "private-camera-feed"
+            })
+
+
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_free_network_status_registered_and_safe(self):
+        from unittest.mock import patch
+        with patch("jarvis_network_manager.status", return_value={"mode": "offline_or_no_route", "internet_reachable": False}):
+            result = registry.run_tool("free_network_status", {})
+        self.assertEqual(result["result"]["mode"], "offline_or_no_route")
+
+    def test_free_network_diagnostics_registered(self):
+        from unittest.mock import patch
+        with patch("jarvis_network_manager.diagnostics", return_value={"recommendation": "offline/local"}):
+            result = registry.run_tool("free_network_diagnostics", {})
+        self.assertIn("offline/local", result["result"]["recommendation"])

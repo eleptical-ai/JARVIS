@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, feature/satellite-imagery-intelligence]
   workflow_dispatch:
 
 permissions:
@@ -22,7 +22,57 @@ jobs:
           python-version: "3.12"
       - name: Install Office test dependency
         run: python -m pip install openpyxl python-docx
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate browser JavaScript syntax
+        run: |
+          node --check web/media-center.js
+          if [ -f web/entertainment-hub.js ]; then node --check web/entertainment-hub.js; fi
       - name: Compile all Python modules and tests
-        run: python -m py_compile jarvis_agent_core_v3.py jarvis_tool_registry.py jarvis_reverse_engineering.py jarvis_self_improvement.py jarvis_cloud.py jarvis_openai_responses.py jarvis_multi_model_router.py jarvis_ai_council.py tests/test_ai_council.py test_jarvis_multi_model_router.py test_jarvis_openai_responses.py desktop/windows_tools.py desktop/jarvis_desktop.py test_windows_tools.py test_agent_core_v3.py test_cloud_gateway.py test_jarvis_tool_registry.py test_jarvis_cloud_api.py
+        run: python -m py_compile jarvis_agent_core_v3.py jarvis_tool_registry.py jarvis_planet_tasking.py jarvis_network_manager.py test_jarvis_network_manager.py jarvis_reverse_engineering.py jarvis_self_improvement.py jarvis_cloud.py jarvis_openai_responses.py jarvis_multi_model_router.py jarvis_ai_council.py tests/test_ai_council.py test_jarvis_multi_model_router.py test_jarvis_openai_responses.py desktop/windows_tools.py desktop/jarvis_desktop.py test_windows_tools.py test_agent_core_v3.py test_cloud_gateway.py test_jarvis_tool_registry.py test_jarvis_cloud_api.py
+      - name: Compile optional SMS gateway modules when present
+        run: |
+          if [ -f jarvis_sms_gateway.py ] && [ -f test_jarvis_sms_gateway.py ]; then
+            python -m py_compile jarvis_sms_gateway.py test_jarvis_sms_gateway.py
+          else
+            echo "::notice::Skipping optional SMS gateway compile because source and test files are not both present in this checkout."
+          fi
       - name: Run all Python test suites
         run: python -m unittest -v test_agent_core_v3 test_cloud_gateway test_jarvis_tool_registry test_jarvis_cloud_api test_jarvis_openai_responses test_jarvis_multi_model_router test_jarvis_self_improvement test_security_hardening test_windows_tools test_live_cloud_smoke && python -m unittest discover -s tests -p 'test_ai_council.py' -v
+      - name: Run optional SMS gateway tests when present
+        run: |
+          if [ -f jarvis_sms_gateway.py ] && [ -f test_jarvis_sms_gateway.py ]; then
+            python -m unittest -v test_jarvis_sms_gateway
+          else
+            echo "::notice::Skipping optional SMS gateway tests because source and test files are not both present in this checkout."
+          fi
+
+  android-debug-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install Android SDK packages
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Build Android debug APK
+        working-directory: android
+        run: gradle --no-daemon assembleDebug
+      - name: Verify Android APK
+        run: |
+          set -euo pipefail
+          apk="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$apk"
+          unzip -t "$apk" >/dev/null
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" | grep -F "package: name='com.vivekshende.jarvis'"
