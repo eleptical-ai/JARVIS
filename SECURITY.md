@@ -1,6 +1,6 @@
 # JARVIS Security Notes
 
-Updated: 25 October 2026
+Updated: 30 October 2026
 
 This file records code-level hardening and remaining release risks. Passing automated tests is not a substitute for a full penetration test or a live deployment review.
 
@@ -32,3 +32,12 @@ This file records code-level hardening and remaining release risks. Passing auto
 - The browser E2E test uses a fake local AI provider; it proves client/gateway wiring, not real-provider availability or model safety.
 
 Report security issues privately to the repository owner. Do not publish live secrets, tokens, personal data, or exploit details in public issue reports.
+
+
+## Render test-environment isolation — PR #53
+
+- Gateway and hardening loopback fixtures explicitly select `openai_compatible` with fake test keys and restore the original `AI_PROVIDER` after the suite. This prevents Render's inherited `AI_PROVIDER=hybrid` and provider-specific host keys from changing deterministic HTTP test expectations.
+- A regression test supplies a host-like `GEMINI_API_KEY` while the fixture is in single-key mode and verifies that missing single-key configuration remains a 503. Existing assertions were retained.
+- Render deployment build now runs syntax compilation only; unit suites run in GitHub Actions. This reduces coupling between deployment environment variables and tests. PR #53 CI passed on head `2d7ace63e22c1f29a47ba5782c3e1d7fa79408c6` (125 JARVIS + 4 AI Council tests; 44 Python/Excel tests; 52 Eleptical CPU tests). The task-engine conditional step skipped because files were absent. PR remains draft/unmerged; Render deployment behavior is not yet verified.
+- Render logs/environment were not accessed because no workspace was selected. No provider secrets were read or changed, and no hosted request was initiated by this automation.
+- Separate residual risk: the main live-smoke workflow still issues a real public-chat request on push/schedule. Draft PR #40 proposes an explicit no-charge gate but is not merged; quota eligibility must be verified before further live requests.
