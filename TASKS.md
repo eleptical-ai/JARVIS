@@ -200,3 +200,17 @@ The adapter is not operational against Planet until an authorized contract/API k
 - [ ] Add browser automation tests and verify on real Android devices.
 
 **Status boundary:** catalogue and posts are browser-local only; no backend account/social network or free licensed streaming content is included. Browser/codec/provider restrictions apply. See [docs/ENTERTAINMENT_HUB.md](docs/ENTERTAINMENT_HUB.md).
+
+
+### Authorised SMS inbox integration — 2026-10-30
+
+- [x] Add a read-only Twilio adapter that lists numbers owned by the configured account.
+- [x] Verify exact number ownership before reading inbound SMS; filter out outbound and mismatched messages.
+- [x] Keep provider credentials server-side; use fixed HTTPS API host, bounded timeout and response size.
+- [x] Register authenticated `sms_owned_numbers` and `sms_inbox` tools in JARVIS.
+- [x] Add mocked tests for ownership checks, inbound-only filtering, validation and missing credentials.
+- [ ] Configure Twilio credentials in the deployment secret manager and verify with an account-owned test number.
+- [ ] Add UI presentation, retention controls and explicit warnings for sensitive SMS/OTP contents.
+- [ ] Evaluate an authorised number-rental provider only after legal, pricing, country and platform-policy review; any purchase must require a quote and explicit cost approval.
+
+**Status boundary:** code is read-only and does not rent numbers, send messages, use public/shared OTP pools, or automate third-party account verification. Live provider access is not configured or verified. See [docs/SMS_INBOX.md](docs/SMS_INBOX.md).
