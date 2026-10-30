@@ -1,0 +1,13 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Exact synthetic credentials used in redaction tests and old local-only placeholders; never ignore real credentials."
+regexTarget = "match"
+regexes = [
+  '''sk-test-key-value-123456''',
+  '''abcdefghijklmnop1234''',
+  '''AIzaSyABCDEFGHIJKLMNOPQRSTUV''',
+  '''local-only-change-me''',
+  '''ollama-local-no-billing''',
+]
