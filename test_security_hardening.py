@@ -168,6 +168,11 @@ class GatewayHTTP(unittest.TestCase):
     def test_security_headers_and_request_id(self):
         _, _, h = self.post("/api/public-chat", {"message": "calculate 1+1"}, {"X-Request-ID": "client-req-12345"})
         self.assertEqual(h.get("X-Content-Type-Options"), "nosniff")
+        self.assertEqual(h.get("X-Frame-Options"), "DENY")
+        self.assertEqual(h.get("Referrer-Policy"), "no-referrer")
+        self.assertIn("default-src 'self'", h.get("Content-Security-Policy", ""))
+        self.assertIn("object-src 'none'", h.get("Content-Security-Policy", ""))
+        self.assertIn("frame-ancestors 'none'", h.get("Content-Security-Policy", ""))
         self.assertEqual(h.get("X-Request-ID"), "client-req-12345")
         _, _, h2 = self.post("/api/public-chat", {"message": "calculate 1+1"}, {"X-Request-ID": "bad id!"})
         self.assertNotEqual(h2.get("X-Request-ID"), "bad id!")
