@@ -131,6 +131,17 @@ Guardrails: only HTTP(S) URLs ending in `.onion`, GET requests, HTML/plain text,
 5. Download the latest Windows EXE and test it on the target PC.
 6. Verify provider quota and billing settings before making AI requests you expect to be free.
 
+## REA advanced reverse-engineering integration
+
+JARVIS has an optional local integration guide for **[REA (Reverse Engineer Anything)](https://github.com/morluto/rea)**. REA exposes specialist MCP workflows for Android APKs/signatures/devices, native binaries, JavaScript/Electron, .NET, websites, firmware, and other artifacts. It returns evidence and limitations; available analysis depends on the host and optional tools such as JADX/JDK or Ghidra.
+
+- [JARVIS REA integration and setup guide](docs/REA_INTEGRATION.md)
+- REA runs locally on the user's workstation. Do not upload private APKs, binaries, decompiled source, or device data to the JARVIS cloud gateway just to use REA.
+- Install/register REA with the official `npx rea-agents setup` flow and review the generated MCP configuration before approving it.
+- JARVIS's existing `reverse_engineering` tool remains a separate bounded static-triage fallback (5 MiB input cap); it is not the full REA engine.
+
+**Status:** the repository now documents the integration contract and local setup. A live REA MCP session, workstation installation, hosted bridge, and end-to-end APK analysis are not yet verified. The hosted Render service cannot directly access files or Android devices on the user's PC. Runtime interactions with a target require separate explicit approval.
+
 ## Reverse engineering tool
 
 JARVIS now registers `reverse_engineering` through the existing tool API. It accepts a caller-supplied file encoded as base64 (`filename`, `content_base64`, maximum 5 MiB), returns a SHA-256/MD5 digest, best-effort file-type identification, bounded printable strings, heuristic indicators, and a ZIP/APK entry preview. It is static triage only: it does not execute samples, unpack archive contents, or declare a file safe/malicious. Results are heuristic and must be reviewed by a person. Use the existing `/api/tools` endpoint to discover the tool and `/api/tools/run` to invoke it with `{"tool":"reverse_engineering","arguments":{"filename":"sample.apk","content_base64":"<base64-data>"}}`; follow the gateway's normal authentication/configuration requirements.
