@@ -1,5 +1,20 @@
 # JARVIS Roadmap
 
+## Current verification snapshot — 2026-10-30
+
+- Current `main` head: `b6048a53c3e99ffcb1f6c24205e8902c14cca539`.
+- Draft PR #53 ports the Render build/test isolation and inherited-provider fixture fix to current main; head `2d7ace63e22c1f29a47ba5782c3e1d7fa79408c6`, 4 commits ahead / 0 behind. It remains unmerged.
+- PR #53 checks passed: JARVIS 125 + 4 AI Council tests ([40999246084](https://github.com/vivekshende812/JARVIS/actions/runs/40999246084)); Python/Excel 44 ([40999246130](https://github.com/vivekshende812/JARVIS/actions/runs/40999246130)); Eleptical CPU 52 ([40999246066](https://github.com/vivekshende812/JARVIS/actions/runs/40999246066)). Task-engine conditional step skipped because its source/test files are not in this checkout; GPU training skipped.
+- PR #39 and #43 remain draft/unmerged and 55 commits behind current main. No merge performed.
+- AppDeploy is `ready` at snapshot `1793319273810`, with no QA frontend/network/backend errors; backend secret list is empty. This does not verify Render or live inference.
+- Render workspace selection is required before service/deploy/log queries; no workspace was selected. Render deployment status is therefore unverified.
+- Main push smoke run [40992994685](https://github.com/vivekshende812/JARVIS/actions/runs/40992994685) reported a non-empty AI chat response, but this automation did not initiate a request and the run does not prove no-charge eligibility. Main smoke workflow remains ungated until draft PR #40 or an equivalent current-main change is reviewed and merged.
+- Main client release assets (debug APK and Windows EXE with SHA-256 sidecars) were published; the workflow artifact upload failed due GitHub Actions storage quota ([40992994646](https://github.com/vivekshende812/JARVIS/actions/runs/40992994646)).
+- PR #50 has a separate CI failure because its Python compile command references missing `jarvis_sms_gateway.py` ([40998998829](https://github.com/vivekshende812/JARVIS/actions/runs/40998998829)).
+- No separate Eleptical repository or trained weights were found. Eleptical remains an in-repository CPU-tested retrieval/training-readiness project; licensed dataset, held-out evaluation, and free GPU runner remain unverified.
+- The daily automation is periodic only; no persistent always-on worker or heartbeat is verified.
+
+
 This roadmap tracks completion evidence, not just implementation. A checked item means the stated work has been completed; deployment and device checks remain separate.
 
 ## Current verified snapshot — 2026-10-22
