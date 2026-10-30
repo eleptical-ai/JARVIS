@@ -11,6 +11,11 @@ Last audited: 2026-10-28. This checklist records evidence-backed status only; it
 
 ## P1 — Core product reliability
 
+- [x] Add evidence-first fact-check tool and regression tests on the current-mainline feature branch; verdict remains unverified from snippets alone.
+- [x] Include fact-check module and tests in CI compile/unit-test commands.
+- [ ] Verify CI on the current-mainline PR and validate live deployment after merge.
+- [ ] Add safe source-page retrieval and independent corroboration with SSRF defenses before automated verdicts.
+
 - [ ] Verify provider routing/fallback against a real configured provider and a safe simulated provider failure.
 - [ ] Bound and test request costs, output sizes, retries, timeouts, rate limits, and concurrent task/resource use.
 - [ ] Verify authentication/authorization for every protected API route and tool execution path.
