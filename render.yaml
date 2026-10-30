@@ -53,12 +53,18 @@ services:
         value: ""
       - key: ANTHROPIC_BASE_URL
         value: https://api.anthropic.com
+      # Public unauthenticated chat can spend provider credits. Keep disabled
+      # until owner review, edge rate limits and provider budgets are configured.
       - key: JARVIS_PUBLIC_CHAT
-        value: "true"
+        value: "false"
       - key: JARVIS_PUBLIC_CHAT_LIMIT
         value: "8"
       - key: JARVIS_PUBLIC_CHAT_WINDOW_SECONDS
         value: "3600"
+      - key: JARVIS_API_RATE_LIMIT
+        value: "120"
+      - key: JARVIS_API_RATE_WINDOW_SECONDS
+        value: "60"
       - key: AI_BASE_URL
         value: https://generativelanguage.googleapis.com/v1beta/openai
       - key: AI_MODEL

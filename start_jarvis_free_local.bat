@@ -26,7 +26,7 @@ echo.
 set /p READY=Have you installed Ollama and downloaded qwen2.5:3b? (Y/N):
 if /I not "%READY%"=="Y" exit /b 0
 
-set "JARVIS_API_TOKEN=local-only-change-me"
+for /f %%i in ('python -c "import secrets; print(secrets.token_urlsafe(32))"') do set "JARVIS_API_TOKEN=%%i"
 set "AI_PROVIDER=openai_compatible"
 set "AI_API_KEY=ollama-local-no-billing"
 set "AI_BASE_URL=http://127.0.0.1:11434/v1"
@@ -36,6 +36,10 @@ set "PORT=8080"
 set "CORS_ALLOWED_ORIGINS=http://127.0.0.1:8080"
 set "JARVIS_PUBLIC_CHAT=false"
 
+echo Copy the following local API token into the JARVIS Documents panel for this session:
+echo %JARVIS_API_TOKEN%
+echo Keep this token private.
+echo.
 echo Starting JARVIS at http://127.0.0.1:8080
 echo Keep this terminal open. This server is bound to localhost only.
 python jarvis_cloud.py

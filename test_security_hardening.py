@@ -97,7 +97,7 @@ class GatewayHTTP(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.saved = (cloud.API_TOKEN, cloud.AI_API_KEY, cloud.PUBLIC_CHAT_ENABLED, cloud.PUBLIC_CHAT_LIMIT,
-                     cloud.TRUSTED_PROXY_HOPS, core.MEMORY_FILE)
+                     cloud.TRUSTED_PROXY_HOPS, cloud.API_RATE_LIMIT, core.MEMORY_FILE)
         cloud.API_TOKEN, cloud.AI_API_KEY, cloud.PUBLIC_CHAT_ENABLED = "hardening-test-token-123456", "test-ai-key-not-real-123456", True
         fd, cls.mem = tempfile.mkstemp(suffix=".json")
         os.close(fd)
@@ -112,12 +112,23 @@ class GatewayHTTP(unittest.TestCase):
         cls.server.shutdown()
         cls.server.server_close()
         (cloud.API_TOKEN, cloud.AI_API_KEY, cloud.PUBLIC_CHAT_ENABLED, cloud.PUBLIC_CHAT_LIMIT,
-         cloud.TRUSTED_PROXY_HOPS, core.MEMORY_FILE) = cls.saved
+         cloud.TRUSTED_PROXY_HOPS, cloud.API_RATE_LIMIT, core.MEMORY_FILE) = cls.saved
         if os.path.exists(cls.mem):
             os.unlink(cls.mem)
 
+    def test_public_chat_default_is_disabled(self):
+        self.assertFalse(self.saved[2], "public unauthenticated chat must default to disabled")
+
+    def test_web_chat_uses_authenticated_api_not_public_chat(self):
+        html = cloud.WEB_INDEX.read_text(encoding="utf-8")
+        self.assertIn("fetch('/api/chat'", html)
+        self.assertIn("'Authorization':'Bearer '+token", html)
+        self.assertNotIn("fetch('/api/public-chat'", html)
+
     def setUp(self):
         cloud._PUBLIC_CHAT_HITS.clear()
+        cloud._API_HITS.clear()
+        cloud.API_RATE_LIMIT = 120
         if os.path.exists(self.mem):
             os.unlink(self.mem)
         cloud.PUBLIC_CHAT_LIMIT = 3
@@ -145,6 +156,14 @@ class GatewayHTTP(unittest.TestCase):
         self.assertEqual((code, data["answer"]), (200, "3+3 = 6"))
         self.assertTrue(os.path.exists(self.mem))
 
+    def test_authenticated_api_is_rate_limited_per_client(self):
+        cloud.API_RATE_LIMIT = 2
+        headers = {"Authorization": "Bearer " + cloud.API_TOKEN}
+        payload = {"message": "calculate 1+1"}
+        self.assertEqual(self.post("/api/chat", payload, headers)[0], 200)
+        self.assertEqual(self.post("/api/chat", payload, headers)[0], 200)
+        self.assertEqual(self.post("/api/chat", payload, headers)[0], 429)
+
     def test_non_ascii_authorization_header_is_401_not_a_dropped_connection(self):
         code, data, _ = self.post("/api/chat", {"message": "hi"}, {"Authorization": "Bearer tést".encode("utf-8").decode("latin-1")})
         self.assertEqual((code, data["error"]), (401, "unauthorized"))
@@ -168,6 +187,11 @@ class GatewayHTTP(unittest.TestCase):
     def test_security_headers_and_request_id(self):
         _, _, h = self.post("/api/public-chat", {"message": "calculate 1+1"}, {"X-Request-ID": "client-req-12345"})
         self.assertEqual(h.get("X-Content-Type-Options"), "nosniff")
+        self.assertEqual(h.get("X-Frame-Options"), "DENY")
+        self.assertEqual(h.get("Referrer-Policy"), "no-referrer")
+        self.assertIn("default-src 'self'", h.get("Content-Security-Policy", ""))
+        self.assertIn("object-src 'none'", h.get("Content-Security-Policy", ""))
+        self.assertIn("frame-ancestors 'none'", h.get("Content-Security-Policy", ""))
         self.assertEqual(h.get("X-Request-ID"), "client-req-12345")
         _, _, h2 = self.post("/api/public-chat", {"message": "calculate 1+1"}, {"X-Request-ID": "bad id!"})
         self.assertNotEqual(h2.get("X-Request-ID"), "bad id!")

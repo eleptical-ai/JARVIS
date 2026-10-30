@@ -40,9 +40,13 @@ AI_MODEL = os.getenv("AI_MODEL", "gpt-4o-mini")
 ALLOWED_ORIGINS = {x.strip() for x in os.getenv("CORS_ALLOWED_ORIGINS", "").split(",") if x.strip()}
 STATIC_DIR = Path(__file__).resolve().parent / "excel-addin"
 WEB_INDEX = Path(__file__).resolve().parent / "web" / "index.html"
-PUBLIC_CHAT_ENABLED = os.getenv("JARVIS_PUBLIC_CHAT", "true").lower() in ("1", "true", "yes", "on")
+PUBLIC_CHAT_ENABLED = os.getenv("JARVIS_PUBLIC_CHAT", "false").strip().lower() in ("1", "true", "yes", "on")
 PUBLIC_CHAT_LIMIT = int(os.getenv("JARVIS_PUBLIC_CHAT_LIMIT", "8"))
 PUBLIC_CHAT_WINDOW = int(os.getenv("JARVIS_PUBLIC_CHAT_WINDOW_SECONDS", "3600"))
+API_RATE_LIMIT = int(os.getenv("JARVIS_API_RATE_LIMIT", "120"))
+API_RATE_WINDOW = int(os.getenv("JARVIS_API_RATE_WINDOW_SECONDS", "60"))
+_API_HITS = {}
+_API_LOCK = threading.Lock()
 # Number of trusted reverse proxies in front of this server (Render = 1). Without it every
 # visitor shares the proxy's address, so one person can exhaust the public-chat quota for all.
 TRUSTED_PROXY_HOPS = max(0, int(os.getenv("JARVIS_TRUSTED_PROXY_HOPS", "0")))
@@ -206,8 +210,21 @@ class Handler(BaseHTTPRequestHandler):
         return peer
 
     def _security_headers(self):
+        # The UI uses inline CSS/JS and Google Fonts; keep those narrowly scoped.
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
         self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Permissions-Policy", "camera=(), microphone=(self), geolocation=(), payment=(), usb=()")
+        self.send_header(
+            "Content-Security-Policy",
+            "default-src 'self'; "
+            "base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; "
+            "script-src 'self' 'unsafe-inline'; "
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+            "font-src 'self' https://fonts.gstatic.com data:; "
+            "img-src 'self' data: blob:; media-src 'self' blob:; "
+            "frame-src 'self' blob:; connect-src 'self';"
+        )
         self.send_header("X-Request-ID", self.request_id)
 
     def send_json(self, status, obj):
@@ -229,6 +246,24 @@ class Handler(BaseHTTPRequestHandler):
         if status != 204:
             self.wfile.write(raw)
 
+    def _allow_authenticated_request(self):
+        # Per-process fallback limiter. Put a shared limiter/WAF in front of
+        # multi-instance deployments; this protects single-instance hosts now.
+        key = self.client_ip()
+        now = time.monotonic()
+        with _API_LOCK:
+            recent = [stamp for stamp in _API_HITS.get(key, []) if now - stamp < API_RATE_WINDOW]
+            if len(recent) >= max(1, API_RATE_LIMIT):
+                _API_HITS[key] = recent
+                return False
+            recent.append(now)
+            _API_HITS[key] = recent
+            if len(_API_HITS) > 5000:
+                for address in [address for address, stamps in _API_HITS.items()
+                                if not stamps or now - stamps[-1] >= API_RATE_WINDOW]:
+                    _API_HITS.pop(address, None)
+        return True
+
     def authorized(self):
         # Refuse to serve chat endpoints if no token was configured.
         if not API_TOKEN:
@@ -237,6 +272,9 @@ class Handler(BaseHTTPRequestHandler):
         supplied = self.headers.get("Authorization", "").encode("utf-8", "replace")
         if not secrets.compare_digest(supplied, ("Bearer " + API_TOKEN).encode("utf-8")):
             self.send_json(401, {"error": "unauthorized"})
+            return False
+        if not self._allow_authenticated_request():
+            self.send_json(429, {"error": "rate_limited", "message": "Authenticated API request limit reached. Retry later."})
             return False
         return True
 

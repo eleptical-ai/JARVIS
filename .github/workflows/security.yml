@@ -1,0 +1,41 @@
+name: JARVIS Security Scans
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+  actions: read
+  security-events: write
+
+jobs:
+  secret-scan:
+    name: Gitleaks secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Scan Git history
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest git /repo --config=/repo/.gitleaks.toml --redact --verbose --exit-code 1
+      - name: Scan working tree
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest dir /repo --config=/repo/.gitleaks.toml --redact --exit-code 1
+
+  codeql:
+    name: CodeQL security analysis
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: python, javascript-typescript
+          queries: security-extended
+      - name: Analyze and save SARIF locally
+        uses: github/codeql-action/analyze@v4
+        with:
+          upload: never
+          output: codeql-results
+          category: "/language:python-javascript"
+      - name: Record CodeQL result handling
+        run: echo "CodeQL analysis completed; SARIF stays on the ephemeral runner because GitHub code-scanning upload is unavailable for this private repository."

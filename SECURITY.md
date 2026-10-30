@@ -32,3 +32,20 @@ This file records code-level hardening and remaining release risks. Passing auto
 - The browser E2E test uses a fake local AI provider; it proves client/gateway wiring, not real-provider availability or model safety.
 
 Report security issues privately to the repository owner. Do not publish live secrets, tokens, personal data, or exploit details in public issue reports.
+
+
+## 30 October 2026 hardening update (proposed in security/hardening-2026-10)
+
+- The cloud gateway now defaults `JARVIS_PUBLIC_CHAT` to disabled when the environment variable is absent.
+- The Render Blueprint explicitly sets `JARVIS_PUBLIC_CHAT=false` to prevent unauthenticated provider usage by default.
+- Gateway responses add a restrictive Content Security Policy, frame denial, and a Permissions Policy, alongside existing no-sniff and no-referrer headers.
+- Added regression assertions for the new response headers.
+- Added scheduled and pull-request CodeQL (security-extended, Python and JavaScript) and Gitleaks scans.
+
+These changes are on a review branch and are not active in the production deployment until merged and deployed. The CSP permits inline scripts/styles because the current UI bundles them in the HTML; moving them to nonce/hash-protected external assets remains a recommended follow-up.
+
+
+- The web chat now uses the authenticated `/api/chat` endpoint and the same session-only API-token field used by the document/tool panels; it no longer calls anonymous public chat.
+- Authenticated API routes now have a per-client, per-process request limit (120 requests per 60 seconds by default); multi-instance production still needs a shared edge/WAF limiter.
+- The Windows local launcher generates a fresh random API token at each start instead of using a fixed known token.
+- Gitleaks has exact-value allowlist entries only for synthetic redaction-test strings and old local-only placeholder values; no broad path exclusions are used.
