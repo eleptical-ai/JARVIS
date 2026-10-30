@@ -94,3 +94,19 @@ Goal: discover relevant conversations or communities and help prepare thoughtful
 ## Definition of “complete”
 
 JARVIS is release-ready only after automated checks pass, live cloud chat works, the deployed web/API flows are verified, and supported clients are tested on target devices. Features dependent on external provider keys, platform approvals, or quotas must be clearly documented.
+
+
+## Satellite Imagery Intelligence
+
+**Status:** Initial public-catalog discovery tool is proposed/in development. It does not task satellites or provide live video.
+
+- [ ] Add a bounded search tool for existing public Sentinel-2 and Landsat scenes using a fixed STAC catalog endpoint.
+- [ ] Search by area bounding box, date range, collection and maximum cloud cover; return scene dates, coverage metadata and HTTPS asset links.
+- [ ] Add map preview, scene thumbnails, imagery download, and before/after comparison only after format, licensing, storage and size handling are implemented.
+- [ ] Add environmental analysis workflows: vegetation/NDVI, water/flood extent, burn scars, land-use and construction change, with uncertainty and source attribution.
+- [ ] Add resolution, revisit, cloud-cover and acquisition-date disclosures; no real-time or guaranteed tasking claims.
+- [ ] Keep analysis at area/environment level; do not identify or track individuals, private vehicles or sensitive personal activity.
+- [ ] Add tests for bbox/date validation, response limits, URL scheme filtering, provider errors and mocked scene metadata.
+- [ ] Verify the authenticated API, map UI, downloads, licensing and deployment end-to-end.
+
+**Data-source scope:** start with public Earth-observation catalogs such as Element 84 Earth Search (Sentinel-2/Landsat). Additional NASA/USGS catalogs and commercial tasking providers require separate API/license review. Commercial satellite tasking may cost money and requires provider authorization.
