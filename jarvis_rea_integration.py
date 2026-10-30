@@ -97,8 +97,6 @@ def analyze(args: dict) -> dict:
 
     command = COMMANDS[workflow]
     argv = [executable, command, str(resolved), "--json"]
-    if workflow == "android_apk":
-        argv.extend(["--detail", "summary"])
     try:
         completed = subprocess.run(
             argv,
