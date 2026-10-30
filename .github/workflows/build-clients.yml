@@ -38,24 +38,12 @@ jobs:
       - name: Build debug APK
         working-directory: android
         run: gradle --no-daemon assembleDebug
-      - name: Upload installable APK as a downloadable workflow artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: JARVIS-Android-debug-APK
-          path: |
-            android/app/build/outputs/apk/debug/app-debug.apk
-            release-assets/jarvis-android-debug.apk.sha256
-          if-no-files-found: error
-          retention-days: 14
-      - name: Verify and publish APK to private release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Verify APK and prepare checksum
         shell: bash
         run: |
           set -euo pipefail
           apk="android/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$apk"
-          # Validate the archive and Android package, not merely that a file exists.
           test "$(stat -c %s "$apk")" -ge 10240
           unzip -t "$apk" >/dev/null
           unzip -Z1 "$apk" | grep -Fx "classes.dex"
@@ -65,11 +53,21 @@ jobs:
           cp "$apk" release-assets/jarvis-android-debug.apk
           (cd release-assets && sha256sum jarvis-android-debug.apk > jarvis-android-debug.apk.sha256 && sha256sum -c jarvis-android-debug.apk.sha256)
           cat release-assets/jarvis-android-debug.apk.sha256
-          ls -lh release-assets/jarvis-android-debug.apk release-assets/jarvis-android-debug.apk.sha256
-          gh release upload jarvis-client-builds-latest release-assets/jarvis-android-debug.apk release-assets/jarvis-android-debug.apk.sha256 --clobber
+      - name: Upload installable APK as a downloadable workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: JARVIS-Android-debug-APK
+          path: |
+            release-assets/jarvis-android-debug.apk
+            release-assets/jarvis-android-debug.apk.sha256
+          if-no-files-found: error
+          retention-days: 14
+      - name: Publish APK to latest GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload jarvis-client-builds-latest release-assets/jarvis-android-debug.apk release-assets/jarvis-android-debug.apk.sha256 --clobber
 
   windows-exe:
-    needs: prepare-release
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
