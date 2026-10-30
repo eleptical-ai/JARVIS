@@ -206,7 +206,7 @@ class ToolRegistryTests(unittest.TestCase):
                            "unsafe": {"href": "http://not-https.example/file"}}
             }]
         }
-        with patch("urllib.request.urlopen", return_value=io.BytesIO(json.dumps(response).encode())):
+        with patch("jarvis_satellite_imagery.urlopen", return_value=io.BytesIO(json.dumps(response).encode())):
             result = registry.run_tool("satellite_imagery_search", {
                 "bbox": [77.0, 28.0, 78.0, 29.0],
                 "start_date": "2026-01-01", "end_date": "2026-01-31",
