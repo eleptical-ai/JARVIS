@@ -148,3 +148,20 @@ JARVIS is release-ready only after automated checks pass, live cloud chat works,
 - [ ] Assess iOS interoperability separately; Google Nearby Connections is not a universal cross-platform mesh protocol.
 
 **Status:** initial Android peer-chat implementation only; not full Bitchat feature parity. See [docs/NEARBY_MESH_CHAT.md](docs/NEARBY_MESH_CHAT.md).
+
+
+## Entertainment and community hub
+
+- [x] Add browser-local media catalogue for user-supplied legal links across movie/TV/anime/short/live/audio/documentary categories.
+- [x] Add search, category filters, favourites, watch history and resume position for supported direct media URLs.
+- [x] Add local audio/video playback and VTT/SRT subtitle loading.
+- [x] Add kids-mode filtering for user-tagged mature content.
+- [x] Add local community rooms, posts, likes, comments and share action.
+- [x] Serve the new hub module through the cloud gateway and expose it in the Android WebView UI.
+- [ ] Add authenticated server-side catalogue sync and multi-device watch progress.
+- [ ] Build moderated multi-user community backend with user accounts, reporting, spam controls and privacy settings.
+- [ ] Add licensed metadata/catalogue provider integrations and playback rights validation.
+- [ ] Add secure offline downloads for provider-authorised downloadable files and storage management.
+- [ ] Add automated browser tests and Android device playback/interoperability tests.
+
+**Status:** local browser implementation only. It does not provide a licensed streaming catalogue, global social network, DRM playback, or guaranteed offline streaming. See [docs/ENTERTAINMENT_HUB.md](docs/ENTERTAINMENT_HUB.md).
