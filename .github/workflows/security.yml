@@ -37,10 +37,47 @@ jobs:
           upload: never
           output: codeql-results
           category: "/language:python-javascript"
-      - name: Upload CodeQL SARIF artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: codeql-security-results
-          path: codeql-results
-          if-no-files-found: error
-          retention-days: 14
+      - name: Summarize CodeQL findings without consuming artifact storage
+        shell: bash
+        run: |
+          python - <<'PY'
+          import glob, json, os, sys
+          files = sorted(glob.glob("codeql-results/*.sarif"))
+          if not files:
+              print("ERROR: CodeQL produced no SARIF files.")
+              sys.exit(1)
+          findings = []
+          high = []
+          for filename in files:
+              with open(filename, encoding="utf-8") as stream:
+                  sarif = json.load(stream)
+              for run in sarif.get("runs", []):
+                  rules = {r.get("id"): r for r in run.get("tool", {}).get("driver", {}).get("rules", [])}
+                  for result in run.get("results", []):
+                      rule_id = result.get("ruleId", "unknown")
+                      rule = rules.get(rule_id, {})
+                      props = rule.get("properties", {})
+                      severity = props.get("security-severity", "")
+                      try:
+                          score = float(severity)
+                      except (TypeError, ValueError):
+                          score = 0.0
+                      location = (result.get("locations") or [{}])[0].get("physicalLocation", {})
+                      artifact = (location.get("artifactLocation") or {}).get("uri", "unknown")
+                      line = (location.get("region") or {}).get("startLine", "?")
+                      level = result.get("level", "warning")
+                      row = (score, level, rule_id, artifact, line)
+                      findings.append(row)
+                      if score >= 7.0:
+                          high.append(row)
+          summary = [f"CodeQL scanned {len(files)} SARIF file(s) and found {len(findings)} result(s).",
+                     f"High/critical security findings (severity >= 7.0): {len(high)}."]
+          for score, level, rule_id, artifact, line in sorted(findings, reverse=True)[:100]:
+              summary.append(f"- {score or level}: {rule_id} — {artifact}:{line}")
+          text = "\n".join(summary)
+          print(text)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as stream:
+              stream.write(text + "\n")
+          if high:
+              sys.exit(1)
+          PY
