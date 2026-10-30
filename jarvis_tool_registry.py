@@ -467,6 +467,8 @@ _TOOLS = {
     "wiki_search": {"description": "Search Wikipedia articles over the public MediaWiki API", "input": {"query": "string", "limit": "integer 1-10"}, "run": _wiki_search},
     "url_validate": {"description": "Validate and parse an HTTP(S) URL without making a network request", "input": {"url": "string"}, "run": _url_validate},
     "reverse_engineering": {"description": "Safely inspect a supplied file (max 5 MiB): identify format, calculate hashes, extract printable strings, and preview ZIP/APK metadata without executing it", "input": {"filename": "string", "content_base64": "base64 string"}, "run": _reverse_engineering},
+    "rea_status": {"description": "Check whether the optional local REA reverse-engineering CLI is installed on this JARVIS host", "input": {}, "run": lambda args: __import__("jarvis_rea_integration").status(args)},
+    "rea_analyze": {"description": "Run an allowlisted REA static-analysis workflow on a local absolute path: android_apk, managed_artifact, managed_members, generic_artifact, javascript_application, elf_notes, sqlite_database. Requires REA installed on the JARVIS host.", "input": {"workflow": "allowlisted workflow name", "target": "absolute local file/directory path"}, "run": lambda args: __import__("jarvis_rea_integration").analyze(args)},
     "reverse_engagement": {"description": "Create user-reviewed, suggestion-only replies and an engagement plan for user-supplied public-post text; never publishes or contacts anyone", "input": {"post_text": "string", "goal": "optional goal", "tone": "optional tone", "platform": "optional string", "audience_context": "optional string"}, "run": _reverse_engagement},
 }
 
