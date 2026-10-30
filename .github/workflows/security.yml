@@ -1,57 +1,40 @@
-name: JARVIS security scans
+name: JARVIS Security Scans
 
-on:
-  push:
-    branches: [main, "security/**"]
-  pull_request:
-    branches: [main]
-  schedule:
-    - cron: "23 3 * * 1"
-  workflow_dispatch:
+on: [push, pull_request, workflow_dispatch]
 
 permissions:
   contents: read
   security-events: write
-  pull-requests: read
-
-concurrency:
-  group: security-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
 
 jobs:
+  secret-scan:
+    name: Gitleaks secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      - name: Install Gitleaks CLI
+        run: go install github.com/gitleaks/gitleaks/v8@latest
+      - name: Add Go binaries to PATH
+        run: echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: Scan Git history
+        run: gitleaks git . --redact --exit-code 1
+      - name: Scan working tree
+        run: gitleaks dir . --redact --exit-code 1
+
   codeql:
-    name: CodeQL (Python and JavaScript)
+    name: CodeQL security analysis
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Initialize CodeQL
-        uses: github/codeql-action/init@v3
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
         with:
           languages: python, javascript-typescript
           queries: security-extended
-      - name: Analyze
-        uses: github/codeql-action/analyze@v3
-        with:
-          category: "/language:python-javascript"
-
-  secrets:
-    name: Secret scanning (Gitleaks)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Checkout full history
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Set up Go for the open-source Gitleaks CLI
-        uses: actions/setup-go@v5
-        with:
-          go-version: "1.24"
-      - name: Install Gitleaks
-        run: go install github.com/gitleaks/gitleaks/v8@latest
-      - name: Scan Git history for leaked credentials
-        run: "$(go env GOPATH)/bin/gitleaks" git . --redact --exit-code 1
-      - name: Scan current files for leaked credentials
-        run: "$(go env GOPATH)/bin/gitleaks" dir . --redact --exit-code 1
+      - uses: github/codeql-action/analyze@v3
