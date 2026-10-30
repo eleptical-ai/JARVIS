@@ -27,3 +27,6 @@ Only add media URLs that the user owns or is authorised to access. JARVIS does n
 - Licensed metadata and playback integrations with commercial providers.
 - Provider-authorised download manager with quotas, storage controls and integrity checks.
 - Real-device and cross-browser media playback test matrix.
+
+
+The Android client is a WebView wrapper for the same hosted JARVIS web interface. The separate Nearby Connections mesh chat remains part of the stacked Android work in PR #50; the entertainment hub does not create a separate native media backend.
