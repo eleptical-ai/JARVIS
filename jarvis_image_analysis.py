@@ -143,5 +143,5 @@ def analyze_image(mime_type: str, content_base64: str, *, provider: str | None =
         "model": model,
         "image_bytes": len(raw),
         "stored": False,
-        "privacy_note": "Image is processed for this request and is not saved by this feature. No face identification or sensitive-trait inference.",
+        "privacy_note": "JARVIS does not persist the image. The image is sent to the configured AI provider, whose data handling and retention policies apply. No face identification or sensitive-trait inference.",
     }
