@@ -10,4 +10,6 @@ regexes = [
   '''AIzaSyABCDEFGHIJKLMNOPQRSTUV''',
   '''local-only-change-me''',
   '''ollama-local-no-billing''',
+  '''PRIVATE-SALARY-12345''',
+  '''sk-1234567890abcdefghijklmnop''',
 ]
