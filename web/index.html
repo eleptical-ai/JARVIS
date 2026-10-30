@@ -135,6 +135,7 @@ hr{border:0;border-top:1px solid rgba(81,228,255,.16)}
     <div class="ent-row"><input id="entquicktitle" type="text" placeholder="Title (optional)"><input id="entquickurl" type="url" placeholder="Direct media URL (MP4 / MP3 / supported stream)"><button class="btn doc-btn" id="entplayurl" type="button">Play / Open URL</button></div>
     <label for="entopenfile">Or open a local audio/video file</label><input id="entopenfile" type="file" accept="audio/*,video/*">
     <video id="entplayer" class="ent-player" controls playsinline preload="metadata" hidden></video>
+    <label for="entsubtitle">Load subtitles (.vtt / .srt)</label><input id="entsubtitle" type="file" accept=".vtt,.srt,text/vtt">
     <iframe id="entframe" class="ent-player" title="External media provider" sandbox="allow-scripts allow-same-origin allow-presentation" referrerpolicy="no-referrer" hidden></iframe>
     <div class="media-actions"><button class="btn doc-btn" id="entstop" type="button">Stop</button><button class="btn doc-btn" id="entdownload" type="button">Open download source</button></div>
     <p class="ent-note">Browser codec/stream support varies. HLS/DASH may require a compatible provider or browser. Local files are not uploaded and object URLs are temporary.</p>
