@@ -61,6 +61,10 @@ services:
         value: "8"
       - key: JARVIS_PUBLIC_CHAT_WINDOW_SECONDS
         value: "3600"
+      - key: JARVIS_API_RATE_LIMIT
+        value: "120"
+      - key: JARVIS_API_RATE_WINDOW_SECONDS
+        value: "60"
       - key: AI_BASE_URL
         value: https://generativelanguage.googleapis.com/v1beta/openai
       - key: AI_MODEL
