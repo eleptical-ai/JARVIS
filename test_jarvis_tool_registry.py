@@ -7,7 +7,7 @@ class ToolRegistryTests(unittest.TestCase):
     def test_tool_catalog(self):
         names = {item["name"] for item in registry.list_tools()}
         self.assertTrue({"calculator", "date_time", "text_stats", "json_format",
-                         "url_validate", "unit_convert", "text_sha256", "wiki_search", "web_search", "csv_inspect", "document_extract", "reverse_engineering", "reverse_engagement", "onion_fetch"}.issubset(names))
+                         "url_validate", "unit_convert", "text_sha256", "wiki_search", "web_search", "csv_inspect", "document_extract", "reverse_engineering", "reverse_engagement", "onion_fetch", "free_network_status", "free_network_diagnostics"}.issubset(names))
 
     def test_calculator(self):
         result = registry.run_tool("calculator", {"expression": "(12 + 8) * 3"})
@@ -270,3 +270,16 @@ class ToolRegistryTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_free_network_status_registered_and_safe(self):
+        from unittest.mock import patch
+        with patch("jarvis_network_manager.status", return_value={"mode": "offline_or_no_route", "internet_reachable": False}):
+            result = registry.run_tool("free_network_status", {})
+        self.assertEqual(result["result"]["mode"], "offline_or_no_route")
+
+    def test_free_network_diagnostics_registered(self):
+        from unittest.mock import patch
+        with patch("jarvis_network_manager.diagnostics", return_value={"recommendation": "offline/local"}):
+            result = registry.run_tool("free_network_diagnostics", {})
+        self.assertIn("offline/local", result["result"]["recommendation"])
