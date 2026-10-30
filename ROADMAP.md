@@ -133,3 +133,18 @@ JARVIS is release-ready only after automated checks pass, live cloud chat works,
 - [ ] Verify on Windows, Android, Linux and macOS; interface naming and mobile OS permissions may differ.
 - [ ] Verify offline chat with a locally installed lightweight model; do not download large models automatically.
 - [ ] Detect and display an OS-connected satellite terminal as an ordinary network interface where the platform exposes it; never claim free satellite access or provider activation.
+
+
+## Nearby offline mesh messaging
+
+- [x] Add Android Nearby Connections dependency and permission declarations.
+- [x] Add native Android screen for nearby advertising/discovery and text chat.
+- [x] Add relay fan-out to currently connected peers with bounded message-ID de-duplication.
+- [x] Add Android pull-request build workflow.
+- [ ] Add durable encrypted local message storage and identity/key verification.
+- [ ] Add attachments, contact/DM/group UX, geohash rooms, and Nostr relay synchronization.
+- [ ] Add background operation with Android foreground-service and battery/privacy review.
+- [ ] Test on multiple physical Android devices and verify delivery/relay behavior under disconnect/reconnect.
+- [ ] Assess iOS interoperability separately; Google Nearby Connections is not a universal cross-platform mesh protocol.
+
+**Status:** initial Android peer-chat implementation only; not full Bitchat feature parity. See [docs/NEARBY_MESH_CHAT.md](docs/NEARBY_MESH_CHAT.md).
