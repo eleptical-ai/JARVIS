@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, feature/satellite-imagery-intelligence]
   workflow_dispatch:
 
 permissions:
@@ -22,6 +22,11 @@ jobs:
           python-version: "3.12"
       - name: Install Office test dependency
         run: python -m pip install openpyxl python-docx
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate browser JavaScript syntax
+        run: node --check web/media-center.js && node --check web/entertainment-hub.js
       - name: Compile all Python modules and tests
         run: python -m py_compile jarvis_agent_core_v3.py jarvis_tool_registry.py jarvis_planet_tasking.py jarvis_network_manager.py test_jarvis_network_manager.py jarvis_reverse_engineering.py jarvis_self_improvement.py jarvis_cloud.py jarvis_openai_responses.py jarvis_multi_model_router.py jarvis_ai_council.py tests/test_ai_council.py test_jarvis_multi_model_router.py test_jarvis_openai_responses.py desktop/windows_tools.py desktop/jarvis_desktop.py test_windows_tools.py test_agent_core_v3.py test_cloud_gateway.py test_jarvis_tool_registry.py test_jarvis_cloud_api.py
       - name: Run all Python test suites
