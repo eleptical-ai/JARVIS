@@ -73,9 +73,9 @@ The JARVIS backend now exposes two registered tools:
 The adapter invokes the configured REA executable directly with an argument
 array (`shell=False`), never accepts a caller-supplied command, requires an
 absolute local path, limits regular-file targets to 1 GiB, applies a 180-second
-timeout, and rejects JSON output over 2 MiB. Android APK analysis requests
-summary detail. Full evidence and large outputs should be saved using REA's own
-CLI on the workstation.
+timeout, and rejects JSON output over 2 MiB. The adapter uses REA's default
+complete JSON result; larger evidence must be saved and inspected using REA's
+own CLI directly on the workstation.
 
 Configure the backend environment:
 
