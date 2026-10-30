@@ -100,6 +100,62 @@ hr{border:0;border-top:1px solid rgba(81,228,255,.16)}
 <pre class="doc-result" id="networkresult" aria-live="polite">Network diagnostics have not been run.</pre>
 <p class="hint">Satellite note: a connected satellite terminal may appear as an ordinary network interface. This feature cannot provide or activate free satellite internet; provider service and compatible hardware are still required.</p>
 </section>
+<section class="card doc-title entertainment-hub" id="entertainment-hub">
+<style>
+.entertainment-hub .ent-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(270px,.8fr);gap:16px}
+.entertainment-hub .ent-panel{border:1px solid #263b59;border-radius:13px;padding:14px;margin:12px 0;background:#081326}
+.entertainment-hub .ent-row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.entertainment-hub input,.entertainment-hub select,.entertainment-hub textarea{box-sizing:border-box;max-width:100%;border:1px solid #34435a;border-radius:9px;background:#0b1220;color:var(--text);padding:10px;font:inherit}
+.entertainment-hub input[type=text],.entertainment-hub input[type=url]{flex:1;min-width:150px}
+.entertainment-hub textarea{width:100%;min-height:80px}
+.entertainment-hub .ent-item{border:1px solid #263b59;border-radius:11px;padding:12px;margin:8px 0;background:#0a1425}
+.entertainment-hub .ent-item b{display:block}.entertainment-hub .ent-item span{display:block;color:var(--muted);font-size:12px;margin:5px 0 9px;overflow-wrap:anywhere}
+.entertainment-hub .ent-player{width:100%;max-height:420px;background:#02060d;border-radius:12px;margin-top:10px}
+.entertainment-hub .ent-history{margin:4px;padding:7px 10px;border:1px solid #34435a;border-radius:9px;background:#101d31;color:var(--text)}
+.entertainment-hub .ent-note{font-size:12px;color:var(--muted)}
+@media(max-width:760px){.entertainment-hub .ent-grid{grid-template-columns:1fr}}
+</style>
+<h2>Entertainment &amp; Community Hub</h2>
+<p class="hint">Build your own library from legal media links you can access, play supported local audio/video, keep watch history and run a private on-device community board.</p>
+<div class="ent-grid">
+<div>
+  <div class="ent-panel">
+    <h3>Add to My Library</h3>
+    <div class="ent-row"><input id="enttitle" type="text" maxlength="120" placeholder="Movie / show / podcast title" aria-label="Media title"><input id="enturl" type="url" maxlength="2000" placeholder="https:// authorised media or provider URL" aria-label="Media URL"></div>
+    <div class="ent-row"><select id="entcategoryadd" aria-label="Media category"><option value="Movie">Movie</option><option value="TV">TV / Series</option><option value="Anime">Anime</option><option value="Shorts">Short videos</option><option value="Live">Live / Radio</option><option value="Podcast">Podcast / Audio</option><option value="Documentary">Documentary</option><option value="Other">Other</option></select><input id="enttags" type="text" maxlength="200" placeholder="Tags separated by commas (optional)"><button class="btn doc-btn" id="entadd" type="button">Add link</button></div>
+    <p class="ent-note">Only add links to content you own or are authorised to access. JARVIS does not bypass subscriptions, DRM, geo-restrictions or provider protections.</p>
+  </div>
+  <div class="ent-panel">
+    <div class="ent-row"><h3 style="margin:0;flex:1">My Entertainment Library</h3><label><input id="entkids" type="checkbox"> Kids mode</label></div>
+    <div class="ent-row"><input id="entsearch" type="search" placeholder="Search your library…" aria-label="Search media library"><select id="entcategory"><option value="all">All categories</option><option>Movie</option><option>TV</option><option>Anime</option><option>Shorts</option><option>Live</option><option>Podcast</option><option>Documentary</option><option>Other</option></select></div>
+    <p class="ent-note" id="entcount">0 saved links</p><div id="entcatalog"></div>
+  </div>
+  <div class="ent-panel">
+    <h3>Player &amp; Local Media</h3>
+    <div class="ent-row"><input id="entquicktitle" type="text" placeholder="Title (optional)"><input id="entquickurl" type="url" placeholder="Direct media URL (MP4 / MP3 / supported stream)"><button class="btn doc-btn" id="entplayurl" type="button">Play / Open URL</button></div>
+    <label for="entopenfile">Or open a local audio/video file</label><input id="entopenfile" type="file" accept="audio/*,video/*">
+    <video id="entplayer" class="ent-player" controls playsinline preload="metadata" hidden></video>
+    <label for="entsubtitle">Load subtitles (.vtt / .srt)</label><input id="entsubtitle" type="file" accept=".vtt,.srt,text/vtt">
+    <iframe id="entframe" class="ent-player" title="External media provider" sandbox="allow-scripts allow-same-origin allow-presentation" referrerpolicy="no-referrer" hidden></iframe>
+    <div class="media-actions"><button class="btn doc-btn" id="entstop" type="button">Stop</button><button class="btn doc-btn" id="entdownload" type="button">Open download source</button></div>
+    <p class="ent-note">Browser codec/stream support varies. HLS/DASH may require a compatible provider or browser. Local files are not uploaded and object URLs are temporary.</p>
+    <p class="status" id="entstatus" aria-live="polite">Ready. Add a legal media link or choose a local file.</p>
+  </div>
+</div>
+<div>
+  <div class="ent-panel"><h3>Recently Watched</h3><div id="enthistory" class="ent-note">Nothing watched yet.</div></div>
+  <div class="ent-panel">
+    <h3>Community Rooms</h3>
+    <p class="ent-note">A private board saved only in this browser. It is not a live multi-user social network and does not publish to the internet.</p>
+    <label for="entroom">Room</label><select id="entroom"><option>Movie Talk</option><option>Anime Club</option><option>TV &amp; Series</option><option>Music &amp; Podcasts</option><option>General</option></select>
+    <textarea id="entposttext" maxlength="1000" placeholder="Share a review, recommendation or thought…"></textarea>
+    <button class="btn doc-btn" id="entpost" type="button">Post to local board</button>
+    <div class="ent-row"><h3 style="margin:10px 0 0;flex:1">Posts</h3><select id="entroomfilter"><option value="all">All rooms</option><option>Movie Talk</option><option>Anime Club</option><option>TV &amp; Series</option><option>Music &amp; Podcasts</option><option>General</option></select></div>
+    <div id="entposts"></div>
+  </div>
+</div>
+</div>
+</section>
 <footer class="foot">JARVIS · Early web build · Keep private credentials out of messages.</footer>
 </main>
 <script>
@@ -116,6 +172,7 @@ async function health(){if(jarvisMode==='offline'){healthEl.textContent='● Off
 form.addEventListener('submit',async e=>{e.preventDefault();const message=input.value.trim();if(!message)return;if(jarvisMode==='offline'){bubble(message,'user');input.value='';bubble('Offline mode is active. This build has no bundled local AI model, so I cannot generate an AI answer without connecting to the server. Use the local file reader/editor and media workspace below.','bot');statusEl.textContent='Offline tools available · Local AI model not installed.';return} bubble(message,'user');input.value='';send.disabled=true;statusEl.textContent='JARVIS is thinking…';const pending=bubble('Soch raha hoon…','bot');try{const r=await fetch('/api/public-chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message})});const d=await r.json();pending.remove();if(!r.ok){const code=String(d.error||'');const reason=['AI_PROVIDER_HTTP_502','AI_PROVIDER_HTTP_503','AI_PROVIDER_HTTP_504'].includes(code)?'The AI provider is temporarily unavailable (upstream '+code.replace('AI_PROVIDER_HTTP_','HTTP ')+'). The JARVIS server is reachable; retry later or check provider status/quota.':d.message||code||('HTTP '+r.status);bubble('JARVIS error: '+reason,'bot');statusEl.textContent=code.startsWith('AI_PROVIDER_HTTP_')?'AI provider unavailable — check provider status/quota.':'Request failed ('+r.status+').'}else{const answer=d.answer||d.message||JSON.stringify(d,null,2);bubble(answer,'bot');jarvisSpeak(answer);statusEl.textContent=d.status==='completed'?'Done.':'Response received.'}}catch(err){pending.remove();bubble('Connection error. Please try again later.','bot');statusEl.textContent='Connection error.'}finally{send.disabled=false;input.focus()}});
 input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();form.requestSubmit()}});
 const mediaScript=document.createElement('script');mediaScript.src='/media-center.js';document.body.appendChild(mediaScript);
+const entertainmentScript=document.createElement('script');entertainmentScript.src='/entertainment-hub.js';document.body.appendChild(entertainmentScript);
 const docform=document.getElementById('docform'),docfile=document.getElementById('docfile'),apitoken=document.getElementById('apitoken'),docstatus=document.getElementById('docstatus'),docresult=document.getElementById('docresult'),extractbtn=document.getElementById('extractbtn'),analyzebtn=document.getElementById('analyzebtn');
 apitoken.value=sessionStorage.getItem('jarvis_api_token')||'';
 apitoken.addEventListener('change',()=>sessionStorage.setItem('jarvis_api_token',apitoken.value));

@@ -10,7 +10,7 @@
   "orientation": "portrait-primary",
   "background_color": "#090d18",
   "theme_color": "#090d18",
-  "categories": ["productivity", "education", "utilities"],
+  "categories": ["productivity", "education", "utilities", "entertainment", "social", "video"],
   "icons": [
     {"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}
   ]
