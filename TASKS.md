@@ -183,3 +183,34 @@ The adapter is not operational against Planet until an authorized contract/API k
 - [ ] Validate on multiple physical Android devices; no device test is claimed from CI alone.
 
 **Status boundary:** current implementation is an initial local peer chat and best-effort relay while JARVIS is active. It is not a drop-in copy of the uploaded APK and does not yet implement all of its advertised features.
+
+
+## Entertainment & Community Hub — 2026-10-30
+
+- [x] Add local personal catalogue with title, authorised URL, category and tags.
+- [x] Add search, category filter, favourites and recently watched list.
+- [x] Add browser playback for compatible direct audio/video URLs and local files.
+- [x] Add resume position for catalogue direct media and SRT/VTT subtitle upload.
+- [x] Add kids mode based on user-assigned maturity tags.
+- [x] Add local community rooms, posts, likes, comments and share.
+- [x] Add static asset route and Android WebView-hosted page integration.
+- [ ] Add server-side sync, accounts, multi-user rooms, moderation and reporting.
+- [ ] Add licensed metadata and streaming provider adapters with rights-aware playback.
+- [ ] Add provider-authorised offline downloads, quotas, delete/storage UI and device tests.
+- [ ] Add browser automation tests and verify on real Android devices.
+
+**Status boundary:** catalogue and posts are browser-local only; no backend account/social network or free licensed streaming content is included. Browser/codec/provider restrictions apply. See [docs/ENTERTAINMENT_HUB.md](docs/ENTERTAINMENT_HUB.md).
+
+
+### Authorised SMS inbox integration — 2026-10-30
+
+- [x] Add a read-only Twilio adapter that lists numbers owned by the configured account.
+- [x] Verify exact number ownership before reading inbound SMS; filter out outbound and mismatched messages.
+- [x] Keep provider credentials server-side; use fixed HTTPS API host, bounded timeout and response size.
+- [x] Register authenticated `sms_owned_numbers` and `sms_inbox` tools in JARVIS.
+- [x] Add mocked tests for ownership checks, inbound-only filtering, validation and missing credentials.
+- [ ] Configure Twilio credentials in the deployment secret manager and verify with an account-owned test number.
+- [ ] Add UI presentation, retention controls and explicit warnings for sensitive SMS/OTP contents.
+- [ ] Evaluate an authorised number-rental provider only after legal, pricing, country and platform-policy review; any purchase must require a quote and explicit cost approval.
+
+**Status boundary:** code is read-only and does not rent numbers, send messages, use public/shared OTP pools, or automate third-party account verification. Live provider access is not configured or verified. See [docs/SMS_INBOX.md](docs/SMS_INBOX.md).

@@ -54,6 +54,7 @@ STATIC_FILES = {
     "/excel/taskpane.js": "taskpane.js",
     "/manifest.webmanifest": "../web/manifest.webmanifest",
     "/sw.js": "../web/sw.js",
+    "/entertainment-hub.js": "../web/entertainment-hub.js",
     "/icon.svg": "../web/icon.svg",
 }
 

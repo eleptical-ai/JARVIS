@@ -476,6 +476,8 @@ _TOOLS = {
     "satellite_tasking_status": {"description": "Retrieve a Planet satellite tasking order and its capture/delivery status", "input": {"order_id": "UUID returned by satellite_tasking_submit"}, "run": lambda args: __import__("jarvis_planet_tasking").status(args)},
     "free_network_status": {"description": "Detect OS-visible network interfaces and test internet reachability using bounded public TCP probes; no credentials or settings changed", "input": {}, "run": lambda args: __import__("jarvis_network_manager").status(args)},
     "free_network_diagnostics": {"description": "Diagnose online/offline connectivity and recommend free offline fallback; does not activate satellite service", "input": {}, "run": lambda args: __import__("jarvis_network_manager").diagnostics(args)},
+    "sms_owned_numbers": {"description": "List phone numbers owned by the configured Twilio account; read-only and requires server-side credentials", "input": {}, "run": lambda args: __import__("jarvis_sms_gateway").owned_numbers(args)},
+    "sms_inbox": {"description": "Read inbound SMS for an E.164 number only after verifying it is owned by the configured Twilio account; read-only", "input": {"phone_number": "owned E.164 phone number", "limit": "integer 1-50"}, "run": lambda args: __import__("jarvis_sms_gateway").inbox(args)},
 }
 
 
