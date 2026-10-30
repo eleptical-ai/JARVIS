@@ -19,7 +19,7 @@ PRIMARY_HINTS = (
 def _clean_claim(claim: object) -> str:
     if not isinstance(claim, str):
         raise ValueError("claim must be a string")
-    claim = re.sub(r"\s+", " ", claim).strip()
+    claim = re.sub(r"\\s+", " ", claim).strip()
     if not claim or len(claim) > MAX_CLAIM_CHARS:
         raise ValueError("claim must contain 1-1200 characters")
     return claim
@@ -39,7 +39,7 @@ def _is_primary_hint(host: str) -> bool:
 
 
 def _terms(text: str) -> set[str]:
-    return {word.casefold() for word in re.findall(r"[\w'-]{3,}", text, flags=re.UNICODE)}
+    return {word.casefold() for word in re.findall(r"[\\w'-]{3,}", text, flags=re.UNICODE)}
 
 
 def assess_evidence(claim: str, results: list[dict]) -> dict:
@@ -67,7 +67,6 @@ def assess_evidence(claim: str, results: list[dict]) -> dict:
         })
     domains = {item["domain"] for item in sources}
     primary_count = sum(1 for item in sources if item["primary_source_candidate"])
-    # A search snippet is not sufficient to establish truth or falsity.
     if not sources:
         status = "insufficient_evidence"
     elif len(domains) < 2:
@@ -103,7 +102,6 @@ def fact_check_claim(claim: str, *, search_fn=None, limit: int = 5) -> dict:
     if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 10:
         raise ValueError("limit must be an integer from 1 to 10")
     if search_fn is None:
-        # Late import avoids a module import cycle with the allow-listed tool registry.
         from jarvis_tool_registry import _web_search
         search_fn = _web_search
     queries = [claim, claim + " official source"]
@@ -116,8 +114,9 @@ def fact_check_claim(claim: str, *, search_fn=None, limit: int = 5) -> dict:
             if isinstance(items, list):
                 collected.extend(items)
         except Exception as exc:
-            # Keep provider/network details out of public responses and logs.
-            errors.append(type(exc).__name__)
+            error_type = type(exc).__name__
+            if error_type not in errors:
+                errors.append(error_type)
     result = assess_evidence(claim, collected)
     result["search_queries_attempted"] = len(queries)
     result["search_errors"] = errors
