@@ -59,6 +59,42 @@ REA's setup wizard writes the correct runtime path and server arguments for the
 selected agent and package-manager cache. Review the generated config before
 accepting it.
 
+## JARVIS tool integration
+
+The JARVIS backend now exposes two registered tools:
+
+- `rea_status`: checks whether the local REA CLI can be started and reports
+  its version. This is a CLI check, not a probe of every optional provider.
+- `rea_analyze`: dispatches only these fixed workflows:
+  `android_apk`, `managed_artifact`, `managed_members`,
+  `generic_artifact`, `javascript_application`, `elf_notes`, and
+  `sqlite_database`.
+
+The adapter invokes the configured REA executable directly with an argument
+array (`shell=False`), never accepts a caller-supplied command, requires an
+absolute local path, limits regular-file targets to 1 GiB, applies a 180-second
+timeout, and rejects JSON output over 2 MiB. Android APK analysis requests
+summary detail. Full evidence and large outputs should be saved using REA's own
+CLI on the workstation.
+
+Configure the backend environment:
+
+```bash
+JARVIS_REA_CLI=/absolute/path/to/rea
+```
+
+If `rea` is already on the service process PATH, the variable is optional.
+On Windows, point it to the absolute `rea.cmd`/launcher path only if that
+launcher can be started by the hosting process; otherwise use a small trusted
+local wrapper executable that forwards to the official REA CLI. Do not place
+user-provided command strings in this setting.
+
+The tool runs wherever the JARVIS Python backend runs. On Render, it analyzes
+files present on the Render instance, not files on a user's Android phone or
+PC. To analyze a user's local APK privately, run JARVIS's backend and REA on
+that same workstation, then use the registered tools there. The public hosted
+web app cannot transparently reach a user's local filesystem.
+
 ## JARVIS task workflow
 
 When a user requests reverse engineering:
@@ -98,12 +134,7 @@ When a user requests reverse engineering:
 
 ## Current integration status
 
-This repository change adds the JARVIS-side integration contract and operator
-setup guide. It does **not** claim that REA has been installed on a user's PC,
-that a live MCP session is connected to the hosted JARVIS app, or that an APK
-has been decompiled. A local MCP client/bridge is required for end-to-end
-runtime integration; hosted Render cannot directly access a user's local
-filesystem or Android device.
+This repository change adds a local REA CLI adapter and registers it as JARVIS tools, in addition to the operator guide. It does **not** claim REA is installed in the user's environment, that the hosted Render instance has REA configured, or that an APK has been decompiled. The adapter works only where the JARVIS Python backend and REA are installed together; hosted Render cannot directly access a user's local filesystem or Android device.
 
 ## Upstream documentation
 
