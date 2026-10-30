@@ -474,6 +474,8 @@ _TOOLS = {
     "satellite_tasking_quote": {"description": "Get a Planet high-resolution satellite tasking price estimate; requires PL_API_KEY and does not submit an order", "input": {"geometry": "GeoJSON Point or Polygon"}, "run": lambda args: __import__("jarvis_planet_tasking").quote(args)},
     "satellite_tasking_submit": {"description": "Submit a paid Planet satellite capture order ONLY after the user has reviewed a quote and explicitly approved the cost; set confirm_cost=true only after that approval", "input": {"geometry": "GeoJSON Point or Polygon", "name": "optional order name", "product": "optional one_time_tasking", "confirm_cost": "true only after explicit user cost approval"}, "run": lambda args: __import__("jarvis_planet_tasking").submit(args)},
     "satellite_tasking_status": {"description": "Retrieve a Planet satellite tasking order and its capture/delivery status", "input": {"order_id": "UUID returned by satellite_tasking_submit"}, "run": lambda args: __import__("jarvis_planet_tasking").status(args)},
+    "free_network_status": {"description": "Detect OS-visible network interfaces and test internet reachability using bounded public TCP probes; no credentials or settings changed", "input": {}, "run": lambda args: __import__("jarvis_network_manager").status(args)},
+    "free_network_diagnostics": {"description": "Diagnose online/offline connectivity and recommend free offline fallback; does not activate satellite service", "input": {}, "run": lambda args: __import__("jarvis_network_manager").diagnostics(args)},
 }
 
 
