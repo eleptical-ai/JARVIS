@@ -245,3 +245,10 @@ This is **not** free satellite internet: satellite access still requires a compa
 ## Android nearby offline mesh chat
 
 The Android client now includes an initial Nearby Connections based local text-chat screen. Compatible JARVIS Android devices can advertise/discover nearby peers, connect using the P2P Cluster strategy, send text to connected peers, and relay messages across currently connected peers with duplicate-ID suppression. This works without internet while the devices remain nearby and the app is active. It is not satellite internet. Background relay, durable store-and-forward, attachments, Nostr synchronization, geohash rooms, identity/key management, and real-device interoperability testing are not yet complete. See [docs/NEARBY_MESH_CHAT.md](docs/NEARBY_MESH_CHAT.md).
+
+
+## Entertainment & Community Hub
+
+The web/Android WebView interface includes a browser-local entertainment workspace for user-supplied lawful media links and local files. It supports a personal catalogue (movies, series, anime, shorts, live/radio, podcasts and documentaries), search/category filtering, favourites, watch history with resume position for compatible direct media URLs, local audio/video playback, optional VTT/SRT subtitles, and a kids-mode filter for items the user explicitly tags `18+`, `adult`, `mature`, or `nsfw`. It also includes a local community board with rooms, posts, likes, comments and sharing.
+
+**Scope and limitations:** catalogue and community data are stored in the current browser's local storage; they are not synced to an account or other users. Local media is played from a temporary browser object URL and is not uploaded or persisted by this hub. Direct stream playback depends on browser codecs and provider CORS/DRM/terms; this feature does not scrape catalogues, bypass subscriptions/DRM/geo-blocks, or provide pirated media. For production multi-user rooms, server-side authentication, moderation, database storage and abuse controls are still required. See [docs/ENTERTAINMENT_HUB.md](docs/ENTERTAINMENT_HUB.md).
