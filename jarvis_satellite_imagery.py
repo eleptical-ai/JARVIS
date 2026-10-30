@@ -32,8 +32,10 @@ def _validate_args(args: dict) -> dict:
     if east - west > 5 or north - south > 5:
         raise ValueError("area is too large; split the search into smaller areas (maximum 5 degrees per side)")
 
-    start = args.get("start_date")
-    end = args.get("end_date")
+    # Default to the latest 30-day public imagery window when dates are omitted.
+    today = dt.datetime.now(dt.timezone.utc).date()
+    end = args.get("end_date", today.isoformat())
+    start = args.get("start_date", (today - dt.timedelta(days=30)).isoformat())
     try:
         start_date = dt.date.fromisoformat(start) if isinstance(start, str) else None
         end_date = dt.date.fromisoformat(end) if isinstance(end, str) else None
@@ -94,7 +96,9 @@ def search(args: dict) -> dict:
 
     features = data.get("features", []) if isinstance(data, dict) else []
     scenes = []
-    for feature in features[:query["limit"]]:
+    valid_features = [item for item in features if isinstance(item, dict)]
+    valid_features.sort(key=lambda item: str((item.get("properties") or {}).get("datetime", "")), reverse=True)
+    for feature in valid_features[:query["limit"]]:
         if not isinstance(feature, dict):
             continue
         props = feature.get("properties", {})
@@ -109,12 +113,14 @@ def search(args: dict) -> dict:
                 href = asset.get("href")
                 if isinstance(href, str) and href.startswith("https://") and len(href) <= 2048:
                     links[str(name)[:80]] = href
+        preview_url = next((links[key] for key in ("thumbnail", "rendered_preview", "visual") if key in links), None)
         scenes.append({
             "id": str(feature.get("id", ""))[:200],
             "collection": str(feature.get("collection", query["collection"]))[:80],
             "datetime": props.get("datetime"),
             "cloud_cover_percent": props.get("eo:cloud_cover"),
             "bbox": feature.get("bbox") if isinstance(feature.get("bbox"), list) else None,
+            "preview_url": preview_url,
             "assets": links,
         })
     return {
@@ -124,7 +130,7 @@ def search(args: dict) -> dict:
         "scene_count": len(scenes),
         "scenes": scenes,
         "limitations": [
-            "These are existing archived/public Earth-observation scenes, not live imagery or a command to task a satellite.",
+            "Latest-available public scenes only; this is not live video, instantaneous capture, or a command to task a satellite.",
             "Availability, revisit frequency, resolution, cloud cover and licensing vary by collection and date.",
             "JARVIS returns scene metadata and HTTPS asset links; it does not download imagery pixels in this version.",
             "Use for area-level environmental and land-change analysis, not identification or tracking of people or private vehicles.",
