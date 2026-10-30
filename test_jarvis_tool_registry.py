@@ -181,5 +181,52 @@ class ToolRegistryTests(unittest.TestCase):
             registry.run_tool("shell", {"command": "echo unsafe"})
 
 
+    def test_satellite_imagery_validates_area_and_dates_without_network(self):
+        with self.assertRaises(ValueError):
+            registry.run_tool("satellite_imagery_search", {
+                "bbox": [77.0, 28.0, 77.005, 28.005],
+                "start_date": "2026-01-01", "end_date": "2026-01-31"
+            })
+        with self.assertRaises(ValueError):
+            registry.run_tool("satellite_imagery_search", {
+                "bbox": [77.0, 28.0, 78.0, 29.0],
+                "start_date": "2026-02-01", "end_date": "2026-01-01"
+            })
+
+    def test_satellite_imagery_search_returns_scene_metadata(self):
+        import io
+        import json
+        from unittest.mock import patch
+        response = {
+            "features": [{
+                "id": "scene-123", "collection": "sentinel-2-l2a",
+                "bbox": [77.0, 28.0, 78.0, 29.0],
+                "properties": {"datetime": "2026-01-10T05:00:00Z", "eo:cloud_cover": 4.2},
+                "assets": {"thumbnail": {"href": "https://example-bucket.s3.amazonaws.com/thumb.jpg"},
+                           "unsafe": {"href": "http://not-https.example/file"}}
+            }]
+        }
+        with patch("urllib.request.urlopen", return_value=io.BytesIO(json.dumps(response).encode())):
+            result = registry.run_tool("satellite_imagery_search", {
+                "bbox": [77.0, 28.0, 78.0, 29.0],
+                "start_date": "2026-01-01", "end_date": "2026-01-31",
+                "max_cloud_cover": 20, "limit": 3
+            })
+        data = result["result"]
+        self.assertEqual(data["scene_count"], 1)
+        self.assertEqual(data["scenes"][0]["id"], "scene-123")
+        self.assertIn("thumbnail", data["scenes"][0]["assets"])
+        self.assertNotIn("unsafe", data["scenes"][0]["assets"])
+        self.assertIn("not live imagery", " ".join(data["limitations"]))
+
+    def test_satellite_imagery_rejects_unknown_collection(self):
+        with self.assertRaises(ValueError):
+            registry.run_tool("satellite_imagery_search", {
+                "bbox": [77.0, 28.0, 78.0, 29.0],
+                "start_date": "2026-01-01", "end_date": "2026-01-31",
+                "collection": "private-camera-feed"
+            })
+
+
 if __name__ == "__main__":
     unittest.main()
