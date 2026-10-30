@@ -168,3 +168,18 @@ The adapter is not operational against Planet until an authorized contract/API k
 - [x] Add a web Network Manager diagnostics panel and browser online/offline hint; Android UI and real-device verification remain pending.
 - [ ] Verify local model/offline workflows on target hardware; no automatic large model downloads.
 - [ ] Validate platform-specific interface reporting and optional satellite-terminal detection on real devices.
+
+
+### Android nearby mesh chat — 2026-10-30
+
+- [x] Add Nearby Connections dependency and Android runtime permission declarations.
+- [x] Add native offline mesh chat screen with peer discovery, connection acceptance and text send.
+- [x] Add bounded duplicate suppression and relay to currently connected peers.
+- [x] Add Android PR build workflow to compile the APK on Android source changes.
+- [ ] Add encrypted persistent message history, user identity and peer verification.
+- [ ] Add group/direct-message management, attachments and geohash rooms.
+- [ ] Add Nostr relay protocol synchronization (online fallback) with explicit relay configuration.
+- [ ] Add background relay service and lifecycle/battery tests.
+- [ ] Validate on multiple physical Android devices; no device test is claimed from CI alone.
+
+**Status boundary:** current implementation is an initial local peer chat and best-effort relay while JARVIS is active. It is not a drop-in copy of the uploaded APK and does not yet implement all of its advertised features.
