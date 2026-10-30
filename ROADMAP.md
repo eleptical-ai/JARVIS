@@ -110,3 +110,15 @@ JARVIS is release-ready only after automated checks pass, live cloud chat works,
 - [ ] Verify the authenticated API, map UI, downloads, licensing and deployment end-to-end.
 
 **Data-source scope:** start with public Earth-observation catalogs such as Element 84 Earth Search (Sentinel-2/Landsat). Additional NASA/USGS catalogs and commercial tasking providers require separate API/license review. Commercial satellite tasking may cost money and requires provider authorization.
+
+
+### Commercial on-demand satellite capture
+
+- [ ] Configure an authorized Planet Tasking contract and store `PL_API_KEY` only in the deployment secret manager.
+- [ ] Verify quote endpoint, contract quota, permitted AOI, product availability and pricing with a real authorized account.
+- [ ] Build authenticated UI showing the quote and requiring a separate explicit user approval before any paid order is submitted.
+- [ ] Submit an order only after approval; show order ID, provider status, scheduled/capture time when supplied, and expected delivery caveats.
+- [ ] Poll order/capture status safely and display delivered imagery with provider licensing and attribution.
+- [ ] Test against provider sandbox/mocks and verify a real authorized end-to-end capture before marking complete.
+
+**Reality check:** provider tasking is an order request, not a command that guarantees an immediate photograph. Planet documents scheduling, collection, downlink and delivery stages; commercial access requires a Planet API key/contract. No live capture or paid order is claimed by this adapter alone.
