@@ -7,9 +7,10 @@ Personal AI assistant project with a free-first cloud gateway and cross-platform
 - `jarvis_agent_core_v3.py` — standard-library agent core, chat routing, memory, calculator/time helpers, and approval-gate behavior.
 - `jarvis_cloud.py` — HTTP gateway, bearer-token authentication for protected endpoints, optional AI-provider adapter, public-chat rate limiting, health endpoint, and document/tool routes.
 - `jarvis_tool_registry.py` — allow-listed tools. It does not expose arbitrary shell commands, arbitrary Python, filesystem mutation, or OS control.
+- `jarvis_image_analysis.py` — bounded JPEG/PNG/WEBP visual analysis through configured vision-capable providers; describes visible content and readable text without face identification or sensitive-trait inference.
 
 - `jarvis_reverse_engineering.py` — bounded static-only file triage (file signatures, hashes, printable strings, ZIP/APK metadata); uploaded samples are not executed.
-- `web/` — browser-facing JARVIS interface, tool panel, and document upload/extract/analyze UI.
+- `web/` — browser-facing JARVIS interface, tool panel, document upload/extract/analyze UI, and image-intelligence upload/analysis panel.
 - `excel-addin/` — Excel task-pane starter and manifest template.
 - `android/` — Android WebView client project; the client build workflow produces a debug APK artifact.
 - `desktop/` — Windows desktop chat client and [Windows installation/troubleshooting guide](desktop/INSTALL_WINDOWS.md).
@@ -221,3 +222,7 @@ python eleptical_knowledge_search.py index --input data/commoncrawl_retrieval.js
 ```
 
 The collector marks source licenses as unverified and the output as retrieval-only pending rights review. A public-web archive is not blanket permission to train on every source. No crawl or model training is claimed to have run merely because these tools are present.
+
+## Image intelligence
+
+The authenticated `POST /api/images/analyze` endpoint accepts a JPEG, PNG, or WEBP image up to 4 MiB and uses the configured multimodal provider (OpenAI-compatible chat completions, OpenAI Responses, or Anthropic Messages). The web UI reuses the session-only JARVIS API token. Provider/model vision support and server credentials are required; unsupported providers return an explicit error. Images are not persisted by this feature. It can describe visible people in non-sensitive terms, identify visible objects/categories, and read legible text, but it does not identify people, perform face matching, or infer sensitive traits. Offline image AI is not included in this cloud-provider implementation.
