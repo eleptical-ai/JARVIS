@@ -165,6 +165,6 @@ The adapter is not operational against Planet until an authorized contract/API k
 
 - [x] Add bounded OS interface discovery and fixed-endpoint TCP reachability checks without shell commands or credential collection.
 - [x] Register network status and diagnostics tools and add mocked tests.
-- [ ] Add visible Online/Offline controls and status in web/Android clients.
+- [x] Add a web Network Manager diagnostics panel and browser online/offline hint; Android UI and real-device verification remain pending.
 - [ ] Verify local model/offline workflows on target hardware; no automatic large model downloads.
 - [ ] Validate platform-specific interface reporting and optional satellite-terminal detection on real devices.
