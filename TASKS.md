@@ -159,3 +159,12 @@ The importer has been committed, but no live Wikipedia article has yet been fetc
 - [ ] Verify provider quote and real capture/delivery only with authorized account; report timing/availability accurately.
 
 The adapter is not operational against Planet until an authorized contract/API key is configured. Submitting tasking may consume paid quota and does not guarantee an immediate capture.
+
+
+## Free-first network manager
+
+- [x] Add bounded OS interface discovery and fixed-endpoint TCP reachability checks without shell commands or credential collection.
+- [x] Register network status and diagnostics tools and add mocked tests.
+- [ ] Add visible Online/Offline controls and status in web/Android clients.
+- [ ] Verify local model/offline workflows on target hardware; no automatic large model downloads.
+- [ ] Validate platform-specific interface reporting and optional satellite-terminal detection on real devices.
