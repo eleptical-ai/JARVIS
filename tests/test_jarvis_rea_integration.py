@@ -32,7 +32,7 @@ class ReaIntegrationTests(unittest.TestCase):
         argv = run.call_args.args[0]
         self.assertEqual(argv[1], "inspect-android-package")
         self.assertIn("--json", argv)
-        self.assertIn("--detail", argv)
+        self.assertNotIn("--detail", argv)
         self.assertFalse(run.call_args.kwargs["shell"])
         self.assertEqual(run.call_args.kwargs["timeout"], rea.TIMEOUT_SECONDS)
 
