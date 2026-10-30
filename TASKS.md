@@ -183,3 +183,34 @@ The adapter is not operational against Planet until an authorized contract/API k
 - [ ] Validate on multiple physical Android devices; no device test is claimed from CI alone.
 
 **Status boundary:** current implementation is an initial local peer chat and best-effort relay while JARVIS is active. It is not a drop-in copy of the uploaded APK and does not yet implement all of its advertised features.
+
+
+### CI optional-integration isolation and current verification — 2026-10-30
+
+- [x] Diagnose PR #50 workflow failure from Actions run [40998998829](https://github.com/vivekshende812/JARVIS/actions/runs/40998998829): the compile step failed before unit tests because the workflow unconditionally referenced `jarvis_sms_gateway.py`, which is absent from that PR merge checkout. The job log reports `No such file or directory: 'jarvis_sms_gateway.py'`. The SMS source and test files were both confirmed absent from the branch; no assertion failure was hidden.
+- [x] Update `.github/workflows/jarvis-tests.yml` on `feature/satellite-imagery-intelligence` so SMS source/test compilation and the SMS test suite run only when both files are present. The core Python suites remain unconditional. Commit: [e6647f75417821b80041038ccacf3c06a8866568](https://github.com/vivekshende812/JARVIS/commit/e6647f75417821b80041038ccacf3c06a8866568).
+- [x] Latest Actions evidence on that commit: [JARVIS tests run 41033054087](https://github.com/vivekshende812/JARVIS/actions/runs/41033054087) — 131 Python tests and 4 AI Council tests passed; optional SMS compile/test steps explicitly skipped because the files are absent. [Python/Excel run 41033054270](https://github.com/vivekshende812/JARVIS/actions/runs/41033054270) — 44 tests passed. [Eleptical CPU run 41033054097](https://github.com/vivekshende812/JARVIS/actions/runs/41033054097) — 52 tests passed; GPU readiness/training jobs skipped. Android APK build and package-verification steps passed in [run 41033054207](https://github.com/vivekshende812/JARVIS/actions/runs/41033054207); the job was still completing post-job cleanup when this note was written. No SMS implementation tests or physical-device tests are claimed.
+- [ ] Verify the positive SMS conditional path on a checkout that contains both source and test files (inspect PR #52); do not mark SMS integration tested from the skip path.
+- [ ] PR #50 remains open on `feature/satellite-imagery-intelligence` (43 commits ahead, 0 behind `main` at this check). Its branch contains multiple features; review the full diff before any merge.
+- [x] Recheck PR #39: its two latest workflow runs [40736388036](https://github.com/vivekshende812/JARVIS/actions/runs/40736388036) and [40736387908](https://github.com/vivekshende812/JARVIS/actions/runs/40736387908) completed successfully. Its branch is only 2 commits ahead but 55 behind `main` and divergent; do not merge the stale branch.
+- [x] Recheck current-mainline PR #53: branch `fix/render-ci-mainline-2026-10-30` is 7 commits ahead and 0 behind main. Its JARVIS (125 + 4 AI Council), Python/Excel (44), and Eleptical CPU (52) checks passed in runs [40999376768](https://github.com/vivekshende812/JARVIS/actions/runs/40999376768), [40999376766](https://github.com/vivekshende812/JARVIS/actions/runs/40999376766), and [40999376896](https://github.com/vivekshende812/JARVIS/actions/runs/40999376896). The task-engine conditional step skipped because task-engine files are absent from that checkout. PR #53 is still open/draft and not merged.
+- [x] Task-engine positive test path exists on branch `feature/autonomous-task-engine-2026-10-28`; Actions run [40683522043](https://github.com/vivekshende812/JARVIS/actions/runs/40683522043) passed 143 JARVIS tests + 4 AI Council tests. That branch is 25 ahead and 55 behind main; it is divergent and needs rebase/port/review before integration.
+- [ ] Main's `render.yaml` still runs unit tests in the Render build command. PR #53 proposes syntax-only build validation but is not merged. Render deploy/events/log/health checks are blocked because the Render connector requires explicit workspace confirmation; the only listed workspace is `My Workspace`, and this run did not select it.
+- [ ] Main's `.github/workflows/live-cloud-smoke.yml` still invokes a real public AI chat on schedule and relevant pushes. PR #40's no-charge gate is not merged and is stale. No hosted AI request was initiated by this run; port the gate onto current main before further automatic live-chat checks, and do not make a hosted request without verified no-charge eligibility.
+- [ ] AppDeploy reports ready at snapshot `1793319273810` with no frontend/network/backend QA errors; its backend secret list is empty. This does not verify live AI inference.
+- [ ] No separate Eleptical repository was found among the three accessible owner repositories. Eleptical remains inside JARVIS; CPU CI passed 52 tests, GPU training was skipped, and no trained weights are verified.
+- [ ] The daily JARVIS/Eleptical automation is only a periodic fallback, not a 24/7 worker. A duplicate 14:25 daily schedule was disabled; the 09:00 daily automation remains enabled. Render worker availability was not verified because workspace selection is blocked.
+
+#### Current completion matrix
+
+| Area | Evidence-backed status | Remaining action |
+|---|---|---|
+| PR #50 optional SMS CI isolation | Implemented; core CI passed | Verify positive path when SMS source/tests are present |
+| Render build/test separation | Implemented on PR #53, not merged | Review PR #53; verify Render deploy after approved merge |
+| Task-engine regression tests | Tested on separate, divergent PR #29 branch | Rebase/port and verify stacked conditional path |
+| Live AI smoke cost gate | Not implemented on current main | Port PR #40 gate to current main; do not call hosted AI yet |
+| Render deployment/health | Blocked by workspace-selection requirement | Obtain workspace confirmation, then inspect read-only deploy/log/health |
+| AppDeploy companion | Ready snapshot; backend secrets empty | Configure only through authorized secure flow; live inference remains blocked |
+| Eleptical training | Blocked; 52 CPU tests pass | Reviewed/licensed dataset, held-out evaluation, and verified free GPU runner |
+| Android/Windows clients | Android CI build steps passed; device tests unverified | Complete CI job and test on physical devices |
+| Continuous operation | Daily schedule only | Verify a free persistent worker and monitoring before claiming 24/7 |
