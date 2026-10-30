@@ -130,7 +130,7 @@ def search(args: dict) -> dict:
         "scene_count": len(scenes),
         "scenes": scenes,
         "limitations": [
-            "Latest-available public scenes only; this is not live video, instantaneous capture, or a command to task a satellite.",
+            "Latest-available public scenes only; this is not live imagery, live video, instantaneous capture, or a command to task a satellite.",
             "Availability, revisit frequency, resolution, cloud cover and licensing vary by collection and date.",
             "JARVIS returns scene metadata and HTTPS asset links; it does not download imagery pixels in this version.",
             "Use for area-level environmental and land-change analysis, not identification or tracking of people or private vehicles.",
