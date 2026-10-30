@@ -26,6 +26,7 @@ import jarvis_openai_responses as openai_responses
 import jarvis_multi_model_router as multi_model_router
 import eleptical_model_router as local_model_router
 import jarvis_ai_council as ai_council
+import jarvis_image_analysis as image_analysis
 
 HOST = os.getenv("HOST", "0.0.0.0")
 PORT = int(os.getenv("PORT", os.getenv("JARVIS_PORT", "8080")))
@@ -314,7 +315,7 @@ class Handler(BaseHTTPRequestHandler):
                                  "auth_required": True, "ai_provider": AI_PROVIDER, "safe_mode": core.SAFE_MODE,
                                  "execution": "approval-only; no operating-system actions are executed"})
             return
-        if self.path not in ("/api/chat", "/api/approve", "/api/public-chat", "/api/tools/run", "/api/documents/extract", "/api/documents/analyze", "/api/council"):
+        if self.path not in ("/api/chat", "/api/approve", "/api/public-chat", "/api/tools/run", "/api/documents/extract", "/api/documents/analyze", "/api/images/analyze", "/api/council"):
             self.send_json(404, {"error": "not_found"})
             return
         is_public_chat = self.path == "/api/public-chat"
@@ -342,7 +343,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             length = int(self.headers.get("Content-Length", "0"))
-            max_body_size = 1_500_000 if self.path in ("/api/documents/extract", "/api/documents/analyze") else 64_000
+            max_body_size = 6_000_000 if self.path == "/api/images/analyze" else (1_500_000 if self.path in ("/api/documents/extract", "/api/documents/analyze") else 64_000)
             if length < 1 or length > max_body_size:
                 self.send_json(413, {"error": "invalid_body_size", "max_bytes": max_body_size})
                 return
@@ -374,6 +375,21 @@ class Handler(BaseHTTPRequestHandler):
                     self.send_json(400, {"error": "invalid_tool_arguments"})
                     return
                 self.send_json(200, result)
+            elif self.path == "/api/images/analyze":
+                try:
+                    result = image_analysis.analyze_image(
+                        body.get("mime_type", ""),
+                        body.get("content_base64", ""),
+                    )
+                except ValueError as exc:
+                    self.send_json(400, {"error": "invalid_image", "message": str(exc)})
+                    return
+                except RuntimeError as exc:
+                    reason = str(exc)
+                    status_code = 503 if reason in ("CLOUD_AI_NOT_CONFIGURED", "IMAGE_ANALYSIS_UNSUPPORTED_FOR_PROVIDER") else 502
+                    self.send_json(status_code, {"error": "image_analysis_unavailable", "reason": reason})
+                    return
+                self.send_json(200, {"status": "completed", **result})
             elif self.path in ("/api/documents/extract", "/api/documents/analyze"):
                 try:
                     extracted = tool_registry.run_tool("document_extract", {
