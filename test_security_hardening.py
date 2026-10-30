@@ -119,6 +119,12 @@ class GatewayHTTP(unittest.TestCase):
     def test_public_chat_default_is_disabled(self):
         self.assertFalse(self.saved[2], "public unauthenticated chat must default to disabled")
 
+    def test_web_chat_uses_authenticated_api_not_public_chat(self):
+        html = cloud.WEB_INDEX.read_text(encoding="utf-8")
+        self.assertIn("fetch('/api/chat'", html)
+        self.assertIn("'Authorization':'Bearer '+token", html)
+        self.assertNotIn("fetch('/api/public-chat'", html)
+
     def setUp(self):
         cloud._PUBLIC_CHAT_HITS.clear()
         if os.path.exists(self.mem):
