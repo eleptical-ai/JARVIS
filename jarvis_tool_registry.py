@@ -470,6 +470,7 @@ _TOOLS = {
     "rea_status": {"description": "Check whether the optional local REA reverse-engineering CLI is installed on this JARVIS host", "input": {}, "run": lambda args: __import__("jarvis_rea_integration").status(args)},
     "rea_analyze": {"description": "Run an allowlisted REA static-analysis workflow on a local absolute path: android_apk, managed_artifact, managed_members, generic_artifact, javascript_application, elf_notes, sqlite_database. Requires REA installed on the JARVIS host.", "input": {"workflow": "allowlisted workflow name", "target": "absolute local file/directory path"}, "run": lambda args: __import__("jarvis_rea_integration").analyze(args)},
     "reverse_engagement": {"description": "Create user-reviewed, suggestion-only replies and an engagement plan for user-supplied public-post text; never publishes or contacts anyone", "input": {"post_text": "string", "goal": "optional goal", "tone": "optional tone", "platform": "optional string", "audience_context": "optional string"}, "run": _reverse_engagement},
+    "satellite_imagery_search": {"description": "Search public Sentinel-2 or Landsat satellite scene metadata for an area and date range; returns existing scene asset links, not live imagery", "input": {"bbox": "[west,south,east,north]", "start_date": "YYYY-MM-DD", "end_date": "YYYY-MM-DD", "collection": "sentinel-2-l2a|landsat-c2-l2", "max_cloud_cover": "0-100", "limit": "1-10"}, "run": lambda args: __import__("jarvis_satellite_imagery").search(args)},
 }
 
 
