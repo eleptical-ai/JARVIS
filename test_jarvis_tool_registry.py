@@ -219,6 +219,46 @@ class ToolRegistryTests(unittest.TestCase):
         self.assertNotIn("unsafe", data["scenes"][0]["assets"])
         self.assertIn("not live imagery", " ".join(data["limitations"]))
 
+    def test_planet_tasking_requires_configuration_and_cost_approval(self):
+        import os
+        from unittest.mock import patch
+        with patch.dict(os.environ, {}, clear=True):
+            with self.assertRaisesRegex(RuntimeError, "planet_tasking_not_configured"):
+                registry.run_tool("satellite_tasking_quote", {
+                    "geometry": {"type": "Point", "coordinates": [77.2, 28.6]}
+                })
+        with patch.dict(os.environ, {"PL_API_KEY": "test-key"}):
+            with self.assertRaisesRegex(PermissionError, "explicit_user_cost_approval_required"):
+                registry.run_tool("satellite_tasking_submit", {
+                    "geometry": {"type": "Point", "coordinates": [77.2, 28.6]}
+                })
+
+    def test_planet_tasking_quote_and_submit_use_fixed_api(self):
+        import os
+        from unittest.mock import patch
+        import jarvis_planet_tasking as tasking
+        with patch.dict(os.environ, {"PL_API_KEY": "test-key"}):
+            with patch.object(tasking, "_request", return_value={"estimated_quota_cost": 12}) as request:
+                quote = registry.run_tool("satellite_tasking_quote", {
+                    "geometry": {"type": "Point", "coordinates": [77.2, 28.6]}
+                })
+                self.assertFalse(quote["result"]["order_submitted"])
+                self.assertEqual(request.call_args.args[0:2], ("POST", "/pricing/"))
+            with patch.object(tasking, "_request", return_value={"id": "12345678-1234-4234-8234-123456789abc", "status": "RECEIVED"}) as request:
+                submitted = registry.run_tool("satellite_tasking_submit", {
+                    "geometry": {"type": "Point", "coordinates": [77.2, 28.6]},
+                    "confirm_cost": True
+                })
+                self.assertEqual(submitted["result"]["order_id"], "12345678-1234-4234-8234-123456789abc")
+                self.assertEqual(request.call_args.args[0:2], ("POST", "/orders/"))
+
+    def test_planet_tasking_rejects_invalid_geometry_and_order_ids(self):
+        import jarvis_planet_tasking as tasking
+        with self.assertRaises(ValueError):
+            tasking._geometry({"geometry": {"type": "Point", "coordinates": [181, 91]}})
+        with self.assertRaises(ValueError):
+            tasking.status({"order_id": "not-a-uuid"})
+
     def test_satellite_imagery_rejects_unknown_collection(self):
         with self.assertRaises(ValueError):
             registry.run_tool("satellite_imagery_search", {
