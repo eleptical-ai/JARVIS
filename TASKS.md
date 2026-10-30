@@ -1,8 +1,25 @@
 # JARVIS Completion Tasks
 
-Last audited: 2026-10-28. This checklist records evidence-backed status only; it is not a claim that JARVIS is production-complete.
+Last audited: 2026-10-30. This checklist records evidence-backed status only; it is not a claim that JARVIS is production-complete.
+
+
+## Current verification snapshot — 2026-10-30
+
+- Current `main`: `b6048a53c3e99ffcb1f6c24205e8902c14cca539` (REA reverse-engineering integration). No PR was merged during this run.
+- Draft PRs #39 and #43 remain open and are 55 commits behind current `main`; their diffs were re-read, but the changes were ported to a fresh branch rather than merging stale branches.
+- Draft PR #53, [current-main Render/CI isolation](https://github.com/vivekshende812/JARVIS/pull/53), is 4 commits ahead and 0 behind `main` at head `2d7ace63e22c1f29a47ba5782c3e1d7fa79408c6`. It removes unit tests from the Render build command, runs JARVIS tests for stacked PRs, conditionally runs task-engine suites when their files exist, and isolates gateway/security fixtures from inherited `AI_PROVIDER=hybrid` and provider secrets.
+- PR #53 GitHub Actions passed: JARVIS **125 tests + 4 AI Council tests** ([run 40999246084](https://github.com/vivekshende812/JARVIS/actions/runs/40999246084)); Python/Excel **44 tests** ([run 40999246130](https://github.com/vivekshende812/JARVIS/actions/runs/40999246130)); Eleptical CPU **52 tests** ([run 40999246066](https://github.com/vivekshende812/JARVIS/actions/runs/40999246066)). GPU training was skipped. The task-engine conditional step ran but skipped because the three task-engine source/test files are absent from this checkout; this is not positive-branch verification.
+- The current-main Render build/test fix is implemented and CI-verified on PR #53, but not merged or deployed. Render service logs/deploys/health could not be queried: the Render connector reports `no workspace selected` and requires the user to choose a workspace; no workspace was selected or changed.
+- AppDeploy reports `ready` at snapshot `1793319273810`; QA reported no frontend/network/backend errors. The backend secret list is empty. AppDeploy readiness is not proof of Render health or live AI inference.
+- Existing main push smoke run [40992994685](https://github.com/vivekshende812/JARVIS/actions/runs/40992994685) reported health HTTP 200 and a non-empty public AI chat response (HTTP 200, 67 answer characters) on commit `b6048a5`. This run was not initiated by this automation and does not verify no-charge quota eligibility. The main live-smoke workflow still sends a real chat on push/schedule; draft PR #40 proposes a no-charge gate but is unmerged. This automation made no hosted AI request.
+- Main client workflow [40992994646](https://github.com/vivekshende812/JARVIS/actions/runs/40992994646) built and published the APK and Windows EXE release assets, but its APK workflow-artifact upload failed because GitHub Actions artifact storage quota was exhausted. Release assets include SHA-256 sidecars.
+- Latest checked PR #50 JARVIS test run [40998998829](https://github.com/vivekshende812/JARVIS/actions/runs/40998998829) failed at Python compilation because its workflow references missing `jarvis_sms_gateway.py`; JavaScript syntax and Android build steps passed on that head. This remains a separate feature-branch CI issue.
+- Accessible owner repositories are `desktop-tutorial`, `Sigma-Web-Dev-course`, and `JARVIS`; no separate Eleptical repository was found. Eleptical remains inside JARVIS. Retrieval/knowledge snapshots are not model weights; GPU training remains gated and no trained weights are verified.
+- No external Codex/Gemini CLI or coding-agent tool was exposed; none was invoked. The existing daily development automation is a periodic fallback, not continuous 24/7 execution. A persistent worker/queue/heartbeat has not been verified.
 
 ## P0 — Release blockers
+
+- [ ] **Render build/test isolation** — Implemented on draft PR #53 and verified by GitHub Actions (125 JARVIS + 4 AI Council tests, 44 Python/Excel tests, 52 Eleptical CPU tests). The Render blueprint build now performs syntax validation only; full tests remain in GitHub Actions. The task-engine conditional step skipped because task-engine source/tests are absent from the current checkout. Still requires review/merge and a Render deployment verification. See [PR #53](https://github.com/vivekshende812/JARVIS/pull/53).
 
 - [ ] **Live AI provider configuration and inference** — GitHub issue #15 remains open. AppDeploy app `jarvis-zv7efv` is reported ready, but its backend secret list is empty. The prior secure-entry request expired; no provider key is bound and live inference has not been verified. Configure a valid server-side provider through the host's secure secret workflow, then verify a non-empty live answer and safe failover. Do not put keys in Git or chat.
 - [ ] **Live deployment/API smoke tests** — Verify current deployed commit/config, health endpoint, authenticated routes, public-chat rate limits, tools, document extraction, and actual AI chat. Keep health success distinct from provider inference success.
