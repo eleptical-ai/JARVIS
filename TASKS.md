@@ -147,3 +147,15 @@ The importer has been committed, but no live Wikipedia article has yet been fetc
 - [ ] Verify live catalog access, CI, deployed API/UI and data-provider terms before marking complete.
 
 **Important:** catalog search returns existing imagery metadata and asset links. It does not control a satellite, guarantee a new capture, provide live video, or prove that imagery has been downloaded or analyzed.
+
+
+### Commercial on-demand capture adapter
+
+- [x] Add Planet Tasking adapter with fixed API host, server-only `PL_API_KEY`, bounded requests/responses and Point/Polygon validation.
+- [x] Add quote, paid-order submission gate (`confirm_cost=true`) and order/capture status tools.
+- [x] Add mocked tests for missing credentials, geometry validation, cost-approval gate and fixed API routes.
+- [ ] Configure authorized Planet commercial credentials/contract in deployment secrets (never commit keys).
+- [ ] Add authenticated UI quote review and explicit user approval before paid submission.
+- [ ] Verify provider quote and real capture/delivery only with authorized account; report timing/availability accurately.
+
+The adapter is not operational against Planet until an authorized contract/API key is configured. Submitting tasking may consume paid quota and does not guarantee an immediate capture.
