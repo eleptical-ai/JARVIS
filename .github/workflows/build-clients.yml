@@ -16,23 +16,7 @@ permissions:
   contents: write
 
 jobs:
-  prepare-release:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Ensure durable client release exists
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          tag="jarvis-client-builds-latest"
-          if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" --title "JARVIS client builds (latest)" \
-              --notes "Latest CI-built Android debug APK and Windows desktop executable. These are development builds; review permissions and security before production use."
-          fi
-
   android-apk:
-    needs: prepare-release
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -54,6 +38,15 @@ jobs:
       - name: Build debug APK
         working-directory: android
         run: gradle --no-daemon assembleDebug
+      - name: Upload installable APK as a downloadable workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: JARVIS-Android-debug-APK
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            release-assets/jarvis-android-debug.apk.sha256
+          if-no-files-found: error
+          retention-days: 14
       - name: Verify and publish APK to private release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -74,15 +67,6 @@ jobs:
           cat release-assets/jarvis-android-debug.apk.sha256
           ls -lh release-assets/jarvis-android-debug.apk release-assets/jarvis-android-debug.apk.sha256
           gh release upload jarvis-client-builds-latest release-assets/jarvis-android-debug.apk release-assets/jarvis-android-debug.apk.sha256 --clobber
-      - name: Upload installable APK as a downloadable workflow artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: JARVIS-Android-debug-APK
-          path: |
-            android/app/build/outputs/apk/debug/app-debug.apk
-            release-assets/jarvis-android-debug.apk.sha256
-          if-no-files-found: error
-          retention-days: 14
 
   windows-exe:
     needs: prepare-release
