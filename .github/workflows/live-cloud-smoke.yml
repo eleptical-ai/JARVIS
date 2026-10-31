@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   live-cloud-smoke:
-    name: Verify live health and AI chat
+    name: Verify live health; optional AI chat
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
