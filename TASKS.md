@@ -1,11 +1,11 @@
 # JARVIS Completion Tasks
 
-Last audited: 2026-10-28. This checklist records evidence-backed status only; it is not a claim that JARVIS is production-complete.
+Last audited: 2026-10-29. This checklist records evidence-backed status only; it is not a claim that JARVIS is production-complete.
 
 ## P0 — Release blockers
 
 - [ ] **Live AI provider configuration and inference** — GitHub issue #15 remains open. AppDeploy app `jarvis-zv7efv` is reported ready, but its backend secret list is empty. The prior secure-entry request expired; no provider key is bound and live inference has not been verified. Configure a valid server-side provider through the host's secure secret workflow, then verify a non-empty live answer and safe failover. Do not put keys in Git or chat.
-- [ ] **Live deployment/API smoke tests** — Verify current deployed commit/config, health endpoint, authenticated routes, public-chat rate limits, tools, document extraction, and actual AI chat. Keep health success distinct from provider inference success.
+- [ ] **Live deployment/API smoke tests** — Latest scheduled smoke run [40751979783](https://github.com/vivekshende812/JARVIS/actions/runs/40751979783) on 2026-10-28 passed health HTTP 200 but failed `/api/public-chat` with HTTP 502 `AI_PROVIDER_HTTP_503` after retries. This branch makes the scheduled smoke health-only by default; actual chat requires repository variable `JARVIS_LIVE_CHAT_NO_CHARGE_CONFIRMED=true` after the operator verifies the selected provider/model is no-charge and quota is available. With the variable unset, live inference is not tested and remains blocked.
 - [ ] **Client end-to-end validation** — APK is a debug build and EXE is unsigned; test on real Android/Windows devices before calling either production-ready.
 - [ ] **Security review completion** — Current review is partial. Run dependency and static checks available in CI; record findings, remediation, and residual risk.
 
@@ -44,16 +44,24 @@ Last audited: 2026-10-28. This checklist records evidence-backed status only; it
 
 ## Verified baseline at audit
 
-- Repository: `vivekshende812/JARVIS`, private, default branch `main`; authenticated GitHub integration reports admin/push access.
-- Latest commit observed: `5a57330821a03ac76bfb39947f3258a550a4a3a2` — “Keep verified release workflow green when legacy assets are absent” (2026-10-28).
-- `README.md` and `ROADMAP.md` exist on main. `TASKS.md` was missing at this audit.
-- Latest open issue found: #15, live hybrid AI provider configuration and chat verification.
-- Open pull requests found include #25 (Claude review safety tests), #23 (multi-server deployment plan), #20 (AppDeploy companion parity documentation), and #19 (AI ecosystem registry). Review status and CI before merge; do not merge automatically without validating their current state.
-- AppDeploy app `jarvis-zv7efv` status returned “ready” at snapshot `1793158371568`, with no frontend/network/backend QA errors in that snapshot. This is not proof of live provider inference.
-- AppDeploy backend secret list returned empty. A previous secure key-entry ID was expired; it was not reused.
-- Prior reported CI baseline: 123 Python tests plus 4 AI Council tests, and successful client build workflow. Re-check latest runs before relying on those results.
-- Release artifacts previously published: Android debug APK and unsigned Windows EXE with SHA-256 sidecars. Physical-device validation remains unverified.
-- Security audit is partial; Eleptical retrieval/indexing is not model training, and no trained weights are verified.
+- Audit date: 2026-10-29. Private repository `vivekshende812/JARVIS`, default branch `main`, current main head `d00a3053f2b6ead59e30c880f67cf09b9d18e587`; authenticated GitHub integration reports admin/push access.
+- Latest scheduled live smoke run [40751979783](https://github.com/vivekshende812/JARVIS/actions/runs/40751979783) failed: health returned HTTP 200, then public chat returned HTTP 502 `AI_PROVIDER_HTTP_503` after retries. This is a provider failure, not a successful live inference check.
+- AppDeploy app `jarvis-zv7efv` currently reports ready at [the live dashboard](https://jarvis-zv7efv.v2.appdeploy.ai/) with snapshot `1793158371568` and no QA errors in that snapshot. Its backend secret list is empty; this does not establish the separate Render AI gateway's current secret state.
+- Repositories visible under the owner are `desktop-tutorial`, `Sigma-Web-Dev-course`, and `JARVIS`; no separate Eleptical repository was found. Eleptical-related code, tests, knowledge indexing, and training gates remain in JARVIS. The published knowledge archive is retrieval data, not trained weights.
+- Latest main-branch Eleptical CI run [40723525600](https://github.com/vivekshende812/JARVIS/actions/runs/40723525600) succeeded; optional GPU training remained gated. PR #39 test workflows [40736387908](https://github.com/vivekshende812/JARVIS/actions/runs/40736387908) and [40736388036](https://github.com/vivekshende812/JARVIS/actions/runs/40736388036) passed on its feature branch, not on main.
+- Open PRs include #40 (live-smoke cost gate), #39 (stacked-PR CI/render build separation), #38/#37 (task cancellation races), #36 (Eleptical dataset bounds), #31 (provider response bounds/free-tier eligibility), #30 (security scanning), and #29 (task engine). No unreviewed PR was merged during this audit.
+- Release assets were freshly listed: Android debug APK (13,756 bytes) and Windows EXE (26,458,587 bytes) with SHA-256 sidecars; the Eleptical knowledge snapshot is 9,417,642 bytes with a checksum sidecar. Client artifacts are development builds; physical-device tests remain pending.
+- Feature branch commit `b62c80742af4cdd382f273d2ee3a809ca0159541` adds the live-smoke cost gate; draft PR [#40](https://github.com/vivekshende812/JARVIS/pull/40) has three passing CI workflows: 124 JARVIS tests + 4 AI Council tests, 44 Python/Excel tests, and 41 Eleptical CPU tests. Optional GPU jobs were skipped. No live AI request was made by this change.
+- The connected GitHub and AppDeploy tools are available. No separate Codex/Gemini CLI or external coding-agent tool was exposed, and no local test runner is available through these connectors.
+
+## Completion matrix — 2026-10-29
+
+| Feature | Status | Remaining work | Evidence / tests | Risk | Next action |
+|---|---|---|---|---|---|
+| Scheduled live smoke cost gate | Implemented and CI-verified on draft [PR #40](https://github.com/vivekshende812/JARVIS/pull/40) | Review PR; merge only after normal review | [JARVIS tests](https://github.com/vivekshende812/JARVIS/actions/runs/40817981086): 124 tests + 4 AI Council tests passed; [Python/Excel](https://github.com/vivekshende812/JARVIS/actions/runs/40817981158): 44 passed; [Eleptical CI](https://github.com/vivekshende812/JARVIS/actions/runs/40817981130): 41 passed; GPU jobs skipped | Mocked regression coverage only; the variable is an operator attestation, not provider-side proof | Keep unset until no-charge eligibility is verified |
+| Live AI provider / failover | Blocked | Verify provider configuration, model, quota, and live non-empty response without charges | Run [40751979783](https://github.com/vivekshende812/JARVIS/actions/runs/40751979783) shows `AI_PROVIDER_HTTP_503` | Provider/quota cause unknown; AppDeploy secrets empty | Use hosting secret workflow only after safe no-charge setup is confirmed |
+| Eleptical training | Blocked | Review licensed dataset, held-out split, and free/self-managed GPU runner | [CPU CI run 40723525600](https://github.com/vivekshende812/JARVIS/actions/runs/40723525600) passed; GPU training gated | No verified weights or training run | Keep training disabled until all gates have evidence |
+| Android / Windows clients | Built, device validation pending | Install and test on physical devices | Current release assets and SHA-256 sidecars listed | Debug APK and unsigned EXE are not production validation | Run device E2E when hardware is available |
 
 ## Execution rules
 
