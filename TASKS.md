@@ -1,6 +1,28 @@
 # JARVIS Completion Tasks
 
-Last audited: 2026-10-28. This checklist records evidence-backed status only; it is not a claim that JARVIS is production-complete.
+Last audited: 2026-10-31. This checklist records evidence-backed status only; it is not a claim that JARVIS is production-complete.
+
+## Current verification snapshot — 2026-10-31
+
+- Current default branch `main` head: `2df5519d0af6d98d48772ca5cc3fef0c3e083736` (Android home UI redesign).
+- Latest observed main-branch Actions runs on that SHA failed: live smoke [41110950690](https://github.com/vivekshende812/JARVIS/actions/runs/41110950690), continuous knowledge refresh [41092281114](https://github.com/vivekshende812/JARVIS/actions/runs/41092281114), client build [41091077007](https://github.com/vivekshende812/JARVIS/actions/runs/41091077007), security scans [41091076915](https://github.com/vivekshende812/JARVIS/actions/runs/41091076915), JARVIS tests [41091077349](https://github.com/vivekshende812/JARVIS/actions/runs/41091077349), and Python/Excel [41091077032](https://github.com/vivekshende812/JARVIS/actions/runs/41091077032). Job step summaries were unavailable and the job-log endpoint returned 404 `BlobNotFound`; exact failure causes are not established. Do not infer a code regression without logs.
+- The main live-smoke workflow still calls `/api/public-chat` on schedule and relevant main pushes. Latest scheduled run [41110950690](https://github.com/vivekshende812/JARVIS/actions/runs/41110950690) failed. This run did not initiate a hosted AI request.
+- Fresh current-main draft [PR #55](https://github.com/vivekshende812/JARVIS/pull/55), branch `safety/live-smoke-no-charge-mainline-2026-10-31`, ports the health-only-by-default gate and mocked tests from stale PR #40. Latest code commit at creation: `a53fea956cdca5defdad2e03245169090a56295b`. It is 4 commits ahead / 0 behind `main`; CI is pending. The opt-in variable `JARVIS_LIVE_CHAT_NO_CHARGE_CONFIRMED=true` is an operator attestation, not provider-side billing proof. Leave it unset until no-charge eligibility and quota are independently verified.
+- PR #40 is 60 commits behind main; PRs #39/#43 are 60 behind; PR #53 is 5 behind. They remain open/draft and were not merged. PR #53's prior CI is branch-only evidence and does not prove the current main build or Render deployment.
+- AppDeploy `jarvis-zv7efv` reports `ready` at snapshot `1793378336287`; the latest QA snapshot has no frontend/network/backend errors. Its backend secret list is empty. This does not prove Render health or live AI inference.
+- Render service/deploy/log access is blocked because no workspace is selected. The connector lists `My Workspace` but explicitly requires the user to choose a workspace; this non-interactive run did not select it or change service settings.
+- Accessible owner repositories: `desktop-tutorial`, `Sigma-Web-Dev-course`, and `JARVIS`. No separate Eleptical repository was found. Eleptical remains inside JARVIS; retrieval snapshots are not trained weights, and GPU training remains gated.
+- The existing daily JARVIS/Eleptical automation remains enabled. Other enabled automations monitor UI deployment and APK build availability; no duplicate schedule was created. Daily runs are periodic, not a persistent 24/7 worker.
+- No external Codex/Gemini CLI or coding-agent integration was exposed; none was invoked.
+
+| Feature | Status | Remaining work | Evidence / risk | Next action |
+|---|---|---|---|---|
+| Live-smoke no-charge gate | Implemented, CI pending on PR #55 | Wait for PR checks and review | Mocked tests only; main remains unguarded until merge | Review PR #55; keep opt-in unset |
+| Main Actions failures | Failed, cause unverified | Obtain accessible job logs / rerun only after diagnosis | Logs unavailable (404 BlobNotFound) | Diagnose exact failed steps before code changes |
+| Render build/test isolation | Proposed on stale PRs | Port/review against current main and deploy | Render workspace inaccessible | User selects workspace before service inspection |
+| Live provider inference | Blocked | Verify provider key/model/quota and no-charge eligibility | AppDeploy secrets empty; no live request | Secure host-side setup only after no-charge verification |
+| Eleptical training | Blocked | Licensed reviewed dataset, held-out evaluation, free GPU runner | CPU/retrieval evidence is not trained weights | Keep GPU gate closed |
+| Android/Windows E2E | Implemented/build evidence only | Physical-device validation | No device access in this run | Test on target hardware |
 
 ## P0 — Release blockers
 
