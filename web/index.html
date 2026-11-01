@@ -83,6 +83,58 @@ hr{border:0;border-top:1px solid rgba(81,228,255,.16)}
 @keyframes thinkingDots{0%{background-position:0 50%}100%{background-position:24px 50%}}
 @media(max-width:600px){.logo:before{inset:-4px}.card:hover{transform:none}}
 @media(prefers-reduced-motion:reduce){.logo,.logo:before,.logo:after,.top,.hero .eyebrow,.hero h1,.hero p,.grid>.card,.doc-title,.feature .ico,.bubble,.pill{animation:none!important}.card,.feature,.btn,.mode-btn{transition:none!important}.hero h1{background:none;color:var(--text)}}
+
+/* Android/WebView chat stability: keep the page anchored while only the transcript scrolls. */
+.chatlog{overflow-anchor:none;overscroll-behavior:contain;scroll-behavior:auto;min-height:180px}
+@media(max-width:600px){
+  html{height:100%;min-height:100%;}
+  body{min-height:100%;overflow-x:hidden;}
+  .chatlog{height:clamp(180px,38vh,300px);max-height:42dvh;padding-bottom:12px;}
+  .composer{position:relative;z-index:2;}
+  .composer textarea{min-width:0;max-height:96px;}
+  .chatlog .bubble{scroll-margin-block:12px;}
+}
+
+/* ChatGPT/Claude-inspired conversation layout; retain JARVIS colors and controls. */
+.chatlog{gap:22px;padding:18px clamp(8px,3vw,28px) 24px;height:min(58vh,560px);min-height:320px;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-gutter:stable}
+.bubble{max-width:min(82%,720px);padding:12px 17px;border-radius:20px;line-height:1.68;font-size:15px;box-shadow:none}
+.bubble.user{align-self:flex-end;background:rgba(44,91,119,.42);border:1px solid rgba(81,228,255,.2);border-bottom-right-radius:7px}
+.bubble.bot{align-self:flex-start;background:transparent;border:0;padding:3px 0 8px;max-width:min(94%,780px);border-radius:0;box-shadow:none;color:#eaf2ff}
+.bubble.bot.thinking{padding:12px 15px;background:rgba(81,228,255,.055);border:1px solid rgba(81,228,255,.12);border-radius:14px}
+.grid>.card:first-child{min-width:0}
+.grid>.card:first-child>h2{display:flex;align-items:center;gap:10px;font-size:15px;letter-spacing:.02em;margin-bottom:8px}
+.grid>.card:first-child>h2:before{content:"✦";display:grid;place-items:center;width:30px;height:30px;border:1px solid rgba(81,228,255,.35);border-radius:50%;color:var(--accent);background:rgba(81,228,255,.08)}
+.composer{align-items:flex-end;border-radius:24px;padding:9px 10px 9px 16px;background:rgba(5,12,25,.96);border-color:rgba(120,170,210,.3);box-shadow:0 8px 28px rgba(0,0,0,.2)}
+.composer textarea{min-height:42px;max-height:150px;resize:none;line-height:1.5;padding:9px 4px}
+.composer .btn{min-height:42px;padding:0 14px;white-space:nowrap}
+#form{position:sticky;bottom:0;z-index:5;padding:10px 0 4px;background:linear-gradient(180deg,transparent,rgba(7,15,30,.96) 18%)}
+.grid>.card:first-child>.hint{text-align:center;font-size:11px;opacity:.72}
+.grid>.card:first-child>.status{text-align:center;min-height:20px}
+@media(max-width:600px){
+  html,body{min-height:100%;height:auto}
+  body{overflow-x:hidden;background-attachment:scroll}
+  .wrap{padding:8px 10px max(12px,env(safe-area-inset-bottom))}
+  .top{margin-bottom:8px;min-height:54px}
+  .top .sub,.top .pill{display:none}
+  .top .mode-btn{margin-left:auto}
+  .hero{display:none}
+  .grid{display:block}
+  .grid>.card:first-child{padding:12px 10px 8px;border-radius:16px;min-height:calc(100dvh - 78px);display:flex;flex-direction:column}
+  .grid>.card:first-child>h2{flex:0 0 auto;padding:2px 5px 8px}
+  .chatlog{flex:1 1 auto;height:calc(100dvh - 245px);min-height:240px;max-height:none;padding:12px 8px 18px;gap:18px}
+  .bubble{max-width:88%;font-size:15px}
+  .bubble.bot{max-width:96%}
+  #form{position:sticky;bottom:0;padding:8px 0 max(6px,env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(7,15,30,.88),rgba(7,15,30,1) 22%)}
+  .composer{gap:6px;padding:7px 8px 7px 12px;border-radius:22px}
+  .composer textarea{min-height:42px;max-height:112px;font-size:16px}
+  .composer .btn{min-height:40px;padding:0 11px}
+  #mic{min-width:40px;padding:0 8px}
+  #voice-toggle{display:none}
+  .grid>.card:first-child>.hint{margin:4px 0 0}
+  .grid>.card:first-child>.status{margin:2px 0 0}
+  .grid>aside{display:none}
+}
+@media(prefers-reduced-motion:reduce){.bubble{animation:none}}
 </style></head>
 <body><main class="wrap">
 <header class="top"><div class="logo">J</div><div><div class="brand">JARVIS</div><div class="sub">PERSONAL AI ASSISTANT</div></div><button class="mode-btn" id="mode-toggle" type="button" aria-pressed="false">Mode: Online</button><div class="pill" id="health">● Checking server…</div></header>
@@ -139,9 +191,9 @@ const log=document.getElementById('chatlog'),form=document.getElementById('form'
 const modeToggle=document.getElementById('mode-toggle');let jarvisMode=localStorage.getItem('jarvis-mode')==='offline'?'offline':'online';function applyMode(){const offline=jarvisMode==='offline';modeToggle.textContent=offline?'Go Online':'Go Offline';modeToggle.setAttribute('aria-pressed',String(offline));statusEl.textContent=offline?'Offline mode: local file/media tools work; AI chat and cloud tools are paused.':'Online mode selected. Cloud features still require internet and server/provider availability.';send.disabled=offline;input.placeholder=offline?'Offline mode: use the local file/media workspace below…':'Yahan apna message likho…';healthEl.textContent=offline?'● Offline mode selected':'● Checking server…';if(offline){healthEl.style.color='#ffd28a'}else{healthEl.style.color='#b6f4d2';health()}}modeToggle.addEventListener('click',()=>{jarvisMode=jarvisMode==='online'?'offline':'online';localStorage.setItem('jarvis-mode',jarvisMode);applyMode()});
 const micButton=document.getElementById('mic');const SpeechRec=window.SpeechRecognition||window.webkitSpeechRecognition;if(SpeechRec){micButton.addEventListener('click',()=>{const rec=new SpeechRec();rec.lang='hi-IN';rec.interimResults=false;rec.maxAlternatives=1;rec.onstart=()=>{micButton.disabled=true;statusEl.textContent='Listening… ab boliye.'};rec.onresult=e=>{input.value=e.results[0][0].transcript;form.requestSubmit()};rec.onerror=e=>{statusEl.textContent='Voice input error: '+e.error};rec.onend=()=>{micButton.disabled=false};try{rec.start()}catch(e){statusEl.textContent='Mic busy; try again.'}})}else{micButton.addEventListener('click',()=>{statusEl.textContent='Voice input is not supported in this browser. Please type your message.'})}
 let jarvisVoiceReplies=false;const voiceToggle=document.getElementById('voice-toggle');voiceToggle.addEventListener('click',()=>{jarvisVoiceReplies=!jarvisVoiceReplies;voiceToggle.textContent=jarvisVoiceReplies?'🔊 Voice replies: ON':'🔊 Voice replies: OFF';if(!jarvisVoiceReplies&&window.speechSynthesis)window.speechSynthesis.cancel()});function jarvisSpeak(text){if(!jarvisVoiceReplies||!window.speechSynthesis)return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=/[ऀ-ॿ]/.test(text)?'hi-IN':'en-IN';window.speechSynthesis.speak(u)}
-function bubble(text,who){const el=document.createElement('div');el.className='bubble '+who;if(text==='Soch raha hoon…')el.classList.add('thinking');el.textContent=text;log.appendChild(el);log.scrollTop=log.scrollHeight;return el}
+function bubble(text,who){const el=document.createElement('div');el.className='bubble '+who;if(text==='Soch raha hoon…')el.classList.add('thinking');el.textContent=text;log.appendChild(el);requestAnimationFrame(()=>{log.scrollTop=log.scrollHeight});return el}
 async function health(){if(jarvisMode==='offline'){healthEl.textContent='● Offline mode selected';statusEl.textContent='Offline mode is active. Local file/media tools remain available; cloud AI is paused.';return}try{const r=await fetch('/api/health');const d=await r.json();if(!r.ok)throw Error();const ready=d.core==='online'&&d.ai_configured;healthEl.textContent=ready?'● AI configured':d.core==='online'?'● Server online · Token required':'● Server unavailable';healthEl.style.color=ready?'#b6f4d2':d.core==='online'?'#ffd28a':'#ffb4a9';statusEl.textContent=d.core!=='online'?'Server is unavailable.':!d.ai_configured?'Server is online, but no AI provider is configured.':'AI is configured. Enter your JARVIS API token in the Documents panel to use authenticated chat.'}catch{healthEl.textContent='● Connection issue';statusEl.textContent='Could not reach the JARVIS server.'}}
-form.addEventListener('submit',async e=>{e.preventDefault();const message=input.value.trim();if(!message)return;if(jarvisMode==='offline'){bubble(message,'user');input.value='';bubble('Offline mode is active. This build has no bundled local AI model, so I cannot generate an AI answer without connecting to the server. Use the local file reader/editor and media workspace below.','bot');statusEl.textContent='Offline tools available · Local AI model not installed.';return} bubble(message,'user');input.value='';send.disabled=true;statusEl.textContent='JARVIS is thinking…';const pending=bubble('Soch raha hoon…','bot');try{const token=document.getElementById('apitoken').value.trim();if(!token){pending.remove();bubble('JARVIS error: Enter your server API token in the Documents panel first.','bot');statusEl.textContent='Authentication required.';return}const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({message})});const d=await r.json();pending.remove();if(!r.ok){const code=String(d.error||'');const reason=['AI_PROVIDER_HTTP_502','AI_PROVIDER_HTTP_503','AI_PROVIDER_HTTP_504'].includes(code)?'The AI provider is temporarily unavailable (upstream '+code.replace('AI_PROVIDER_HTTP_','HTTP ')+'). The JARVIS server is reachable; retry later or check provider status/quota.':d.message||code||('HTTP '+r.status);bubble('JARVIS error: '+reason,'bot');statusEl.textContent=code.startsWith('AI_PROVIDER_HTTP_')?'AI provider unavailable — check provider status/quota.':'Request failed ('+r.status+').'}else{const answer=d.answer||d.message||JSON.stringify(d,null,2);bubble(answer,'bot');jarvisSpeak(answer);statusEl.textContent=d.status==='completed'?'Done.':'Response received.'}}catch(err){pending.remove();bubble('Connection error. Please try again later.','bot');statusEl.textContent='Connection error.'}finally{send.disabled=false;input.focus()}});
+form.addEventListener('submit',async e=>{e.preventDefault();const message=input.value.trim();if(!message)return;if(jarvisMode==='offline'){bubble(message,'user');input.value='';bubble('Offline mode is active. This build has no bundled local AI model, so I cannot generate an AI answer without connecting to the server. Use the local file reader/editor and media workspace below.','bot');statusEl.textContent='Offline tools available · Local AI model not installed.';return} bubble(message,'user');input.value='';send.disabled=true;statusEl.textContent='JARVIS is thinking…';const pending=bubble('Soch raha hoon…','bot');try{const token=document.getElementById('apitoken').value.trim();if(!token){pending.remove();bubble('JARVIS error: Enter your server API token in the Documents panel first.','bot');statusEl.textContent='Authentication required.';return}const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({message})});const d=await r.json();pending.remove();if(!r.ok){const code=String(d.error||'');const reason=['AI_PROVIDER_HTTP_502','AI_PROVIDER_HTTP_503','AI_PROVIDER_HTTP_504'].includes(code)?'The AI provider is temporarily unavailable (upstream '+code.replace('AI_PROVIDER_HTTP_','HTTP ')+'). The JARVIS server is reachable; retry later or check provider status/quota.':d.message||code||('HTTP '+r.status);bubble('JARVIS error: '+reason,'bot');statusEl.textContent=code.startsWith('AI_PROVIDER_HTTP_')?'AI provider unavailable — check provider status/quota.':'Request failed ('+r.status+').'}else{const answer=d.answer||d.message||JSON.stringify(d,null,2);bubble(answer,'bot');jarvisSpeak(answer);statusEl.textContent=d.status==='completed'?'Done.':'Response received.'}}catch(err){pending.remove();bubble('Connection error. Please try again later.','bot');statusEl.textContent='Connection error.'}finally{send.disabled=false;/* Do not force-focus the composer: Android WebView may reopen the keyboard and jump the page to the bottom. */}});
 input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();form.requestSubmit()}});
 const mediaScript=document.createElement('script');mediaScript.src='/media-center.js';document.body.appendChild(mediaScript);
 const docform=document.getElementById('docform'),docfile=document.getElementById('docfile'),apitoken=document.getElementById('apitoken'),docstatus=document.getElementById('docstatus'),docresult=document.getElementById('docresult'),extractbtn=document.getElementById('extractbtn'),analyzebtn=document.getElementById('analyzebtn');

@@ -15,7 +15,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Python syntax check
-        run: python -m py_compile jarvis_agent_core_v3.py jarvis_cloud.py test_agent_core_v3.py test_cloud_gateway.py test_security_hardening.py
+        run: python -m py_compile jarvis_agent_core_v3.py jarvis_cloud.py test_agent_core_v3.py test_cloud_gateway.py test_security_hardening.py test_web_mobile_chat.py
       - name: Validate Excel add-in manifest XML
         run: python -c "import xml.etree.ElementTree as ET; ET.parse('excel-addin/manifest.xml'); print('Excel manifest XML is valid')"
       - name: Check Excel task pane JavaScript syntax
@@ -28,4 +28,4 @@ jobs:
           AI_API_KEY: ""
           JARVIS_MEMORY: /tmp/jarvis_ci_memory.json
           CORS_ALLOWED_ORIGINS: https://addin.example.test
-        run: python -m unittest -v test_agent_core_v3 test_cloud_gateway test_security_hardening
+        run: python -m unittest -v test_agent_core_v3 test_cloud_gateway test_security_hardening test_web_mobile_chat
