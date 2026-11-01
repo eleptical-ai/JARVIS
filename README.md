@@ -46,7 +46,7 @@ Use Python 3.12 or a compatible recent Python version:
 
 ```bash
 python -m py_compile jarvis_agent_core_v3.py jarvis_tool_registry.py jarvis_cloud.py jarvis_openai_responses.py test_jarvis_openai_responses.py test_agent_core_v3.py test_cloud_gateway.py test_jarvis_tool_registry.py test_jarvis_cloud_api.py test_jarvis_self_improvement.py
-python -m unittest -v test_agent_core_v3 test_cloud_gateway test_jarvis_tool_registry test_jarvis_cloud_api test_jarvis_openai_responses test_jarvis_self_improvement test_security_hardening test_windows_tools test_live_cloud_smoke
+python -m unittest -v test_agent_core_v3 test_cloud_gateway test_jarvis_tool_registry test_jarvis_cloud_api test_jarvis_openai_responses test_jarvis_self_improvement test_security_hardening test_excel_addin test_windows_tools test_live_cloud_smoke
 ```
 
 ## Optional Claude code review (manual, read-only)
