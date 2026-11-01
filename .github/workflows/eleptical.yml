@@ -42,10 +42,10 @@ on:
       - "eleptical_model_catalog.py"
       - "eleptical_model_router.py"
       - ".github/workflows/eleptical.yml"
-  # Daily readiness check and optional training at 09:30 UTC (15:00 IST).
+  # Twice-daily readiness checks; actual fine-tuning remains gated to a confirmed self-hosted GPU runner.
   # Training is gated by repository Variables so no paid GPU is provisioned implicitly.
   schedule:
-    - cron: "30 9 * * *"
+    - cron: "37 3,15 * * *"
   workflow_dispatch:
     inputs:
       run_training:
