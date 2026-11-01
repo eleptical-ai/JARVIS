@@ -134,3 +134,12 @@ The importer has been committed, but no live Wikipedia article has yet been fetc
 - [ ] Build a human-reviewed, license-cleared fine-tuning dataset, verify free/self-managed GPU capacity, run gated training, and report held-out evaluation before claiming model training.
 
 **Status boundary:** scheduled automation and one live Wikipedia fetch/index run are verified; six records (three English and three Hindi) were persisted with canonical article URLs and API-returned license metadata. The run indexed 231 chunks and confirmed source-backed retrieval in both languages. YouTube transcript import found zero approved local transcripts. Live AppDeploy integration and actual fine-tuning remain unverified; no model weights are claimed as trained.
+
+
+## Android chat scrolling regression — 2026-11-01
+
+- [x] Stop forcing textarea focus after each response; Android WebView could reopen the keyboard and move the page to the composer unexpectedly.
+- [x] Keep transcript scrolling inside the chat log, defer scroll-to-latest until the new bubble is laid out, and contain overscroll on mobile.
+- [x] Add mobile viewport sizing and regression tests in `test_web_mobile_chat.py`; wire them into Python/Excel CI.
+- [ ] Verify the new CI run and reproduce on a physical Android device/WebView. The code change is not yet device-verified.
+- PR: https://github.com/vivekshende812/JARVIS/pull/56 (pending creation at documentation edit time).
