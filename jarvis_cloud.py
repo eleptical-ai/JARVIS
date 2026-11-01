@@ -64,7 +64,7 @@ STATIC_FILES = {
 
 def local_inference_health():
     """Report whether local Ollama is enabled and reachable; never run a generation here."""
-    enabled = os.getenv("JARVIS_OLLAMA_ENABLED", "false").strip().lower() in ("1", "true", "yes", "on")
+    enabled = AI_PROVIDER == "eleptical" or os.getenv("JARVIS_OLLAMA_ENABLED", "false").strip().lower() in ("1", "true", "yes", "on")
     if not enabled:
         return {"enabled": False, "ok": False, "reason": "disabled", "inference_tested": False}
     try:
@@ -75,6 +75,8 @@ def local_inference_health():
 
 
 def ai_is_configured():
+    if AI_PROVIDER == "eleptical":
+        return True
     if AI_PROVIDER == "hybrid":
         hosted_key_names = (
             "GEMINI_API_KEY", "GOOGLE_API_KEY", "GROQ_API_KEY",
@@ -108,6 +110,14 @@ def cloud_chat(message: str, memory: dict):
         "Ask before high-impact actions.\n\nRelevant user memory facts: "
         + json.dumps(memory.get("facts", [])[-12:], ensure_ascii=False)
     )
+    if AI_PROVIDER == "eleptical":
+        try:
+            result = local_model_router.chat(message, persona=system_prompt)
+            return result["answer"], None
+        except (local_model_router.RouterError, OSError, ValueError, RuntimeError) as exc:
+            # Local-only mode must fail closed; never silently send this prompt to a cloud provider.
+            print("Eleptical local inference unavailable: " + type(exc).__name__, file=sys.stderr, flush=True)
+            return None, "ELEPTICAL_LOCAL_UNAVAILABLE"
     if AI_PROVIDER == "hybrid":
         answer, error, _provider = multi_model_router.route_chat(message, system_prompt)
         return (answer, None) if answer else (None, error)
