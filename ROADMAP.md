@@ -94,3 +94,10 @@ Goal: discover relevant conversations or communities and help prepare thoughtful
 ## Definition of “complete”
 
 JARVIS is release-ready only after automated checks pass, live cloud chat works, the deployed web/API flows are verified, and supported clients are tested on target devices. Features dependent on external provider keys, platform approvals, or quotas must be clearly documented.
+
+
+## Android chat UX regression — 2026-11-01
+
+- [x] Prevent post-response forced focus from reopening the Android keyboard and shifting the page.
+- [x] Keep new-message scrolling scoped to the transcript and add mobile WebView regression coverage.
+- [ ] Verify CI and test the APK on a physical Android device; until then this is implemented but not device-verified.
