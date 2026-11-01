@@ -9,8 +9,9 @@ on:
       - "youtube_transcript_ingest.py"
       - "eleptical_knowledge_search.py"
       - "tests/test_wikipedia_knowledge_ingest.py"
+  # Twice-daily bounded refresh; keeps the free runner budget predictable.
   schedule:
-    - cron: "15 10 * * *"
+    - cron: "23 3,15 * * *"
   workflow_dispatch:
     inputs:
       refresh:
