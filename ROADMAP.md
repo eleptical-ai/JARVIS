@@ -1,5 +1,19 @@
 # JARVIS Roadmap
 
+## Current verified snapshot — 2026-11-01
+
+- Latest `main` head: `c73f05191434982d68f486380b7c5a598b714a5f` (worker-registry safety tests added).
+- GitHub JARVIS Python workflow run [41283569755](https://github.com/vivekshende812/JARVIS/actions/runs/41283569755) completed successfully. Important coverage gap found: the 7 tests in `tests/test_eleptical_distributed_workers.py` were not yet called by the main or Eleptical workflow.
+- Latest Eleptical CI run [41214881529](https://github.com/vivekshende812/JARVIS/actions/runs/41214881529) failed in CPU tests and training-readiness; optional GPU training was skipped. Job-log downloads were unavailable (GitHub returned BlobNotFound), so the exact failure cause is not confirmed.
+- Knowledge refresh run [41216278603](https://github.com/vivekshende812/JARVIS/actions/runs/41216278603) failed; log details were unavailable from the connector. Do not count scheduled refresh as a completed training cycle.
+- Live smoke run [41227341668](https://github.com/vivekshende812/JARVIS/actions/runs/41227341668) failed. The current-main smoke script sends a real `/api/public-chat` request after health checks; it can consume provider quota. A no-charge gate is being ported to a focused maintenance PR and will remain disabled unless an operator explicitly sets `JARVIS_LIVE_CHAT_NO_CHARGE_CONFIRMED=true`.
+- Render service `jarvis-cloud` is on the Free plan, tracks `main`, and auto-deploys commits. Recent deploys including latest commit `c73f051` failed with `Exited with status 1`. The configured Blueprint build command currently runs unit suites as part of deployment. The precise failing build step could not be confirmed from available log blobs; a maintenance change separates bounded syntax validation from GitHub Actions test execution.
+- AppDeploy JARVIS `jarvis-zv7efv` reports deployment ready at snapshot `1793510471587`. Later runtime logs report AI chat HTTP 503 (provider unavailable/usage-limited), task-save network failures, and GitHub overview network failure. UI deployment readiness is not proof of working AI inference or integrations.
+- Open work includes draft PR #55 (no-charge smoke guard), draft PR #56 (Android chat scroll/keyboard fix), and draft PR #53 (Render build/test isolation). No merge is performed by this maintenance batch.
+- The main branch is not protected and has no required status checks. Keep maintenance changes reviewable rather than silently pushing unverified code to production.
+- Consent-based worker registration/job descriptors are present, but no volunteer workers are connected, no distributed training has run, no free GPU runner is verified, and no custom Eleptical weights are verified.
+
+
 This roadmap tracks completion evidence, not just implementation. A checked item means the stated work has been completed; deployment and device checks remain separate.
 
 ## Current verified snapshot — 2026-10-22
