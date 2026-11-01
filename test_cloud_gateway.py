@@ -82,13 +82,13 @@ class CloudGatewayTests(unittest.TestCase):
         old = cloud.AI_PROVIDER
         try:
             cloud.AI_PROVIDER = "eleptical"
-            with patch.object(cloud.local_model_router, "chat",
-                              side_effect=cloud.local_model_router.RouterError("not installed")), \\
-                 patch.object(cloud.multi_model_router, "route_chat") as cloud_router:
-                answer, error = cloud.cloud_chat("Hello", {"facts": []})
-            self.assertIsNone(answer)
-            self.assertEqual(error, "ELEPTICAL_LOCAL_UNAVAILABLE")
-            cloud_router.assert_not_called()
+            with patch.object(cloud.local_model_router, "chat", side_effect=cloud.local_model_router.RouterError("not installed")) as local_mock:
+                with patch.object(cloud.multi_model_router, "route_chat") as cloud_router:
+                    answer, error = cloud.cloud_chat("Hello", {"facts": []})
+                self.assertIsNone(answer)
+                self.assertEqual(error, "ELEPTICAL_LOCAL_UNAVAILABLE")
+                local_mock.assert_called_once()
+                cloud_router.assert_not_called()
         finally:
             cloud.AI_PROVIDER = old
 
