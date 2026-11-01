@@ -173,6 +173,18 @@ JARVIS includes a suggestion-only `reverse_engagement` tool for user-supplied pu
 
 The output is a draft only; manually verify context, personalize it, and decide whether to post. Platform-specific discovery or publishing integrations are not implemented.
 
+## Use Eleptical as JARVIS's primary AI provider
+
+To make JARVIS use Eleptical for ordinary chat, configure these server-side Render environment variables:
+
+- `AI_PROVIDER=eleptical`
+- `JARVIS_OLLAMA_ENABLED=true`
+- `OLLAMA_BASE_URL=http://127.0.0.1:11434`
+
+Run Ollama on the **same machine/container** as the JARVIS gateway and install at least one supported small model, for example `qwen2.5:3b` or `llama3.2:3b`. The local router detects installed models and selects a task-appropriate model, then tries other installed models if the first fails. This mode is local-only: it does not send prompts to cloud providers when Ollama is unavailable. On Render, loopback points to the Render container, not your personal PC; therefore this setting alone will not connect Render to Ollama on your computer. For free private use, run the gateway and Ollama together on your own PC. The Render free instance is not suitable for hosting a large local model.
+
+Health reports local engine reachability and installed model names, not successful inference; send a real chat prompt to test generation.
+
 ## Eleptical personal model
 
 Eleptical is the name of the personal-model effort inside JARVIS. The current implementation is a local Ollama adapter around an existing open-weight model, plus reviewed-data preparation, an optional LoRA training script, a local smoke benchmark, and a cloud-GPU notebook. It is **not** a foundation model trained from scratch and has not been proven to outperform other models.
