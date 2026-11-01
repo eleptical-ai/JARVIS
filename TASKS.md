@@ -1,8 +1,23 @@
 # JARVIS Completion Tasks
 
-Last audited: 2026-10-28. This checklist records evidence-backed status only; it is not a claim that JARVIS is production-complete.
+## Current verified snapshot — 2026-11-01
+
+- Main head `c73f05191434982d68f486380b7c5a598b714a5f`; JARVIS tests passed in [run 41283569755](https://github.com/vivekshende812/JARVIS/actions/runs/41283569755), but the distributed-worker tests were not included in that workflow invocation.
+- Eleptical CI [run 41214881529](https://github.com/vivekshende812/JARVIS/actions/runs/41214881529), knowledge refresh [run 41216278603](https://github.com/vivekshende812/JARVIS/actions/runs/41216278603), and live smoke [run 41227341668](https://github.com/vivekshende812/JARVIS/actions/runs/41227341668) failed. Job-log retrieval returned BlobNotFound for the inspected jobs; investigate on subsequent CI rerun rather than guessing causes.
+- Render Free service auto-deploys `main`; recent deployments including `c73f051` failed with exit status 1. The live Blueprint build command mixes syntax checks with unit tests; isolate deploy-time validation from test suites.
+- AppDeploy snapshot `1793510471587` is ready, but runtime errors include AI provider 503, task-save network failure and GitHub overview network failure. Live provider inference is not verified.
+- The no-charge live-smoke gate and Render build isolation are being prepared on a maintenance branch. Do not set the no-charge confirmation variable without verifying that the selected provider/model is genuinely no-charge and quota is available.
+- Worker registry exists with 7 focused safety tests, but those tests are not yet wired into CI. No volunteer machine, distributed job execution, free GPU runner or custom model weights are verified.
+- `main` currently has branch protection disabled; mobile UI PR #56 and safety/maintenance PRs remain open for review.
+
+
+Last audited: 2026-11-01. This checklist records evidence-backed status only; it is not a claim that JARVIS is production-complete.
 
 ## P0 — Release blockers
+
+- [ ] **No-charge live-smoke gate** — current-main script still sends a public chat request on push/schedule. Health-only must be the default; actual inference requires explicit no-charge attestation and quota verification.
+- [ ] **Render deployment build isolation** — recent auto-deploys exited with status 1. The Blueprint currently executes unit suites during deployment. Change deployment build to bounded syntax checks and leave tests in GitHub Actions.
+- [ ] **Wire Eleptical worker safety tests into CI** — `tests/test_eleptical_distributed_workers.py` contains 7 tests but current workflows do not invoke it.
 
 - [ ] **Live AI provider configuration and inference** — GitHub issue #15 remains open. AppDeploy app `jarvis-zv7efv` is reported ready, but its backend secret list is empty. The prior secure-entry request expired; no provider key is bound and live inference has not been verified. Configure a valid server-side provider through the host's secure secret workflow, then verify a non-empty live answer and safe failover. Do not put keys in Git or chat.
 - [ ] **Live deployment/API smoke tests** — Verify current deployed commit/config, health endpoint, authenticated routes, public-chat rate limits, tools, document extraction, and actual AI chat. Keep health success distinct from provider inference success.
