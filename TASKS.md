@@ -142,4 +142,14 @@ The importer has been committed, but no live Wikipedia article has yet been fetc
 - [x] Keep transcript scrolling inside the chat log, defer scroll-to-latest until the new bubble is laid out, and contain overscroll on mobile.
 - [x] Add mobile viewport sizing and regression tests in `test_web_mobile_chat.py`; wire them into Python/Excel CI.
 - [ ] Verify the new CI run and reproduce on a physical Android device/WebView. The code change is not yet device-verified.
-- PR: https://github.com/vivekshende812/JARVIS/pull/56 (pending creation at documentation edit time).
+- PR: https://github.com/vivekshende812/JARVIS/pull/56 (draft; review and CI pending).
+
+
+## ChatGPT/Claude-style chat UI — 2026-11-01
+
+- [x] Right-aligned user bubble and clean, left-aligned assistant response text.
+- [x] Dedicated transcript scroll region and sticky mobile composer.
+- [x] Hide secondary feature panels on narrow screens while retaining JARVIS branding.
+- [x] Add CSS regression assertions for message hierarchy and responsive layout.
+- [ ] Await GitHub Actions and test keyboard resizing, long answers and scrolling on a physical Android device.
+- Status: implemented, not yet CI- or device-verified.
