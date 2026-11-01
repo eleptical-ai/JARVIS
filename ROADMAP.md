@@ -101,3 +101,11 @@ JARVIS is release-ready only after automated checks pass, live cloud chat works,
 - [x] Prevent post-response forced focus from reopening the Android keyboard and shifting the page.
 - [x] Keep new-message scrolling scoped to the transcript and add mobile WebView regression coverage.
 - [ ] Verify CI and test the APK on a physical Android device; until then this is implemented but not device-verified.
+
+
+## Conversation-first chat UI — 2026-11-01
+
+- [x] Adopt a modern ChatGPT/Claude-inspired message hierarchy while retaining JARVIS visual identity.
+- [x] Make mobile chat the primary view with a sticky composer and isolated transcript scrolling.
+- [ ] Verify regression CI and physical Android/WebView behavior, including keyboard open/close and long responses.
+- Status: implemented, verification pending; no APK/deployment claim.
