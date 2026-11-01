@@ -59,6 +59,7 @@ STATIC_FILES = {
     "/manifest.webmanifest": "../web/manifest.webmanifest",
     "/sw.js": "../web/sw.js",
     "/icon.svg": "../web/icon.svg",
+    "/media-center.js": "../web/media-center.js",
 }
 
 def local_inference_health():
