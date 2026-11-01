@@ -61,6 +61,37 @@ class CloudGatewayTests(unittest.TestCase):
         except HTTPError as exc:
             return exc.code, exc.headers, json.loads(exc.read().decode())
 
+    def test_eleptical_provider_is_local_only_and_routes_to_installed_ollama_model(self):
+        old = (cloud.AI_PROVIDER, cloud.AI_MODEL)
+        try:
+            cloud.AI_PROVIDER = "eleptical"
+            cloud.AI_MODEL = "Eleptical Auto"
+            self.assertTrue(cloud.ai_is_configured())
+            with patch.object(cloud.local_model_router, "chat",
+                              return_value={"answer": "Namaste", "provider": "ollama-local",
+                                            "model": "qwen2.5:3b", "task": "general"}) as mocked:
+                answer, error = cloud.cloud_chat("Hello", {"facts": []})
+            self.assertEqual(answer, "Namaste")
+            self.assertIsNone(error)
+            mocked.assert_called_once()
+            self.assertEqual(mocked.call_args.args[0], "Hello")
+        finally:
+            cloud.AI_PROVIDER, cloud.AI_MODEL = old
+
+    def test_eleptical_provider_never_falls_back_to_cloud_when_local_model_missing(self):
+        old = cloud.AI_PROVIDER
+        try:
+            cloud.AI_PROVIDER = "eleptical"
+            with patch.object(cloud.local_model_router, "chat",
+                              side_effect=cloud.local_model_router.RouterError("not installed")), \\
+                 patch.object(cloud.multi_model_router, "route_chat") as cloud_router:
+                answer, error = cloud.cloud_chat("Hello", {"facts": []})
+            self.assertIsNone(answer)
+            self.assertEqual(error, "ELEPTICAL_LOCAL_UNAVAILABLE")
+            cloud_router.assert_not_called()
+        finally:
+            cloud.AI_PROVIDER = old
+
     def test_hybrid_mode_recognizes_free_provider_api_keys(self):
         old_provider = cloud.AI_PROVIDER
         try:
