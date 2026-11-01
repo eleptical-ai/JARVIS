@@ -81,6 +81,14 @@ Goal: discover relevant conversations or communities and help prepare thoughtful
 - [ ] Bound tool calls, response sizes, rate limits, and per-request cost.
 - [ ] Document API billing/quotas and rollback steps.
 
+## Evidence-first fact checking
+
+- [x] Add bounded claim validation, public search, URL deduplication, source diversity hints, and cautious evidence summaries.
+- [x] Keep verdict `unverified` when only search snippets are available; no results never mean false.
+- [x] Register the tool and add regression coverage to CI.
+- [ ] Add bounded source-page retrieval and independent corroboration with redirect/DNS/IP SSRF protections before any automated true/false verdict.
+- [ ] Verify the live deployment and end-to-end API/tool catalog after merge.
+
 ## 7. Release readiness
 
 - [x] Main-branch Python regression and Python/Excel checks passed on the current merge.
