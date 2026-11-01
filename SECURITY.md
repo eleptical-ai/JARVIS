@@ -1,5 +1,31 @@
 # JARVIS Security Notes
 
+## Current verification snapshot — 2026-11-01 (automation audit)
+
+- Current `main` head remains `2df5519d0af6d98d48772ca5cc3fef0c3e083736`. The latest observed main runs failed: live smoke [41227341668](https://github.com/vivekshende812/JARVIS/actions/runs/41227341668), continuous knowledge refresh [41216278603](https://github.com/vivekshende812/JARVIS/actions/runs/41216278603), and Eleptical CPU/readiness [41214881529](https://github.com/vivekshende812/JARVIS/actions/runs/41214881529). Job-step summaries were empty and job-log downloads returned 404 `BlobNotFound`; exact causes are unverified. Do not infer a code regression from these runs.
+- Current-main `.github/workflows/live-cloud-smoke.yml` still runs `scripts/live_cloud_smoke.py` on schedule, manual dispatch, and selected pushes; the main-branch script still calls `/api/public-chat` after health checks. This automation did not initiate a hosted AI request. Keep the no-charge gate unmerged only as a review proposal until a human reviews it; do not enable its opt-in variable without independent no-charge/quota evidence.
+- Draft [PR #55](https://github.com/vivekshende812/JARVIS/pull/55) is based on current main, 10 commits ahead / 0 behind at code head `b89fd917f6a13214d3d28b5b645473497a8f9ad9`. Its failed checks were rerun because the first attempt's log blobs were unavailable. On the rerun of that same code head: JARVIS suite [41168065227](https://github.com/vivekshende812/JARVIS/actions/runs/41168065227) passed **129 tests + 4 AI Council tests**; Python/Excel [41168065269](https://github.com/vivekshendev812/JARVIS/actions/runs/41168065269) passed **47 tests**; Eleptical CPU [41168065243](https://github.com/vivekshende812/JARVIS/actions/runs/41168065243) passed **52 tests**. These are GitHub Actions results, not local runs or live inference.
+- Security rerun [41168065200](https://github.com/vivekshende812/JARVIS/actions/runs/41168065200): Gitleaks passed; it scanned 814 commits and the working tree and reported no leaks. CodeQL analysis was still in progress at this audit; do not mark the full security workflow passed until it completes.
+- The JARVIS suite log confirms all six `test_live_cloud_smoke` mocked tests passed, including default health-only behavior with exactly one `/api/health` call and no `/api/public-chat` call. This is mocked regression evidence only.
+- AppDeploy `jarvis-zv7efv` reports ready at snapshot `1793378336287`, with zero frontend/network/backend QA errors. The backend secret list is empty. This is not proof of Render health or live AI inference.
+- Render workspace listing returns `My Workspace`; no workspace was selected in this non-interactive run. Render service/deploy/log/health data remains unverified and no Render settings were changed.
+- Accessible owner repositories remain `desktop-tutorial`, `Sigma-Web-Dev-course`, and `JARVIS`; no separate Eleptical repository was found. Eleptical remains within JARVIS. Its 52 CPU tests validate the existing pipeline; GPU training was skipped, reviewed/licensed fine-tuning data and a free GPU runner are not verified, and no trained weights are claimed.
+- Published releases include a debug APK and unsigned Windows EXE with SHA-256 sidecars (release created 2026-10-28), plus an Eleptical retrieval/knowledge snapshot (2026-10-27). Physical-device validation and model-weight evidence remain absent.
+- Existing daily development automation remains enabled; no duplicate schedule was created. Other monitors are separate. This periodic run is not a persistent 24/7 worker. No external Codex/Gemini CLI or coding-agent tool was exposed or invoked.
+
+| Feature | Status | Remaining work | Evidence / risk | Next action |
+|---|---|---|---|---|
+| Live-smoke cost boundary | Implemented and test-verified on PR #55; not merged | Human review and merge approval | Main still has the unguarded chat workflow until change is merged | Review PR #55; leave opt-in unset |
+| JARVIS regression suite | Verified on PR #55 code head | Re-run after later code changes | 129 + 4 tests passed in Actions | Keep required checks green |
+| Python/Excel | Verified on PR #55 code head | Continue regression coverage | 47 tests passed | Monitor CI |
+| Eleptical CPU evaluation | Verified on PR #55 code head | License review, held-out benchmark, free GPU runner | 52 CPU tests; GPU jobs skipped | Keep training gate closed |
+| Security scans | Partially verified | Await CodeQL result | Gitleaks passed; CodeQL in progress | Inspect SARIF/results |
+| Render deployment | Blocked | User must select workspace before service queries | No current deploy/log/health evidence | Re-audit after workspace access |
+| Live AI inference | Blocked/unverified | Verify provider, model, billing and quota without charges | AppDeploy secrets empty; no hosted request by this run | Keep smoke chat disabled by default |
+| Android/Windows E2E | Build artifacts exist; device validation not done | Test physical devices | Debug APK / unsigned EXE only | Validate target devices |
+| Persistent 24/7 worker | Not deployed | Verify free always-on hosting and monitoring | Daily automation is periodic only | Do not claim 24/7 |
+
+
 Updated: 31 October 2026
 
 This file records code-level hardening and remaining release risks. Passing automated tests is not a substitute for a full penetration test or a live deployment review.
