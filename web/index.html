@@ -94,6 +94,47 @@ hr{border:0;border-top:1px solid rgba(81,228,255,.16)}
   .composer textarea{min-width:0;max-height:96px;}
   .chatlog .bubble{scroll-margin-block:12px;}
 }
+
+/* ChatGPT/Claude-inspired conversation layout; retain JARVIS colors and controls. */
+.chatlog{gap:22px;padding:18px clamp(8px,3vw,28px) 24px;height:min(58vh,560px);min-height:320px;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-gutter:stable}
+.bubble{max-width:min(82%,720px);padding:12px 17px;border-radius:20px;line-height:1.68;font-size:15px;box-shadow:none}
+.bubble.user{align-self:flex-end;background:rgba(44,91,119,.42);border:1px solid rgba(81,228,255,.2);border-bottom-right-radius:7px}
+.bubble.bot{align-self:flex-start;background:transparent;border:0;padding:3px 0 8px;max-width:min(94%,780px);border-radius:0;box-shadow:none;color:#eaf2ff}
+.bubble.bot.thinking{padding:12px 15px;background:rgba(81,228,255,.055);border:1px solid rgba(81,228,255,.12);border-radius:14px}
+.grid>.card:first-child{min-width:0}
+.grid>.card:first-child>h2{display:flex;align-items:center;gap:10px;font-size:15px;letter-spacing:.02em;margin-bottom:8px}
+.grid>.card:first-child>h2:before{content:"✦";display:grid;place-items:center;width:30px;height:30px;border:1px solid rgba(81,228,255,.35);border-radius:50%;color:var(--accent);background:rgba(81,228,255,.08)}
+.composer{align-items:flex-end;border-radius:24px;padding:9px 10px 9px 16px;background:rgba(5,12,25,.96);border-color:rgba(120,170,210,.3);box-shadow:0 8px 28px rgba(0,0,0,.2)}
+.composer textarea{min-height:42px;max-height:150px;resize:none;line-height:1.5;padding:9px 4px}
+.composer .btn{min-height:42px;padding:0 14px;white-space:nowrap}
+#form{position:sticky;bottom:0;z-index:5;padding:10px 0 4px;background:linear-gradient(180deg,transparent,rgba(7,15,30,.96) 18%)}
+.grid>.card:first-child>.hint{text-align:center;font-size:11px;opacity:.72}
+.grid>.card:first-child>.status{text-align:center;min-height:20px}
+@media(max-width:600px){
+  html,body{min-height:100%;height:auto}
+  body{overflow-x:hidden;background-attachment:scroll}
+  .wrap{padding:8px 10px max(12px,env(safe-area-inset-bottom))}
+  .top{margin-bottom:8px;min-height:54px}
+  .top .sub,.top .pill{display:none}
+  .top .mode-btn{margin-left:auto}
+  .hero{display:none}
+  .grid{display:block}
+  .grid>.card:first-child{padding:12px 10px 8px;border-radius:16px;min-height:calc(100dvh - 78px);display:flex;flex-direction:column}
+  .grid>.card:first-child>h2{flex:0 0 auto;padding:2px 5px 8px}
+  .chatlog{flex:1 1 auto;height:calc(100dvh - 245px);min-height:240px;max-height:none;padding:12px 8px 18px;gap:18px}
+  .bubble{max-width:88%;font-size:15px}
+  .bubble.bot{max-width:96%}
+  #form{position:sticky;bottom:0;padding:8px 0 max(6px,env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(7,15,30,.88),rgba(7,15,30,1) 22%)}
+  .composer{gap:6px;padding:7px 8px 7px 12px;border-radius:22px}
+  .composer textarea{min-height:42px;max-height:112px;font-size:16px}
+  .composer .btn{min-height:40px;padding:0 11px}
+  #mic{min-width:40px;padding:0 8px}
+  #voice-toggle{display:none}
+  .grid>.card:first-child>.hint{margin:4px 0 0}
+  .grid>.card:first-child>.status{margin:2px 0 0}
+  .grid>aside{display:none}
+}
+@media(prefers-reduced-motion:reduce){.bubble{animation:none}}
 </style></head>
 <body><main class="wrap">
 <header class="top"><div class="logo">J</div><div><div class="brand">JARVIS</div><div class="sub">PERSONAL AI ASSISTANT</div></div><button class="mode-btn" id="mode-toggle" type="button" aria-pressed="false">Mode: Online</button><div class="pill" id="health">● Checking server…</div></header>
