@@ -19,6 +19,17 @@ class AndroidChatScrollRegressionTests(unittest.TestCase):
         self.assertIn(".chatlog{height:clamp(180px,38vh,300px);max-height:42dvh", self.css)
         self.assertIn("requestAnimationFrame(()=>{log.scrollTop=log.scrollHeight})", self.js)
 
+
+    def test_modern_conversation_visual_hierarchy(self):
+        self.assertIn(".bubble.user{align-self:flex-end", self.css)
+        self.assertIn(".bubble.bot{align-self:flex-start;background:transparent", self.css)
+        self.assertIn(".chatlog{gap:22px", self.css)
+
+    def test_mobile_composer_stays_available_and_secondary_panels_hide(self):
+        self.assertIn("#form{position:sticky;bottom:0", self.css)
+        self.assertIn(".grid>aside{display:none}", self.css)
+        self.assertIn("height:calc(100dvh - 245px)", self.css)
+
     def test_submit_does_not_force_reopen_android_keyboard(self):
         self.assertIn("finally{send.disabled=false;/* Do not force-focus the composer", self.js)
         self.assertNotIn("finally{send.disabled=false;input.focus()", self.js)
