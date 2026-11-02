@@ -1,6 +1,6 @@
 # JARVIS Security Notes
 
-Updated: 25 October 2026
+Updated: 2 November 2026
 
 This file records code-level hardening and remaining release risks. Passing automated tests is not a substitute for a full penetration test or a live deployment review.
 
@@ -49,3 +49,13 @@ These changes are on a review branch and are not active in the production deploy
 - Authenticated API routes now have a per-client, per-process request limit (120 requests per 60 seconds by default); multi-instance production still needs a shared edge/WAF limiter.
 - The Windows local launcher generates a fresh random API token at each start instead of using a fixed known token.
 - Gitleaks has exact-value allowlist entries only for synthetic redaction-test strings and old local-only placeholder values; no broad path exclusions are used.
+
+
+## 2 November 2026 verification and residual risk
+
+- Main-branch [CodeQL and Gitleaks run](https://github.com/vivekshende812/JARVIS/actions/runs/41283569753) completed successfully. The CodeQL job completed its analysis step; a persistent GitHub code-scanning report was not verified.
+- Current `main` still runs `scripts/live_cloud_smoke.py` with a real `/api/public-chat` request by default. The 2026-11-01 scheduled run passed, but a successful response does not establish that the selected provider/model is free or within quota.
+- A health-only-by-default patch is under review on a branch based on current main. Its opt-in variable `JARVIS_LIVE_CHAT_NO_CHARGE_CONFIRMED` is an operator attestation, not independent billing verification. Leave it unset unless provider/account/model eligibility and remaining quota have been independently checked. The patch does not enable the variable or initiate a hosted chat request.
+- AppDeploy reports a ready snapshot, but its backend secret list is empty and later logs show HTTP 503 provider-unavailable responses. Do not interpret deployment readiness as AI availability.
+- Render live inspection remains unverified because workspace selection requires explicit user confirmation; no workspace was selected.
+- No external penetration test, real Android/Windows device validation, task-engine positive-path CI run, or sustained 24/7 worker has been verified.
