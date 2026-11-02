@@ -2,7 +2,18 @@
 
 This roadmap tracks completion evidence, not just implementation. A checked item means the stated work has been completed; deployment and device checks remain separate.
 
-## Current verified snapshot — 2026-10-22
+
+## Current verified snapshot — 2026-11-02
+
+- Current `main`: `c73f05191434982d68f486380b7c5a598b714a5f`.
+- Main CI: [JARVIS tests](https://github.com/vivekshende812/JARVIS/actions/runs/41283569755), [security scans](https://github.com/vivekshende812/JARVIS/actions/runs/41283569753), [Eleptical CPU/readiness](https://github.com/vivekshende812/JARVIS/actions/runs/41343979083), and [knowledge refresh](https://github.com/vivekshende812/JARVIS/actions/runs/41343539916) all passed. The optional Eleptical GPU training job was skipped.
+- [Scheduled live smoke](https://github.com/vivekshende812/JARVIS/actions/runs/41337742964) passed on 2026-11-01, but current `main` still sends a hosted `/api/public-chat` request by default. Cost/quota eligibility was not verified. A health-only-by-default guard is being re-applied to current main in a draft review branch; it is not active until approved and merged.
+- AppDeploy reports ready at snapshot `1793510471587`, but the secret list is empty and later backend logs contain provider-unavailable HTTP 503 responses. Render could not be inspected because the connector requires workspace selection; no workspace was selected.
+- No separate Eleptical repository, trained weights, licensed reviewed fine-tuning dataset, or free GPU runner is verified. The consent-based worker registry is manifest/job-descriptor plumbing only, not a running distributed compute system.
+- Task-engine files are absent from current main. Android/Windows release artifacts remain debug/unsigned and real-device validation is pending.
+- This is a verified progress snapshot, not a production-completion claim.
+
+## Historical verified snapshot — 2026-10-22
 
 - [x] AppDeploy JARVIS web dashboard is deployed and reports ready at https://jarvis-zv7efv.v2.appdeploy.ai/; latest QA snapshot reported no frontend or backend errors.
 - [x] Latest main-branch JARVIS tests passed on commit `d482d3a73724ca5cf3567eab2d50e99515c4f070` (Actions run [39812270016](https://github.com/vivekshende812/JARVIS/actions/runs/39812270016)).
