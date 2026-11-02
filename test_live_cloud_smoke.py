@@ -18,14 +18,30 @@ HEALTH = {
 
 class LiveCloudSmokeTests(unittest.TestCase):
     @patch.object(smoke, "fetch")
-    def test_health_and_real_chat_are_both_required(self, fetch):
+    def test_health_only_is_default_and_never_calls_public_chat(self, fetch):
+        fetch.return_value = (200, {
+            **HEALTH,
+            "public_chat_enabled": False,
+            "ai_configured": False,
+        })
+        output = io.StringIO()
+        with patch.dict(smoke.os.environ, {smoke.CHAT_CONFIRMATION_ENV: ""}):
+            with contextlib.redirect_stdout(output):
+                self.assertEqual(smoke.main(), 0)
+        self.assertEqual(fetch.call_args_list, [call("/api/health")])
+        self.assertIn("SKIP AI chat", output.getvalue())
+        self.assertIn("live AI inference was not tested", output.getvalue())
+
+    @patch.object(smoke, "fetch")
+    def test_health_and_real_chat_are_both_required_after_no_charge_confirmation(self, fetch):
         fetch.side_effect = [
             (200, HEALTH),
             (200, {"status": "completed", "answer": "Live chat check succeeded."}),
         ]
         output = io.StringIO()
-        with contextlib.redirect_stdout(output):
-            self.assertEqual(smoke.main(), 0)
+        with patch.dict(smoke.os.environ, {smoke.CHAT_CONFIRMATION_ENV: "true"}):
+            with contextlib.redirect_stdout(output):
+                self.assertEqual(smoke.main(), 0)
         self.assertEqual(fetch.call_args_list, [
             call("/api/health"),
             call("/api/public-chat", {
@@ -37,49 +53,53 @@ class LiveCloudSmokeTests(unittest.TestCase):
         self.assertNotIn("Live chat check succeeded.", output.getvalue())
 
     @patch.object(smoke, "fetch")
-    def test_fails_if_ai_is_not_configured(self, fetch):
+    def test_fails_if_ai_is_not_configured_after_opt_in(self, fetch):
         fetch.return_value = (200, {**HEALTH, "ai_configured": False})
         output = io.StringIO()
-        with contextlib.redirect_stderr(output):
-            self.assertEqual(smoke.main(), 1)
+        with patch.dict(smoke.os.environ, {smoke.CHAT_CONFIRMATION_ENV: "true"}):
+            with contextlib.redirect_stderr(output):
+                self.assertEqual(smoke.main(), 1)
         self.assertIn("AI_API_KEY is not configured", output.getvalue())
         fetch.assert_called_once_with("/api/health")
 
     @patch.object(smoke, "fetch")
-    def test_fails_if_chat_is_degraded(self, fetch):
+    def test_fails_if_chat_is_degraded_after_opt_in(self, fetch):
         fetch.side_effect = [
             (200, HEALTH),
             (200, {"status": "degraded", "answer": "fallback"}),
         ]
         output = io.StringIO()
-        with contextlib.redirect_stderr(output):
-            self.assertEqual(smoke.main(), 1)
+        with patch.dict(smoke.os.environ, {smoke.CHAT_CONFIRMATION_ENV: "true"}):
+            with contextlib.redirect_stderr(output):
+                self.assertEqual(smoke.main(), 1)
         self.assertIn("public AI chat returned no usable answer", output.getvalue())
 
     @patch.object(smoke.time, "sleep")
     @patch.object(smoke, "fetch")
-    def test_retries_transient_provider_error(self, fetch, sleep):
+    def test_retries_transient_provider_error_after_opt_in(self, fetch, sleep):
         fetch.side_effect = [
             (200, HEALTH),
             RuntimeError("/api/public-chat: HTTP 502 (AI_PROVIDER_HTTP_503)"),
             (200, {"status": "completed", "answer": "Recovered after retry."}),
         ]
         output = io.StringIO()
-        with contextlib.redirect_stdout(output):
-            self.assertEqual(smoke.main(), 0)
+        with patch.dict(smoke.os.environ, {smoke.CHAT_CONFIRMATION_ENV: "true"}):
+            with contextlib.redirect_stdout(output):
+                self.assertEqual(smoke.main(), 0)
         sleep.assert_called_once_with(3)
         self.assertIn("retrying chat", output.getvalue())
         self.assertIn("PASS AI chat", output.getvalue())
 
     @patch.object(smoke.time, "sleep")
     @patch.object(smoke, "fetch")
-    def test_does_not_retry_non_transient_error(self, fetch, sleep):
+    def test_does_not_retry_non_transient_error_after_opt_in(self, fetch, sleep):
         fetch.side_effect = [
             (200, HEALTH),
             RuntimeError("/api/public-chat: HTTP 400 (INVALID_REQUEST)"),
         ]
-        with contextlib.redirect_stderr(io.StringIO()):
-            self.assertEqual(smoke.main(), 1)
+        with patch.dict(smoke.os.environ, {smoke.CHAT_CONFIRMATION_ENV: "true"}):
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(smoke.main(), 1)
         sleep.assert_not_called()
         self.assertEqual(fetch.call_count, 2)
 
