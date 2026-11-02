@@ -1,5 +1,6 @@
 """Live JARVIS cloud/API smoke check (stdlib only)."""
 import json
+import os
 import sys
 import time
 from urllib.error import HTTPError, URLError
@@ -8,6 +9,7 @@ from urllib.request import Request, urlopen
 BASE = "https://jarvis-cloud-0s16.onrender.com"
 CHAT_ATTEMPTS = 3
 CHAT_RETRY_DELAYS = (3, 8)
+CHAT_CONFIRMATION_ENV = "JARVIS_LIVE_CHAT_NO_CHARGE_CONFIRMED"
 
 
 def fetch(path, payload=None, timeout=90):
@@ -53,11 +55,23 @@ def main():
         status, health = fetch("/api/health")
         if status != 200 or health.get("service") != "JARVIS Cloud Gateway" or health.get("core") != "online":
             raise RuntimeError("health endpoint did not report the JARVIS core online")
+        print(f"PASS health: HTTP {status}; model={health.get('model', 'unknown')}")
+
+        # A real hosted-model request may consume quota or incur charges. Keep
+        # scheduled checks health-only unless an operator explicitly confirms
+        # the selected provider/model is no-charge and quota is available.
+        if os.getenv(CHAT_CONFIRMATION_ENV, "").strip().lower() not in ("1", "true", "yes", "on"):
+            print(
+                f"SKIP AI chat: set repository variable {CHAT_CONFIRMATION_ENV}=true "
+                "only after confirming provider use is no-charge and quota is available."
+            )
+            print("PASS: health-only smoke verified; live AI inference was not tested.")
+            return 0
+
         if not health.get("public_chat_enabled"):
             raise RuntimeError("public chat is disabled")
         if not health.get("ai_configured"):
             raise RuntimeError("AI_API_KEY is not configured")
-        print(f"PASS health: HTTP {status}; model={health.get('model', 'unknown')}")
         status, chat = fetch_chat_with_retry({
             "message": "In one short sentence, confirm that the JARVIS live chat check is working."
         })
