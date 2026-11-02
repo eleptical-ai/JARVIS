@@ -1,6 +1,21 @@
 # JARVIS Completion Tasks
 
-Last audited: 2026-10-28. This checklist records evidence-backed status only; it is not a claim that JARVIS is production-complete.
+Last audited: 2026-11-02. This checklist records evidence-backed status only; it is not a claim that JARVIS is production-complete.
+
+
+## Verified audit snapshot — 2026-11-02
+
+- Current `main` head: `c73f05191434982d68f486380b7c5a598b714a5f`.
+- Main-branch GitHub Actions: [JARVIS tests](https://github.com/vivekshende812/JARVIS/actions/runs/41283569755) passed; [CodeQL and Gitleaks](https://github.com/vivekshende812/JARVIS/actions/runs/41283569753) passed; [Eleptical CPU/readiness](https://github.com/vivekshende812/JARVIS/actions/runs/41343979083) passed with the optional GPU training job skipped; [knowledge refresh](https://github.com/vivekshende812/JARVIS/actions/runs/41343539916) passed; [scheduled live smoke](https://github.com/vivekshende812/JARVIS/actions/runs/41337742964) passed after calling both health and `/api/public-chat`. These are workflow results, not proof of billing eligibility or sustained service reliability.
+- **Live-smoke cost risk:** current `main` still sends a hosted AI chat request by default. The 2026-11-01 scheduled run returned success, but provider billing/quota eligibility was not independently established. A health-only-by-default fix is under review on this branch; it is not active on `main` until approved and merged. Keep `JARVIS_LIVE_CHAT_NO_CHARGE_CONFIRMED` unset unless the operator independently verifies no-charge eligibility and quota.
+- AppDeploy `jarvis-zv7efv` reports ready at snapshot `1793510471587`; the QA snapshot had no frontend/network errors, but later captured logs include provider-unavailable HTTP 503 responses from `/api/chat` and XHR network failures. The app's secret-name list is empty. Ready status is not proof of live AppDeploy AI inference.
+- Render inspection is blocked because the connector requires an explicitly user-selected workspace. No workspace was selected; Render service health, deploys, events, and logs were not verified in this run.
+- Only three owner repositories were visible (`desktop-tutorial`, `Sigma-Web-Dev-course`, and `JARVIS`); no separate Eleptical repository was found. Eleptical remains inside JARVIS. The opt-in worker registry validates manifests and exports job descriptors only; it does not perform remote execution or network discovery.
+- No trained Eleptical weights, reviewed/licensed fine-tuning corpus, or free/self-managed GPU runner are verified. Retrieval/indexing and the successful readiness job are not model training.
+- Task-engine source/test files are absent from current `main`; the conditional task-engine CI positive path remains unverified.
+- Release assets still include a debug Android APK and unsigned Windows x64 EXE from 2026-10-28; real-device installation/runtime tests remain unverified.
+- Open PR ancestry against current `main`: #55 is draft and 14 commits behind; #39/#43 are 74 behind; #50/#53 are 19 behind. Do not merge stale branches or bypass review.
+- No external Codex/Gemini CLI or other coding-agent runtime was exposed or invoked. Work in this run used the connected GitHub and AppDeploy integrations only. Scheduled workflows are periodic, not a verified 24/7 worker.
 
 ## P0 — Release blockers
 
@@ -33,8 +48,9 @@ Last audited: 2026-10-28. This checklist records evidence-backed status only; it
 
 ## P3 — Training and advanced roadmap
 
-- [x] Add a daily Eleptical training-readiness schedule in `.github/workflows/eleptical.yml` (09:30 UTC / 15:00 India time). The CPU readiness job runs on schedule; actual fine-tuning is gated by repository Variables `ELEPTICAL_AUTO_TRAINING=true`, `ELEPTICAL_DATASET_REVIEWED=true`, and `ELEPTICAL_FREE_GPU_RUNNER_CONFIRMED=true`. Commit: `d9b76e385e2ccf1b4c4567fab97e97e0b2f421cb`. Workflow execution has not yet been verified after this change.
-- [x] Harden the training gate so manual dispatch cannot bypass `ELEPTICAL_DATASET_REVIEWED=true` and `ELEPTICAL_FREE_GPU_RUNNER_CONFIRMED=true`; scheduled training additionally requires `ELEPTICAL_AUTO_TRAINING=true`. Commit: `491209e1778b42b0a022f0cb35e6dc093ed001eb`. Workflow syntax/CI execution is not yet verified for this commit.
+- [x] Add twice-daily Eleptical readiness checks in `.github/workflows/eleptical.yml` (03:37 and 15:37 UTC). CPU unit tests and readiness passed on 2026-11-01 (run [41343979083](https://github.com/vivekshende812/JARVIS/actions/runs/41343979083)); optional GPU training was skipped.
+- [x] Keep fine-tuning gated by `ELEPTICAL_DATASET_REVIEWED=true` and `ELEPTICAL_FREE_GPU_RUNNER_CONFIRMED=true`; scheduled training additionally requires `ELEPTICAL_AUTO_TRAINING=true`. The latest scheduled readiness run succeeded, while the GPU training job remained skipped.
+- [ ] Add `eleptical_distributed_workers.py` and `tests/test_eleptical_distributed_workers.py` to the Eleptical workflow path filters and CPU test command; the current workflow does not invoke this new registry test yet.
 - [ ] Configure and verify a self-managed/free GPU runner; no GPU has been provisioned and no paid compute is authorized.
 - [ ] Prepare a reviewed, licensed JSONL training dataset on that runner at `data/eleptical-reviewed.jsonl` (or configure `ELEPTICAL_DATASET_PATH`); verify examples, provenance, and held-out split before enabling fine-tuning.
 - [ ] Only enable automatic fine-tuning after the dataset and free/self-managed GPU are confirmed. The workflow will skip training unless all three repository Variables above are explicitly set to `true`.
@@ -42,7 +58,7 @@ Last audited: 2026-10-28. This checklist records evidence-backed status only; it
 - [ ] Expand retrieval corpus only with provenance, license review, bounded collection, and reproducible checksums.
 - [ ] Implement additional platform integrations one at a time with official APIs, permissions, tests, and documented limitations.
 
-## Verified baseline at audit
+## Historical baseline — 2026-10-28
 
 - Repository: `vivekshende812/JARVIS`, private, default branch `main`; authenticated GitHub integration reports admin/push access.
 - Latest commit observed: `5a57330821a03ac76bfb39947f3258a550a4a3a2` — “Keep verified release workflow green when legacy assets are absent” (2026-10-28).
