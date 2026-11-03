@@ -49,3 +49,11 @@ These changes are on a review branch and are not active in the production deploy
 - Authenticated API routes now have a per-client, per-process request limit (120 requests per 60 seconds by default); multi-instance production still needs a shared edge/WAF limiter.
 - The Windows local launcher generates a fresh random API token at each start instead of using a fixed known token.
 - Gitleaks has exact-value allowlist entries only for synthetic redaction-test strings and old local-only placeholder values; no broad path exclusions are used.
+
+
+## 3 November 2026 — proposed Eleptical worker manifest hardening (PR #59)
+
+- `create_job` now validates dataset-manifest paths against both POSIX and Windows path semantics. It rejects Windows drive-relative/absolute paths, UNC paths, backslash-based paths, and POSIX traversal segments even when the coordinator runs on POSIX.
+- Regression coverage adds Windows drive, UNC, backslash-traversal, and mixed-platform traversal cases while retaining a valid POSIX-relative manifest path.
+- **Status:** implemented in draft [PR #59](https://github.com/vivekshende812/JARVIS/pull/59); GitHub Actions verification is pending. This is not active on `main` until the stacked PR #57 and then PR #59 are reviewed and merged.
+- The worker registry remains consent-only: no network scanning, remote installation, or remote execution is introduced; no volunteer workers are currently verified as connected.
