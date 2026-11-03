@@ -1,4 +1,4 @@
-""""Consent-based registry for volunteer Eleptical compute workers.
+"""Consent-based registry for volunteer Eleptical compute workers.
 
 No network scanning, remote installation, or remote execution is performed.
 The coordinator only validates opt-in manifests and exports job descriptors.
