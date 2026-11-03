@@ -25,8 +25,21 @@ class DistributedWorkerTests(unittest.TestCase):
     def test_job_descriptor_and_path_traversal(self):
         j=create_job("evaluation",dataset_manifest="data/reviewed.jsonl",base_model="Qwen/Qwen2.5-1.5B-Instruct")
         self.assertEqual(j["execution"],"manual_opt_in_worker_only")
-        for p in ("../secret.jsonl","/tmp/a.jsonl","a.txt"):
+        for p in ("../secret.jsonl","/tmp/a.jsonl","a.txt","data/../secret.jsonl"):
             with self.assertRaises(WorkerRegistryError): create_job("evaluation",dataset_manifest=p,base_model="Qwen/model")
+    def test_cross_platform_absolute_and_traversal_paths_rejected(self):
+        paths = (
+            "C:/secret.jsonl",
+            "C:secret.jsonl",
+            r"C:\secret.jsonl",
+            r"..\secret.jsonl",
+            r"data\..\secret.jsonl",
+            r"\\server\share\secret.jsonl",
+        )
+        for path in paths:
+            with self.subTest(path=path):
+                with self.assertRaises(WorkerRegistryError):
+                    create_job("evaluation",dataset_manifest=path,base_model="Qwen/model")
     def test_model_and_task_validation(self):
         with self.assertRaises(WorkerRegistryError): create_job("shell",dataset_manifest="data/a.jsonl",base_model="Qwen/model")
         with self.assertRaises(WorkerRegistryError): create_job("evaluation",dataset_manifest="data/a.jsonl",base_model="--bad")
