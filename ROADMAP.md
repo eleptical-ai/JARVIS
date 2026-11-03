@@ -1,18 +1,15 @@
 # JARVIS Roadmap
 
-## Current verified snapshot — 2026-11-01
+## Current verified snapshot — 2026-11-03
 
-- Latest `main` head: `c73f05191434982d68f486380b7c5a598b714a5f` (worker-registry safety tests added).
-- GitHub JARVIS Python workflow run [41283569755](https://github.com/vivekshende812/JARVIS/actions/runs/41283569755) completed successfully. Important coverage gap found: the 7 tests in `tests/test_eleptical_distributed_workers.py` were not yet called by the main or Eleptical workflow.
-- Latest Eleptical CI run [41214881529](https://github.com/vivekshende812/JARVIS/actions/runs/41214881529) failed in CPU tests and training-readiness; optional GPU training was skipped. Job-log downloads were unavailable (GitHub returned BlobNotFound), so the exact failure cause is not confirmed.
-- Knowledge refresh run [41216278603](https://github.com/vivekshende812/JARVIS/actions/runs/41216278603) failed; log details were unavailable from the connector. Do not count scheduled refresh as a completed training cycle.
-- Live smoke run [41227341668](https://github.com/vivekshende812/JARVIS/actions/runs/41227341668) failed. The current-main smoke script sends a real `/api/public-chat` request after health checks; it can consume provider quota. A no-charge gate is being ported to a focused maintenance PR and will remain disabled unless an operator explicitly sets `JARVIS_LIVE_CHAT_NO_CHARGE_CONFIRMED=true`.
-- Render service `jarvis-cloud` is on the Free plan, tracks `main`, and auto-deploys commits. Recent deploys including latest commit `c73f051` failed with `Exited with status 1`. The configured Blueprint build command currently runs unit suites as part of deployment. The precise failing build step could not be confirmed from available log blobs; a maintenance change separates bounded syntax validation from GitHub Actions test execution.
-- AppDeploy JARVIS `jarvis-zv7efv` reports deployment ready at snapshot `1793510471587`. Later runtime logs report AI chat HTTP 503 (provider unavailable/usage-limited), task-save network failures, and GitHub overview network failure. UI deployment readiness is not proof of working AI inference or integrations.
-- Open work includes draft PR #55 (no-charge smoke guard), draft PR #56 (Android chat scroll/keyboard fix), and draft PR #53 (Render build/test isolation). No merge is performed by this maintenance batch.
-- The main branch is not protected and has no required status checks. Keep maintenance changes reviewable rather than silently pushing unverified code to production.
-- Consent-based worker registration/job descriptors are present, but no volunteer workers are connected, no distributed training has run, no free GPU runner is verified, and no custom Eleptical weights are verified.
-
+- Current `main`: `c73f05191434982d68f486380b7c5a598b714a5f`. JARVIS, Python/Excel, Eleptical pipeline, and security workflows passed on the main push (runs [41283569755](https://github.com/vivekshende812/JARVIS/actions/runs/41283569755), [41283569731](https://github.com/vivekshende812/JARVIS/actions/runs/41283569731), [41283569745](https://github.com/vivekshende812/JARVIS/actions/runs/41283569745), [41283569753](https://github.com/vivekshende812/JARVIS/actions/runs/41283569753)).
+- Scheduled Eleptical CPU CI [41543492370](https://github.com/vivekshende812/JARVIS/actions/runs/41543492370) and knowledge refresh [41543152933](https://github.com/vivekshende812/JARVIS/actions/runs/41543152933) passed on 2026-11-02. Optional GPU training was skipped.
+- Scheduled live smoke [41537832424](https://github.com/vivekshende812/JARVIS/actions/runs/41537832424) failed because live chat returned HTTP 502 `AI_PROVIDER_ERROR_TimeoutError` after a successful HTTP 200 health check. The current-main workflow still sends a hosted AI request; health and inference must remain separate.
+- PR #57 [health-only smoke guard and Eleptical worker test CI](https://github.com/vivekshende812/JARVIS/pull/57) has four successful checks, including 59 Eleptical CPU tests (7 distributed-worker tests). Gitleaks passed. CodeQL analysis completed on the runner but repository code scanning is disabled, so SARIF was not uploaded. PR remains draft/unmerged.
+- PR #59 [cross-platform worker manifest path validation](https://github.com/vivekshende812/JARVIS/pull/59) is stacked on PR #57 and awaits CI. Windows drive, UNC, and backslash path forms are now rejected in the proposed change.
+- AppDeploy v40 remains marked ready, but logs show provider HTTP 503 and later HTTP 429; secret list is empty and live inference is unverified. Render service status remains unverified because no workspace is selected.
+- No separate Eleptical repository, connected volunteer workers, free GPU runner, reviewed fine-tuning corpus, or trained Eleptical weights are verified. Retrieval snapshots are not model training.
+- Stale branches: PR #39/#43 are 74 commits behind current main; PR #53/#50 are 19 behind; Android PR #56 is 14 behind. Rebase and rerun checks before review or merge.
 
 This roadmap tracks completion evidence, not just implementation. A checked item means the stated work has been completed; deployment and device checks remain separate.
 
