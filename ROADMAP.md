@@ -1,11 +1,21 @@
 # JARVIS Roadmap
 
-## Eleptical dataset audit resource bounds — 2026-11-04 (proposed)
 
-- Implemented on feature branch `security/eleptical-dataset-bounds-mainline-2026-11-04`: 50 MiB source cap, 80,000-byte bounded line reads and draining, 50,000 unique-example cap, bounded diagnostics/provenance summaries, invalid UTF-8 rejection, source-overwrite protection, and strict integer validation for `min_examples`.
-- Added resource-bound regression tests and corrected Eleptical workflow path filters so source and test changes trigger CI on push and pull request. CI is pending; this proposal is not active on `main`.
-- This work only audits/splits human-reviewed JSONL. It does not create licensed data, run training, provision a GPU, or produce model weights.
+## Current verified snapshot — 2026-11-04
 
+- Current `main` is `c73f05191434982d68f486380b7c5a598b714a5f`. Scheduled Eleptical CI [41719917635](https://github.com/vivekshende812/JARVIS/actions/runs/41719917635) and knowledge refresh [41719004191](https://github.com/vivekshende812/JARVIS/actions/runs/41719004191) passed; main live smoke [41711437972](https://github.com/vivekshende812/JARVIS/actions/runs/41711437972) failed because the hosted public-chat request returned HTTP 502 `AI_PROVIDER_ERROR_TimeoutError` after a successful health check.
+- PR #57 is the current-main health-only smoke guard and Render build/test separation proposal; its JARVIS, Python/Excel, Eleptical, Gitleaks and CodeQL analysis checks passed. CodeQL SARIF could not be persisted because repository code scanning is disabled.
+- PR #59 adds cross-platform worker-manifest path validation and passed 60 Eleptical CPU tests plus Gitleaks/CodeQL analysis; it remains stacked on PR #57.
+- PR #61 ports dataset-audit resource bounds to current main. Its Eleptical 60, JARVIS 146 + 4 AI Council, Python/Excel 49 and Gitleaks checks passed. CodeQL was still running at this snapshot. It remains a draft and is not active on main.
+- Task-engine conditional CI's positive path is verified on stacked PR #44: 150 JARVIS tests + 4 AI Council tests passed, including task-engine, task-API and worker suites. The task-engine code is not merged to main.
+- AppDeploy is ready at snapshot `1793756056608` with zero QA frontend/network/backend errors; backend secrets are empty. Render health is unverified because no workspace was selected.
+- Eleptical remains inside JARVIS; no separate repository, reviewed licensed training corpus, trained weights, free GPU runner, or held-out evaluation is verified.
+
+## Eleptical dataset audit resource bounds — 2026-11-04
+
+- [x] Implemented and CI-tested in [draft PR #61](https://github.com/vivekshende812/JARVIS/pull/61): 50 MiB source cap, 80,000-byte bounded line reads/draining, 50,000 unique-example cap, capped diagnostics/provenance summaries, invalid UTF-8 rejection, source-overwrite protection, and strict integer validation for `min_examples`.
+- [x] Added resource-bound regression tests and corrected Eleptical workflow path filters so both the source script and nested test file trigger CI on push and pull request. Eleptical CI passed 60 tests on head `f1e6bf80fc63c4aac52f825d316189702349e2fb` ([run 41769101577](https://github.com/vivekshende812/JARVIS/actions/runs/41769101577)).
+- This audits/splits human-reviewed JSONL only. It does not create licensed data, run training, provision a GPU, or produce model weights. PR #61 remains draft/unmerged.
 
 This roadmap tracks completion evidence, not just implementation. A checked item means the stated work has been completed; deployment and device checks remain separate.
 
