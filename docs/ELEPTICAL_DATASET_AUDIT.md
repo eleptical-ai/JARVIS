@@ -15,3 +15,7 @@ python eleptical_dataset_audit.py data/eleptical-reviewed-source.jsonl --output-
 Outputs are `train.jsonl`, `eval.jsonl`, and `audit-report.json`. The script removes exact prompt/response duplicates, requires provenance and a license field, and makes a deterministic holdout split. It refuses invalid rows rather than silently dropping them.
 
 The audit report is not legal advice or proof that a license allows model training. A human must review data quality, source terms, privacy, factuality, safety, attribution, and contamination between train/eval sets. This tool does not scrape GitHub, generate answers, or train model weights. The 30-example starter file is too small for meaningful quality claims.
+
+## Resource and overwrite limits
+
+The auditor caps the source file at 50 MiB, each JSONL line at 80,000 bytes, and unique reviewed examples at 50,000. Oversized lines are drained in bounded chunks; at most 20 invalid-row diagnostics are retained. Provenance and license values are length-limited, and the report includes at most 1,000 unique provenance/license pairs with an explicit truncation flag. Invalid UTF-8 is rejected. The resolved output paths are checked so `train.jsonl`, `eval.jsonl`, or `audit-report.json` cannot overwrite the source dataset. These controls reduce accidental or hostile resource exhaustion; they do not establish that a license permits model training.
