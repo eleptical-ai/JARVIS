@@ -1,14 +1,23 @@
 # JARVIS Completion Tasks
 
-## 4 November 2026 — Eleptical dataset audit resource bounds (proposed)
 
-- [ ] Port the resource-bounded dataset auditor to branch `security/eleptical-dataset-bounds-mainline-2026-11-04`: source cap 50 MiB, bounded 80,000-byte line reads/draining, 50,000 unique-example cap, at most 20 diagnostics, provenance/license field limits, at most 1,000 provenance/license summary pairs, invalid UTF-8 rejection, and source-overwrite protection.
-- [ ] Add regression coverage for the resource limits and reject boolean `min_examples` values; GitHub Actions validation is pending.
-- [ ] Ensure both `eleptical_dataset_audit.py` and `tests/test_eleptical_dataset_audit.py` trigger Eleptical CI on push and pull request.
+## Latest audit — 2026-11-04
+
+- [x] Current `main` head is `c73f05191434982d68f486380b7c5a598b714a5f`. Scheduled Eleptical CPU CI [41719917635](https://github.com/vivekshende812/JARVIS/actions/runs/41719917635) and knowledge refresh [41719004191](https://github.com/vivekshende812/JARVIS/actions/runs/41719004191) passed on 2026-11-03.
+- [ ] Main live smoke [41711437972](https://github.com/vivekshende812/JARVIS/actions/runs/41711437972) failed on 2026-11-03: health returned HTTP 200, but `/api/public-chat` returned HTTP 502 `AI_PROVIDER_ERROR_TimeoutError` after retries. The main workflow still initiates a hosted chat request; do not rerun or enable it without independently verified no-charge eligibility and quota.
+- [x] Draft PR #57 [health-only smoke guard](https://github.com/vivekshende812/JARVIS/pull/57), head `b407c76c3f1ea946fa972c0828fb2199c0a6ac64`: JARVIS 147 + 4 AI Council tests [41574451589](https://github.com/vivekshende812/JARVIS/actions/runs/41574451589), Python/Excel 49 [41574451301](https://github.com/vivekshende812/JARVIS/actions/runs/41574451301), Eleptical 59 [41574451431](https://github.com/vivekshende812/JARVIS/actions/runs/41574451431), Gitleaks and CodeQL analysis [41574451419](https://github.com/vivekshende812/JARVIS/actions/runs/41574451419) passed. CodeQL SARIF remained on the ephemeral runner because repository code scanning is disabled; no persistent alert report was uploaded.
+- [x] Draft PR #59 [cross-platform worker-manifest path hardening](https://github.com/vivekshende812/JARVIS/pull/59), stacked on PR #57: Eleptical CPU 60 tests [41574468011](https://github.com/vivekshende812/JARVIS/actions/runs/41574468011); Gitleaks and CodeQL analysis [41574468019](https://github.com/vivekshende812/JARVIS/actions/runs/41574468019) passed. It is not active on `main`.
+- [x] Draft PR #61 [dataset audit resource bounds](https://github.com/vivekshende812/JARVIS/pull/61), current-main base `c73f0519`, head `f1e6bf80fc63c4aac52f825d316189702349e2fb`: Eleptical CPU 60 tests [41769101577](https://github.com/vivekshende812/JARVIS/actions/runs/41769101577), JARVIS 146 + 4 AI Council tests [41769101659](https://github.com/vivekshende812/JARVIS/actions/runs/41769101659), Python/Excel 49 [41769101615](https://github.com/vivekshende812/JARVIS/actions/runs/41769101615), and Gitleaks passed in [41769101664](https://github.com/vivekshende812/JARVIS/actions/runs/41769101664). CodeQL was still running at this documentation update. The dataset audit adds 50 MiB / 80,000-byte / 50,000-example bounds, capped diagnostics and provenance summaries, invalid UTF-8 rejection, output-overwrite protection, and boolean-`min_examples` rejection. PR remains draft/unmerged.
+- [x] Task-engine positive conditional path verified in stacked PR #44: [JARVIS run 40854335466](https://github.com/vivekshende812/JARVIS/actions/runs/40854335466) passed 150 JARVIS tests + 4 AI Council tests, including `test_jarvis_task_engine`, `test_jarvis_task_api`, and `test_jarvis_task_worker`. This is branch CI evidence, not a merge to `main`.
+- [ ] AppDeploy reports ready at snapshot `1793756056608` with no QA frontend/network/backend errors, but backend secret names are empty; live AI inference is not verified. Render inspection remains blocked until a workspace is selected; no workspace was selected in this non-interactive run.
+- [ ] No separate Eleptical repository was found among the three owner repositories. The 30-row starter JSONL has no per-row provenance/license fields and is not an approved training corpus. Model-source metadata says weights were not downloaded; no trained weights, reviewed corpus, free GPU runner, or held-out evaluation is verified.
+
+## 4 November 2026 — Eleptical dataset audit resource bounds (verified in PR #61)
+
+- [x] Port the resource-bounded dataset auditor to branch `security/eleptical-dataset-bounds-mainline-2026-11-04`: source cap 50 MiB, bounded 80,000-byte line reads/draining, 50,000 unique-example cap, at most 20 diagnostics, provenance/license field limits, at most 1,000 provenance/license summary pairs, invalid UTF-8 rejection, and source-overwrite protection.
+- [x] Add regression coverage, including rejection of boolean `min_examples` values. Eleptical CI passed 60 tests on PR #61 head [41769101577](https://github.com/vivekshende812/JARVIS/actions/runs/41769101577).
+- [x] Ensure both `eleptical_dataset_audit.py` and `tests/test_eleptical_dataset_audit.py` trigger Eleptical CI on push and pull request.
 - [ ] Keep fine-tuning gated: no reviewed licensed training corpus, free/self-managed GPU runner, trained weights, or held-out evaluation is verified by this change. Dataset auditing does not train a model.
-
-
-Last audited: 2026-10-28. This checklist records evidence-backed status only; it is not a claim that JARVIS is production-complete.
 
 ## P0 — Release blockers
 
