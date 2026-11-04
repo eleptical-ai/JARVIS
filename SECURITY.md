@@ -54,4 +54,10 @@ These changes are on a review branch and are not active in the production deploy
 
 The dataset-audit branch `security/eleptical-dataset-bounds-mainline-2026-11-04` adds a 50 MiB source cap, 80,000-byte bounded line reads, a 50,000 unique-example cap, capped diagnostics and provenance/license summaries, invalid UTF-8 rejection, and resolved-path checks that prevent the output files from overwriting the input dataset. The validator also rejects boolean values for the integer `min_examples` option.
 
-**Status:** proposed on a feature branch; CI pending and not active on `main`. This is resource-exhaustion and data-integrity hardening, not evidence of reviewed data, legal training permission, model training, or trained weights.
+**Status:** implemented and CI-tested in draft [PR #61](https://github.com/vivekshende812/JARVIS/pull/61), head `f1e6bf80fc63c4aac52f825d316189702349e2fb`. Eleptical CPU 60 tests passed [41769101577](https://github.com/vivekshende812/JARVIS/actions/runs/41769101577), Gitleaks passed in [41769101664](https://github.com/vivekshende812/JARVIS/actions/runs/41769101664), and CodeQL was still running at this update. The change is not active on `main` until reviewed and merged. It does not establish reviewed data, legal training permission, model training, or trained weights.
+
+## 4 November 2026 — worker manifest and live-smoke review
+
+- Draft PR #59 adds cross-platform worker-manifest path validation and passed 60 Eleptical CPU tests plus Gitleaks and CodeQL analysis. CodeQL SARIF was retained only on the ephemeral runner because repository code scanning is disabled; no persistent code-scanning report was created.
+- Draft PR #57's health-only smoke guard passed JARVIS 147 + 4 AI Council tests, Python/Excel 49 tests, Eleptical 59 tests, Gitleaks and CodeQL analysis. The opt-in variable remains an operator attestation, not independent billing proof.
+- Current `main` still runs a hosted `/api/public-chat` request in its scheduled smoke workflow. Run [41711437972](https://github.com/vivekshende812/JARVIS/actions/runs/41711437972) failed with HTTP 502 `AI_PROVIDER_ERROR_TimeoutError` after HTTP 200 health. Do not rerun the hosted request until no-charge eligibility and quota are independently verified.
