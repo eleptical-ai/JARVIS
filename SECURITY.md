@@ -49,3 +49,9 @@ These changes are on a review branch and are not active in the production deploy
 - Authenticated API routes now have a per-client, per-process request limit (120 requests per 60 seconds by default); multi-instance production still needs a shared edge/WAF limiter.
 - The Windows local launcher generates a fresh random API token at each start instead of using a fixed known token.
 - Gitleaks has exact-value allowlist entries only for synthetic redaction-test strings and old local-only placeholder values; no broad path exclusions are used.
+
+## 4 November 2026 — proposed Eleptical dataset audit resource limits
+
+The dataset-audit branch `security/eleptical-dataset-bounds-mainline-2026-11-04` adds a 50 MiB source cap, 80,000-byte bounded line reads, a 50,000 unique-example cap, capped diagnostics and provenance/license summaries, invalid UTF-8 rejection, and resolved-path checks that prevent the output files from overwriting the input dataset. The validator also rejects boolean values for the integer `min_examples` option.
+
+**Status:** proposed on a feature branch; CI pending and not active on `main`. This is resource-exhaustion and data-integrity hardening, not evidence of reviewed data, legal training permission, model training, or trained weights.
