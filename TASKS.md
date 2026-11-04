@@ -1,5 +1,13 @@
 # JARVIS Completion Tasks
 
+## 4 November 2026 — Eleptical dataset audit resource bounds (proposed)
+
+- [ ] Port the resource-bounded dataset auditor to branch `security/eleptical-dataset-bounds-mainline-2026-11-04`: source cap 50 MiB, bounded 80,000-byte line reads/draining, 50,000 unique-example cap, at most 20 diagnostics, provenance/license field limits, at most 1,000 provenance/license summary pairs, invalid UTF-8 rejection, and source-overwrite protection.
+- [ ] Add regression coverage for the resource limits and reject boolean `min_examples` values; GitHub Actions validation is pending.
+- [ ] Ensure both `eleptical_dataset_audit.py` and `tests/test_eleptical_dataset_audit.py` trigger Eleptical CI on push and pull request.
+- [ ] Keep fine-tuning gated: no reviewed licensed training corpus, free/self-managed GPU runner, trained weights, or held-out evaluation is verified by this change. Dataset auditing does not train a model.
+
+
 Last audited: 2026-10-28. This checklist records evidence-backed status only; it is not a claim that JARVIS is production-complete.
 
 ## P0 — Release blockers
