@@ -1,5 +1,12 @@
 # JARVIS Roadmap
 
+## Eleptical dataset audit resource bounds — 2026-11-04 (proposed)
+
+- Implemented on feature branch `security/eleptical-dataset-bounds-mainline-2026-11-04`: 50 MiB source cap, 80,000-byte bounded line reads and draining, 50,000 unique-example cap, bounded diagnostics/provenance summaries, invalid UTF-8 rejection, source-overwrite protection, and strict integer validation for `min_examples`.
+- Added resource-bound regression tests and corrected Eleptical workflow path filters so source and test changes trigger CI on push and pull request. CI is pending; this proposal is not active on `main`.
+- This work only audits/splits human-reviewed JSONL. It does not create licensed data, run training, provision a GPU, or produce model weights.
+
+
 This roadmap tracks completion evidence, not just implementation. A checked item means the stated work has been completed; deployment and device checks remain separate.
 
 ## Current verified snapshot — 2026-10-22
