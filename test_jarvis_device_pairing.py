@@ -78,6 +78,18 @@ class DevicePairingTests(unittest.TestCase):
         with self.assertRaisesRegex(PairingError, "capabilities_unsupported"):
             self.registry.create_pairing_code(["shell"])
 
+    def test_device_names_accept_normal_text_and_reject_control_characters(self):
+        issued = self.registry.create_pairing_code()
+        paired = self.registry.pair_device(issued["code"], "My Laptop", "windows")
+        self.assertEqual(paired["name"], "My Laptop")
+        issued = self.registry.create_pairing_code()
+        with self.assertRaisesRegex(PairingError, "device_name_invalid"):
+            self.registry.pair_device(issued["code"], "Bad\nName", "windows")
+
+    def test_oversized_device_credentials_are_rejected_before_hashing(self):
+        with self.assertRaisesRegex(PairingError, "credential_invalid"):
+            self.registry.authenticate_device("not-a-device", "x" * 513)
+
     def test_device_listing_never_exposes_credential_hash(self):
         issued = self.registry.create_pairing_code()
         paired = self.registry.pair_device(issued["code"], "Phone", "android")
