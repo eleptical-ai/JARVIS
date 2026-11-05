@@ -387,6 +387,7 @@ class Handler(BaseHTTPRequestHandler):
             "local_inference": local_inference_health(),
             "safe_mode": core.SAFE_MODE,
             "execution": "approval-only; no operating-system actions are executed",
+            "device_pairing": {"enabled": True, "storage": "persistent" if os.getenv("JARVIS_DEVICE_REGISTRY_PATH") else "process_memory", "remote_actions_enabled": False},
             "excel_taskpane": "/excel/taskpane.html"
         })
 
