@@ -163,11 +163,15 @@ class DevicePairingRegistry:
 
     def authenticate_device(self, device_id: str, credential: str,
                             required_capability: str | None = None) -> dict:
+        if not isinstance(credential, str) or not credential or len(credential) > 512:
+            raise PairingError("device_credential_invalid")
+        if not isinstance(device_id, str) or len(device_id) > 64:
+            raise PairingError("device_revoked_or_unknown")
         with self._lock:
-            device = self._state["devices"].get(str(device_id))
+            device = self._state["devices"].get(device_id)
             if not device or device.get("revoked"):
                 raise PairingError("device_revoked_or_unknown")
-            supplied = _digest(credential) if isinstance(credential, str) else ""
+            supplied = _digest(credential)
             if not hmac.compare_digest(device["credential_hash"], supplied):
                 raise PairingError("device_credential_invalid")
             if required_capability is not None:
