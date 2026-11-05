@@ -126,3 +126,22 @@ The Render build command compiles the Python modules and runs `test_jarvis_tool_
 ## Planned integration areas
 
 Web search, browser automation, document/OCR/PDF processing, speech input/output, image/media generation, Office integrations, GitHub coding workflows, and mobile/desktop device actions need separate adapters, provider credentials or runtimes, and feature-specific permission checks. They are not claimed as active merely because they appear on this roadmap.
+
+
+## Consent-based device pairing API (foundation)
+
+The cloud gateway now exposes a **single-owner** device-pairing flow protected by the existing `JARVIS_API_TOKEN` owner bearer token. This is pairing and device inventory only; it does **not** execute commands, control screens, read/write clipboard or files, or launch apps.
+
+- `POST /api/devices/pairing-code` — owner-authenticated. Body:
+  `{"requested_capabilities":["app_launch","ui_automation"],"approved_capabilities":["app_launch"]}`.
+  The server returns a one-use code valid for five minutes by default. Only the owner's approved subset is granted.
+- `POST /api/devices/pair` — device exchange; no owner token, but requires the one-use code, Android/Windows platform, and is rate-limited by client IP. The device credential is returned once; store it securely on the device.
+- `GET /api/devices` — owner-authenticated device inventory. Credentials and credential hashes are never returned.
+- `POST /api/devices/revoke` — owner-authenticated. Body: `{"device_id":"..." }`; revocation clears the credential hash and all capabilities.
+
+Example pairing exchange body:
+`{"code":"ONEUSECODE","name":"My Android","platform":"android"}`
+
+**Storage warning:** without `JARVIS_DEVICE_REGISTRY_PATH`, the registry is process-local and is lost on service restart. Set that variable only to a private file path on durable storage (for example, a properly secured persistent disk). The current Render free service configuration does not attach a persistent disk. This registry is single-owner because the gateway currently uses one shared API bearer token; it is not a multi-user account system.
+
+**Not yet implemented:** Android/Windows companion agents, device-authenticated command channel, UI/screen/clipboard/file/media operations, approval prompts in the app, pause/cancel controls, and real-device validation. Never treat pairing success as proof of remote control.
