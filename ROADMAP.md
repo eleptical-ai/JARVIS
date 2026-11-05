@@ -1,5 +1,16 @@
 # JARVIS Roadmap
 
+## Current verified snapshot — 2026-11-05
+
+- Current `main`: `c73f05191434982d68f486380b7c5a598b714a5f`. Latest scheduled main Eleptical CI [41916325206](https://github.com/vivekshende812/JARVIS/actions/runs/41916325206) and knowledge refresh [41915396209](https://github.com/vivekshende812/JARVIS/actions/runs/41915396209) passed.
+- Main live smoke [41908156313](https://github.com/vivekshende812/JARVIS/actions/runs/41908156313) failed: health HTTP 200, but hosted `/api/public-chat` returned HTTP 502 `AI_PROVIDER_HTTP_503` on all three attempts. Main remains exposed to scheduled hosted requests until PR #57 or an equivalent guard is reviewed and merged. No hosted request was initiated by this audit.
+- PR #57 is open, non-draft and unreviewed; head `b407c76c3f1ea946fa972c0828fb2199c0a6ac64`, 12 ahead / 0 behind. Its health-only default and mocked tests are CI-verified, but not active on main.
+- PR #61 code/test head `cb78be8931d6ee64eae421078f7d69e11731bc45`, 11 ahead / 0 behind. Eleptical 61 tests, JARVIS 146 + 4 AI Council, Python/Excel 49 and Gitleaks passed in runs [41967317291](https://github.com/vivekshende812/JARVIS/actions/runs/41967317291), [41967317293](https://github.com/vivekshende812/JARVIS/actions/runs/41967317293), [41967317292](https://github.com/vivekshende812/JARVIS/actions/runs/41967317292), and [41967317289](https://github.com/vivekshende812/JARVIS/actions/runs/41967317289). CodeQL was still in progress at this update; repository code-scanning upload is disabled.
+- The dataset auditor now preserves bounded provenance/license summaries for exact duplicate prompt/response rows and rejects duplicates carrying conflicting license identifiers. This prevents the audit report from silently omitting a source/license record.
+- Task-engine positive conditional CI is verified in stacked PR #44 [run 40854335466](https://github.com/vivekshende812/JARVIS/actions/runs/40854335466): 150 JARVIS + 4 AI Council tests, including task-engine, API and worker suites. PR #44 remains 38 ahead / 74 behind main; task engine is not integrated into main.
+- AppDeploy ready snapshot `1793768717244`, QA frontend/network/backend errors zero; backend secrets empty. Render remains unverified because workspace confirmation is required. Android/Windows release assets are from 28 October and device tests are pending.
+- No separate Eleptical repository, reviewed licensed training corpus, trained weights, free GPU runner, or held-out evaluation is verified.
+
 
 ## Current verified snapshot — 2026-11-04
 

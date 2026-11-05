@@ -1,6 +1,6 @@
 # JARVIS Security Notes
 
-Updated: 25 October 2026
+Updated: 5 November 2026
 
 This file records code-level hardening and remaining release risks. Passing automated tests is not a substitute for a full penetration test or a live deployment review.
 
@@ -61,3 +61,11 @@ The dataset-audit branch `security/eleptical-dataset-bounds-mainline-2026-11-04`
 - Draft PR #59 adds cross-platform worker-manifest path validation and passed 60 Eleptical CPU tests plus Gitleaks and CodeQL analysis. CodeQL SARIF was retained only on the ephemeral runner because repository code scanning is disabled; no persistent code-scanning report was created.
 - Draft PR #57's health-only smoke guard passed JARVIS 147 + 4 AI Council tests, Python/Excel 49 tests, Eleptical 59 tests, Gitleaks and CodeQL analysis. The opt-in variable remains an operator attestation, not independent billing proof.
 - Current `main` still runs a hosted `/api/public-chat` request in its scheduled smoke workflow. Run [41711437972](https://github.com/vivekshende812/JARVIS/actions/runs/41711437972) failed with HTTP 502 `AI_PROVIDER_ERROR_TimeoutError` after HTTP 200 health. Do not rerun the hosted request until no-charge eligibility and quota are independently verified.
+
+
+## 5 November 2026 — dataset provenance and license consistency
+
+- The dataset auditor previously removed exact duplicate prompt/response rows before collecting the provenance/license summary. That could omit a second source record, and could conceal that identical content appeared under conflicting license identifiers.
+- PR #61 now records bounded provenance/license pairs from every validated source row, including exact duplicates, and rejects duplicate prompt/response content when the license identifier differs. It reports the validated source-row count separately from unique training examples.
+- Regression coverage verifies preservation of an additional source record and rejection of conflicting licenses before output files are created. Code/test head `cb78be8931d6ee64eae421078f7d69e11731bc45`; Eleptical CPU 61 tests, JARVIS 146 + 4 AI Council, Python/Excel 49, and Gitleaks passed. CodeQL was still running at this update. The change is not active on main until PR #61 is reviewed and merged.
+- Main live smoke [41908156313](https://github.com/vivekshende812/JARVIS/actions/runs/41908156313) returned health HTTP 200 but hosted chat HTTP 502 `AI_PROVIDER_HTTP_503` after three attempts. Do not rerun hosted chat without independent no-charge and quota verification. PR #57's health-only guard is not merged.

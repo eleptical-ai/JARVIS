@@ -1,5 +1,16 @@
 # JARVIS Completion Tasks
 
+## Latest audit — 2026-11-05
+
+- [x] Current `main` remains `c73f05191434982d68f486380b7c5a598b714a5f`. Latest scheduled main Eleptical CI [41916325206](https://github.com/vivekshende812/JARVIS/actions/runs/41916325206) and knowledge refresh [41915396209](https://github.com/vivekshende812/JARVIS/actions/runs/41915396209) passed.
+- [ ] Main live smoke [41908156313](https://github.com/vivekshende812/JARVIS/actions/runs/41908156313) failed after health returned HTTP 200; `/api/public-chat` returned HTTP 502 `AI_PROVIDER_HTTP_503` on all three attempts. The scheduled main workflow still sends a hosted request. Do not rerun it until provider/model no-charge eligibility and quota are independently verified.
+- [x] PR #57 [health-only smoke guard](https://github.com/vivekshende812/JARVIS/pull/57), head `b407c76c3f1ea946fa972c0828fb2199c0a6ac64`, is 12 commits ahead / 0 behind main. JARVIS 147 + 4 AI Council, Python/Excel 49, Eleptical 59, Gitleaks and CodeQL analysis passed. It is open, non-draft, unreviewed and unmerged; the safety change is not active on main.
+- [x] PR #61 [Eleptical dataset audit bounds](https://github.com/vivekshende812/JARVIS/pull/61), code/test head `cb78be8931d6ee64eae421078f7d69e11731bc45`, is 11 commits ahead / 0 behind main. The follow-up preserves all bounded provenance/license pairs across exact duplicate prompt/response rows and rejects duplicate content with conflicting license identifiers. Eleptical CI [41967317291](https://github.com/vivekshende812/JARVIS/actions/runs/41967317291) passed 61 tests; JARVIS [41967317293](https://github.com/vivekshende812/JARVIS/actions/runs/41967317293) passed 146 + 4 AI Council tests; Python/Excel [41967317292](https://github.com/vivekshende812/JARVIS/actions/runs/41967317292) passed 49 tests; Gitleaks [41967317289](https://github.com/vivekshende812/JARVIS/actions/runs/41967317289) passed with no leaks. CodeQL analysis was still running at this documentation update; SARIF upload is unavailable because repository code scanning is not enabled.
+- [x] Task-engine positive conditional path remains verified on stacked PR #44: [run 40854335466](https://github.com/vivekshende812/JARVIS/actions/runs/40854335466) passed 150 JARVIS + 4 AI Council tests and executed task-engine, task-API, and worker suites. PR #44 is 38 commits ahead / 74 behind main and is not integrated; task-engine files remain absent from main.
+- [ ] AppDeploy reports ready at snapshot `1793768717244`, with zero QA frontend/network/backend errors, but backend secret names remain empty; live AI inference is not verified. Render inspection remains blocked because a workspace must be explicitly confirmed before service/deploy/log calls.
+- [ ] No separate Eleptical repository was found among the three accessible owner repositories. No reviewed licensed fine-tuning corpus, trained weights, free GPU runner, or held-out evaluation is verified.
+- [ ] Client release assets remain the 28 October debug Android APK and unsigned Windows x64 EXE with SHA-256 sidecars; device tests remain unverified.
+
 
 ## Latest audit — 2026-11-04
 
