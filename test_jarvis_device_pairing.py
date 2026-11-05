@@ -22,9 +22,8 @@ class DevicePairingTests(unittest.TestCase):
             self.registry.pair_device(issued["code"], "Again", "android")
 
     def test_unrequested_capability_cannot_be_granted(self):
-        issued = self.registry.create_pairing_code(["app_launch"], approved_capabilities=["app_launch"])
         with self.assertRaisesRegex(PairingError, "capability_not_requested"):
-            self.registry.pair_device(issued["code"], "Laptop", "windows")
+            self.registry.create_pairing_code(["app_launch"], approved_capabilities=["clipboard_read"])
 
     def test_pairing_client_cannot_grant_itself_unapproved_capabilities(self):
         issued = self.registry.create_pairing_code(
@@ -67,8 +66,7 @@ class DevicePairingTests(unittest.TestCase):
             path = Path(directory) / "devices.json"
             registry = DevicePairingRegistry(path)
             issued = registry.create_pairing_code(["media_control"], approved_capabilities=["media_control"])
-            paired = registry.pair_device(issued["code"], "Phone", "android",
-                                          approved_capabilities=["media_control"])
+            paired = registry.pair_device(issued["code"], "Phone", "android")
             raw = path.read_text(encoding="utf-8")
             self.assertNotIn(paired["credential"], raw)
             restored = DevicePairingRegistry(path)
