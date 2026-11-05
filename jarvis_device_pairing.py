@@ -24,7 +24,7 @@ SUPPORTED_CAPABILITIES = frozenset({
 })
 _CODE_TTL_SECONDS = 300
 _MAX_DEVICES = 25
-_NAME_RE = re.compile(r"^[^\\x00-\\x1f\\x7f]{1,80}$")
+_NAME_RE = re.compile(r"^[^\x00-\x1f\x7f]{1,80}$")
 
 
 class PairingError(ValueError):
