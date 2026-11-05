@@ -259,5 +259,82 @@ class CloudApiTests(unittest.TestCase):
         self.assertEqual(data["error"], "invalid_tool_arguments")
 
 
+    def test_device_management_requires_owner_token(self):
+        status, data = self.request("GET", "/api/devices")
+        self.assertEqual(status, 401)
+        self.assertEqual(data["error"], "unauthorized")
+        status, data = self.request(
+            "POST", "/api/devices/pairing-code",
+            {"requested_capabilities": ["app_launch"], "approved_capabilities": ["app_launch"]},
+        )
+        self.assertEqual(status, 401)
+
+    def test_owner_approved_device_pairing_list_and_revoke(self):
+        original = jarvis_cloud.DEVICE_REGISTRY
+        jarvis_cloud.DEVICE_REGISTRY = jarvis_cloud.device_pairing.DevicePairingRegistry()
+        try:
+            status, issued = self.request(
+                "POST", "/api/devices/pairing-code",
+                {"requested_capabilities": ["app_launch", "clipboard_read"],
+                 "approved_capabilities": ["app_launch"]},
+                token="test-token-only",
+            )
+            self.assertEqual(status, 201)
+            self.assertEqual(issued["requested_capabilities"], ["app_launch", "clipboard_read"])
+
+            # Pair exchange is the only unauthenticated device endpoint; the one-use
+            # short-lived code is the proof, and capabilities stay owner-approved.
+            status, paired = self.request(
+                "POST", "/api/devices/pair",
+                {"code": issued["code"], "name": "Test Android", "platform": "android"},
+            )
+            self.assertEqual(status, 201)
+            self.assertEqual(paired["capabilities"], ["app_launch"])
+            self.assertTrue(paired["credential"])
+
+            status, listing = self.request("GET", "/api/devices", token="test-token-only")
+            self.assertEqual(status, 200)
+            self.assertEqual(len(listing["devices"]), 1)
+            self.assertNotIn("credential", listing["devices"][0])
+            self.assertNotIn("credential_hash", listing["devices"][0])
+
+            status, revoked = self.request(
+                "POST", "/api/devices/revoke", {"device_id": paired["device_id"]},
+                token="test-token-only",
+            )
+            self.assertEqual(status, 200)
+            self.assertTrue(revoked["device"]["revoked"])
+            self.assertEqual(revoked["device"]["capabilities"], [])
+        finally:
+            jarvis_cloud.DEVICE_REGISTRY = original
+
+    def test_device_pairing_rejects_reuse_and_client_cannot_self_grant(self):
+        original = jarvis_cloud.DEVICE_REGISTRY
+        jarvis_cloud.DEVICE_REGISTRY = jarvis_cloud.device_pairing.DevicePairingRegistry()
+        try:
+            status, issued = self.request(
+                "POST", "/api/devices/pairing-code",
+                {"requested_capabilities": ["app_launch", "clipboard_read"],
+                 "approved_capabilities": ["app_launch"]},
+                token="test-token-only",
+            )
+            self.assertEqual(status, 201)
+            status, paired = self.request(
+                "POST", "/api/devices/pair",
+                {"code": issued["code"], "name": "Laptop", "platform": "windows",
+                 "capabilities": ["clipboard_read"]},
+            )
+            self.assertEqual(status, 201)
+            self.assertEqual(paired["capabilities"], ["app_launch"])
+            status, reused = self.request(
+                "POST", "/api/devices/pair",
+                {"code": issued["code"], "name": "Second", "platform": "windows"},
+            )
+            self.assertEqual(status, 400)
+            self.assertIn("expired_or_invalid", reused["error"])
+        finally:
+            jarvis_cloud.DEVICE_REGISTRY = original
+
+
 if __name__ == "__main__":
     unittest.main()
