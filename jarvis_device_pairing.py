@@ -104,9 +104,13 @@ class DevicePairingRegistry:
             if os.path.exists(temp_name):
                 os.unlink(temp_name)
 
-    def create_pairing_code(self, requested_capabilities: list[str] | None = None) -> dict:
-        """Create a one-use, short-lived code. Owner must share it with the device."""
+    def create_pairing_code(self, requested_capabilities: list[str] | None = None,
+                           approved_capabilities: list[str] | None = None) -> dict:
+        """Create a one-use code with owner-approved capabilities fixed before pairing."""
         capabilities = _valid_capabilities(requested_capabilities or [])
+        approved = _valid_capabilities(approved_capabilities or [])
+        if not set(approved).issubset(capabilities):
+            raise PairingError("capability_not_requested")
         with self._lock:
             now = self._clock()
             self._state["pairings"] = {
@@ -120,13 +124,13 @@ class DevicePairingRegistry:
             self._state["pairings"][_digest(code)] = {
                 "expires_at": now + self._code_ttl,
                 "requested_capabilities": capabilities,
+                "approved_capabilities": approved,
             }
             self._save()
             return {"code": code, "expires_in": self._code_ttl,
                     "requested_capabilities": capabilities}
 
-    def pair_device(self, code: str, name: str, platform: str,
-                    approved_capabilities: list[str] | None = None) -> dict:
+    def pair_device(self, code: str, name: str, platform: str) -> dict:
         """Consume a pairing code once; capabilities require an explicit owner grant."""
         if not isinstance(code, str) or not re.fullmatch(r"[A-Z0-9]{6,8}", code.strip().upper()):
             raise PairingError("pairing_code_invalid")
@@ -134,7 +138,6 @@ class DevicePairingRegistry:
         platform = platform.lower() if isinstance(platform, str) else ""
         if platform not in SUPPORTED_PLATFORMS:
             raise PairingError("platform_unsupported")
-        approved = _valid_capabilities(approved_capabilities or [])
         with self._lock:
             key = _digest(code.strip().upper())
             pairing = self._state["pairings"].get(key)
@@ -142,9 +145,9 @@ class DevicePairingRegistry:
                 self._state["pairings"].pop(key, None)
                 self._save()
                 raise PairingError("pairing_code_expired_or_invalid")
-            requested = set(pairing["requested_capabilities"])
-            if not set(approved).issubset(requested):
-                raise PairingError("capability_not_requested")
+            # Device clients cannot grant themselves permissions. Use only the
+            # owner-approved capability set captured when the code was created.
+            approved = list(pairing.get("approved_capabilities", []))
             if len(self._state["devices"]) >= _MAX_DEVICES:
                 raise PairingError("device_limit_reached")
             credential = secrets.token_urlsafe(32)
