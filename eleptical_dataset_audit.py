@@ -41,8 +41,12 @@ def audit_split(source: Path, output_dir: Path, *, eval_fraction: float = 0.1, s
     if any((output_root / name).resolve() == source_resolved for name in output_names):
         raise ValueError("Output paths must not overwrite the source dataset")
 
-    rows, seen, duplicates = [], set(), 0
+    rows, seen, duplicates = [], {}, 0
     errors, error_count = [], 0
+    provenance_records = []
+    provenance_seen = set()
+    provenance_truncated = False
+    reviewed_source_rows = 0
 
     def record_error(line_no: int, code: str) -> None:
         nonlocal error_count
@@ -105,14 +109,25 @@ def audit_split(source: Path, output_dir: Path, *, eval_fraction: float = 0.1, s
                 record_error(line_no, "provenance_or_license_too_long")
                 continue
 
+            reviewed_source_rows += 1
+            provenance_pair = (provenance.strip(), license_name.strip())
+            if provenance_pair not in provenance_seen:
+                if len(provenance_records) < MAX_PROVENANCE_LICENSE_RECORDS:
+                    provenance_seen.add(provenance_pair)
+                    provenance_records.append({"provenance": provenance_pair[0], "license": provenance_pair[1]})
+                else:
+                    provenance_truncated = True
+
             canonical = json.dumps([prompt.strip(), response.strip()], ensure_ascii=False, separators=(",", ":"))
             digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
             if digest in seen:
                 duplicates += 1
+                if seen[digest] != license_name.strip():
+                    record_error(line_no, "duplicate_prompt_response_has_conflicting_license")
                 continue
             if len(rows) >= MAX_EXAMPLES:
                 raise ValueError(f"Dataset exceeds the {MAX_EXAMPLES}-unique-example limit")
-            seen.add(digest)
+            seen[digest] = license_name.strip()
             rows.append({
                 "messages": [
                     {"role": "user", "content": prompt.strip()},
@@ -147,20 +162,6 @@ def audit_split(source: Path, output_dir: Path, *, eval_fraction: float = 0.1, s
     eval_rows = [row for group in groups[:eval_group_count] for row in group]
     train_rows = [row for group in groups[eval_group_count:] for row in group]
 
-    # Keep the provenance summary bounded even when the dataset has many distinct sources.
-    provenance_records = []
-    provenance_seen = set()
-    provenance_truncated = False
-    for row in rows:
-        pair = (row["provenance"], row["license"])
-        if pair in provenance_seen:
-            continue
-        if len(provenance_records) >= MAX_PROVENANCE_LICENSE_RECORDS:
-            provenance_truncated = True
-            break
-        provenance_seen.add(pair)
-        provenance_records.append({"provenance": pair[0], "license": pair[1]})
-
     output_dir.mkdir(parents=True, exist_ok=True)
     for name, subset in (("train.jsonl", train_rows), ("eval.jsonl", eval_rows)):
         with (output_dir / name).open("w", encoding="utf-8") as stream:
@@ -178,7 +179,9 @@ def audit_split(source: Path, output_dir: Path, *, eval_fraction: float = 0.1, s
         "random_seed": seed,
         "provenance_license_records": provenance_records,
         "provenance_license_records_truncated": provenance_truncated,
+        "provenance_license_scope": "all validated source rows, including exact prompt/response duplicates",
         "provenance_license_examples": len(rows),
+        "reviewed_source_rows": reviewed_source_rows,
         "limits": {
             "source_bytes": MAX_SOURCE_BYTES,
             "line_bytes": MAX_LINE_BYTES,

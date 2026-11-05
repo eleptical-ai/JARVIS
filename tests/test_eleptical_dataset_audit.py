@@ -9,11 +9,17 @@ class DatasetAuditTests(unittest.TestCase):
             rows=[]
             for i in range(10):
                 rows.append({"prompt":f"question {i}","response":f"answer {i}","provenance":f"internal-reviewed-set#{i}","license":"CC0-1.0"})
-            rows.append(rows[0])
+            duplicate = dict(rows[0])
+            duplicate["provenance"] = "additional-reviewed-source"
+            rows.append(duplicate)
             source.write_text("".join(json.dumps(x)+"\n" for x in rows),encoding="utf-8")
             report=audit_split(source,out,min_examples=10)
             self.assertEqual(report["unique_examples"],10)
             self.assertEqual(report["duplicate_examples_removed"],1)
+            self.assertEqual(report["reviewed_source_rows"],11)
+            provenance_pairs = {(item["provenance"], item["license"]) for item in report["provenance_license_records"]}
+            self.assertIn((rows[0]["provenance"], rows[0]["license"]), provenance_pairs)
+            self.assertIn(("additional-reviewed-source", rows[0]["license"]), provenance_pairs)
             self.assertTrue((out/"train.jsonl").exists())
             self.assertTrue((out/"eval.jsonl").exists())
             self.assertTrue((out/"audit-report.json").exists())
@@ -35,6 +41,22 @@ class DatasetAuditTests(unittest.TestCase):
             normalize = lambda value: " ".join(value.casefold().split())
             self.assertFalse({normalize(p) for p in train} & {normalize(p) for p in evaluation})
             self.assertEqual(report["unique_prompt_groups"], 10)
+
+    def test_rejects_duplicate_content_with_conflicting_license(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); source = root / "input.jsonl"; out = root / "out"
+            rows = [
+                {"prompt": f"question {i}", "response": f"answer {i}",
+                 "provenance": f"reviewed#{i}", "license": "CC0-1.0"}
+                for i in range(10)
+            ]
+            conflicting = dict(rows[0])
+            conflicting["license"] = "License-Conflict"
+            rows.append(conflicting)
+            source.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "duplicate_prompt_response_has_conflicting_license"):
+                audit_split(source, out, min_examples=10)
+            self.assertFalse(out.exists())
 
     def test_rejects_missing_provenance(self):
         with tempfile.TemporaryDirectory() as tmp:
