@@ -1,6 +1,18 @@
 # JARVIS Completion Tasks
 
-Last audited: 2026-10-28. This checklist records evidence-backed status only; it is not a claim that JARVIS is production-complete.
+## Current verified snapshot — 2026-11-06
+
+- Current `main` head: `f5b84fde7621ab00fe52055b4ec0a8545861c4eb` (Android minSdk 24 compatibility update).
+- Latest main JARVIS tests [42157896220](https://github.com/vivekshende812/JARVIS/actions/runs/42157896220), Python/Excel [42157896274](https://github.com/vivekshende812/JARVIS/actions/runs/42157896274), and security scans [42157896237](https://github.com/vivekshende812/JARVIS/actions/runs/42157896237) completed successfully. The client build [42157896193](https://github.com/vivekshende812/JARVIS/actions/runs/42157896193) failed only in the Android job; Windows EXE packaging succeeded.
+- Android build diagnosis is confirmed from job logs: run [42157661266](https://github.com/vivekshende812/JARVIS/actions/runs/42157661266) failed because LiteRT-LM 0.16.1 requires minSdk 24 while the project was at 23; main commit `f5b84fd` raised minSdk to 24. The next run [42157896274](https://github.com/vivekshende812/JARVIS/actions/runs/42157896274) reached Kotlin compilation and failed because Java compilation targeted 1.8 while Kotlin targeted 17.
+- Draft PR [#66](https://github.com/vivekshende812/JARVIS/pull/66), branch `fix/android-jvm-target-and-pr-build-2026-11-06`, adds Java 17 compile compatibility and a read-only Android PR build/package/signature validation workflow. Head at creation: `57d9d165dd8b7320cd79aedde156eee49914f1d5`. **Status: implemented, CI verification pending; do not call APK fixed until the Android PR workflow succeeds.**
+- The Qwen3 0.6B INT4 on-device offline chat was merged through PR [#65](https://github.com/vivekshende812/JARVIS/pull/65). `OfflineAiActivity.kt` downloads an approximately 347 MB model on first use; the model is not bundled in the APK. The implementation uses LiteRT-LM CPU inference after download. This is implemented but Android build/device runtime is not yet verified. It is offline AI chat, not proof that every file/tool feature works offline.
+- Current main live smoke workflow still calls hosted `/api/public-chat`; PR #57's health-only default is not merged. No hosted AI request was initiated in this audit.
+- AppDeploy reports ready at snapshot `1793768717244`, with zero QA frontend/network/backend errors; backend secret names are empty. This does not prove live inference. Render inspection remains blocked because no workspace is selected; no workspace was guessed.
+- Repository search still shows only `desktop-tutorial`, `Sigma-Web-Dev-course`, and `JARVIS`; no separate Eleptical repository is available. Eleptical remains inside JARVIS. No trained weights or verified free GPU runner are established.
+- GitHub reports main branch protection disabled (`protected=false`). No branch settings were changed. No external Codex/Gemini CLI or coding-agent integration was exposed or invoked.
+
+Last audited: 2026-11-06. This checklist records evidence-backed status only; it is not a claim that JARVIS is production-complete.
 
 ## P0 — Release blockers
 
