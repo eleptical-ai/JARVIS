@@ -43,3 +43,19 @@ jobs:
           unzip -t "$apk" >/dev/null
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" | grep -F "package: name='com.vivekshende.jarvis'"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"
+      - name: Prepare APK checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          cp android/app/build/outputs/apk/debug/app-debug.apk release-assets/jarvis-android-debug.apk
+          (cd release-assets && sha256sum jarvis-android-debug.apk > jarvis-android-debug.apk.sha256 && sha256sum -c jarvis-android-debug.apk.sha256)
+      - name: Upload installable APK and checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: JARVIS-Android-debug-APK
+          path: |
+            release-assets/jarvis-android-debug.apk
+            release-assets/jarvis-android-debug.apk.sha256
+          if-no-files-found: error
+          retention-days: 14
