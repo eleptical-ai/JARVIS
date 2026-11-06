@@ -1,6 +1,6 @@
 # JARVIS Security Notes
 
-Updated: 25 October 2026
+Updated: 5 November 2026
 
 This file records code-level hardening and remaining release risks. Passing automated tests is not a substitute for a full penetration test or a live deployment review.
 
@@ -49,3 +49,23 @@ These changes are on a review branch and are not active in the production deploy
 - Authenticated API routes now have a per-client, per-process request limit (120 requests per 60 seconds by default); multi-instance production still needs a shared edge/WAF limiter.
 - The Windows local launcher generates a fresh random API token at each start instead of using a fixed known token.
 - Gitleaks has exact-value allowlist entries only for synthetic redaction-test strings and old local-only placeholder values; no broad path exclusions are used.
+
+## 4 November 2026 — proposed Eleptical dataset audit resource limits
+
+The dataset-audit branch `security/eleptical-dataset-bounds-mainline-2026-11-04` adds a 50 MiB source cap, 80,000-byte bounded line reads, a 50,000 unique-example cap, capped diagnostics and provenance/license summaries, invalid UTF-8 rejection, and resolved-path checks that prevent the output files from overwriting the input dataset. The validator also rejects boolean values for the integer `min_examples` option.
+
+**Status:** implemented and CI-tested in draft [PR #61](https://github.com/vivekshende812/JARVIS/pull/61), head `f1e6bf80fc63c4aac52f825d316189702349e2fb`. Eleptical CPU 60 tests passed [41769101577](https://github.com/vivekshende812/JARVIS/actions/runs/41769101577), Gitleaks passed in [41769101664](https://github.com/vivekshende812/JARVIS/actions/runs/41769101664), and CodeQL was still running at this update. The change is not active on `main` until reviewed and merged. It does not establish reviewed data, legal training permission, model training, or trained weights.
+
+## 4 November 2026 — worker manifest and live-smoke review
+
+- Draft PR #59 adds cross-platform worker-manifest path validation and passed 60 Eleptical CPU tests plus Gitleaks and CodeQL analysis. CodeQL SARIF was retained only on the ephemeral runner because repository code scanning is disabled; no persistent code-scanning report was created.
+- Draft PR #57's health-only smoke guard passed JARVIS 147 + 4 AI Council tests, Python/Excel 49 tests, Eleptical 59 tests, Gitleaks and CodeQL analysis. The opt-in variable remains an operator attestation, not independent billing proof.
+- Current `main` still runs a hosted `/api/public-chat` request in its scheduled smoke workflow. Run [41711437972](https://github.com/vivekshende812/JARVIS/actions/runs/41711437972) failed with HTTP 502 `AI_PROVIDER_ERROR_TimeoutError` after HTTP 200 health. Do not rerun the hosted request until no-charge eligibility and quota are independently verified.
+
+
+## 5 November 2026 — dataset provenance and license consistency
+
+- The dataset auditor previously removed exact duplicate prompt/response rows before collecting the provenance/license summary. That could omit a second source record, and could conceal that identical content appeared under conflicting license identifiers.
+- PR #61 now records bounded provenance/license pairs from every validated source row, including exact duplicates, and rejects duplicate prompt/response content when the license identifier differs. It reports the validated source-row count separately from unique training examples.
+- Regression coverage verifies preservation of an additional source record and rejection of conflicting licenses before output files are created. Code/test head `cb78be8931d6ee64eae421078f7d69e11731bc45`; Eleptical CPU 61 tests, JARVIS 146 + 4 AI Council, Python/Excel 49, and Gitleaks passed. CodeQL was still running at this update. The change is not active on main until PR #61 is reviewed and merged.
+- Main live smoke [41908156313](https://github.com/vivekshende812/JARVIS/actions/runs/41908156313) returned health HTTP 200 but hosted chat HTTP 502 `AI_PROVIDER_HTTP_503` after three attempts. Do not rerun hosted chat without independent no-charge and quota verification. PR #57's health-only guard is not merged.
