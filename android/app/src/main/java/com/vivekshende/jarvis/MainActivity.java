@@ -54,7 +54,7 @@ public class MainActivity extends Activity {
     }
 
     private Button button(String label, Runnable action) {
-        Button b = new Button(this); b.setText(label); b.setTextAllCaps(false);
+        Button b = new Button(this); b.setText(label); b.setAllCaps(false);
         b.setTextSize(14); b.setTextColor(Color.WHITE); b.setTypeface(null, 1);
         b.setMinHeight(dp(48)); b.setPadding(dp(16), dp(10), dp(16), dp(10));
         b.setBackground(shape(Color.rgb(24, 73, 120), 14, Color.rgb(42, 112, 170)));
