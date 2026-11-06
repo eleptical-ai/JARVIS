@@ -1,5 +1,16 @@
 # JARVIS Roadmap
 
+## Current verified snapshot — 2026-11-06
+
+- Current `main`: `f5b84fde7621ab00fe52055b4ec0a8545861c4eb`.
+- JARVIS tests [42157896220](https://github.com/vivekshende812/JARVIS/actions/runs/42157896220), Python/Excel [42157896274](https://github.com/vivekshende812/JARVIS/actions/runs/42157896274), and security scans [42157896237](https://github.com/vivekshende812/JARVIS/actions/runs/42157896237) passed. The Windows EXE job passed, but Android APK compilation failed.
+- The first Android failure was the LiteRT-LM minimum SDK requirement (23 versus required 24); main commit `f5b84fd` raised `minSdk` to 24. The subsequent build exposed a second exact failure: Java target 1.8 versus Kotlin target 17.
+- Draft [PR #66](https://github.com/vivekshende812/JARVIS/pull/66) aligns Java/Kotlin targets at 17 and adds a read-only Android PR build workflow. Head `57d9d165dd8b7320cd79aedde156eee49914f1d5`. CI result is pending; no successful APK is claimed.
+- [PR #65](https://github.com/vivekshende812/JARVIS/pull/65) is merged and adds Qwen3 0.6B INT4 on-device chat via LiteRT-LM. The model is downloaded on first use (approximately 347 MB), not bundled. Runtime and device tests remain pending; this is not full offline-tool parity.
+- Main's scheduled live smoke still invokes hosted AI chat after health checks. Health-only protection in PR #57 remains unmerged; no hosted AI request was initiated during this audit.
+- AppDeploy ready snapshot: `1793768717244`, zero QA frontend/network/backend errors, no backend secrets. Live AI inference remains unverified. Render remains unverified because workspace selection is required.
+- Main branch protection is disabled (`protected=false`); not changed in this run. No separate Eleptical repository or trained weights were found. No external coding agent/CLI was available.
+
 This roadmap tracks completion evidence, not just implementation. A checked item means the stated work has been completed; deployment and device checks remain separate.
 
 ## Current verified snapshot — 2026-10-22
