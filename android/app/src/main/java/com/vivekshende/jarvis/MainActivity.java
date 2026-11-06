@@ -153,7 +153,7 @@ public class MainActivity extends Activity {
         LinearLayout stateText = new LinearLayout(this); stateText.setOrientation(LinearLayout.VERTICAL);
         TextView stateTitle = text("OFFLINE MODE", 13, Color.WHITE); stateTitle.setTypeface(null, 1);
         stateText.addView(stateTitle);
-        stateText.addView(text("No local AI model is bundled yet. Cloud AI works when connected.", 12, Color.rgb(174,190,211)));
+        stateText.addView(text("Download Qwen3 0.6B once, then chat offline without internet.", 12, Color.rgb(174,190,211)));
         LinearLayout.LayoutParams stp = new LinearLayout.LayoutParams(0, -2, 1);
         stp.leftMargin = dp(10); state.addView(stateText, stp);
         Button online = button("Go Online", this::showOnline);
@@ -163,6 +163,7 @@ public class MainActivity extends Activity {
         TextView toolsTitle = text("QUICK TOOLS", 12, Color.rgb(88,190,255));
         toolsTitle.setTypeface(null, 1); toolsTitle.setPadding(dp(2), dp(4), 0, dp(10));
         content.addView(toolsTitle);
+        addSection("🧠  Offline AI Chat", "Download the compact Qwen3 model once. After setup, ask questions and chat without internet.", () -> startActivity(new Intent(this, OfflineAiActivity.class)), "Open Offline AI");
         addSection("📁  Files & Documents", "Open and edit plain-text files. Open PDF and Office documents in a compatible app.", this::pickText, "Open text file");
         addSection("🎬  Media Player", "Play audio and video stored on your phone using Android-supported formats.", this::pickMedia, "Choose media");
         addSection("📝  Create a Note", "Write a note and save it as a text file on your device.", this::newText, "Create new note");
@@ -172,7 +173,7 @@ public class MainActivity extends Activity {
         note.addView(text("WHAT WORKS OFFLINE", 13, Color.WHITE));
         note.addView(text("Text file editing and local media playback. PDF / Office viewing depends on compatible apps installed on your phone.", 12, Color.rgb(174,190,211)));
         note.addView(text("WHAT NEEDS INTERNET", 13, Color.WHITE));
-        note.addView(text("AI chat, web research and cloud integrations. This APK does not currently include an on-device AI model.", 12, Color.rgb(174,190,211)));
+        note.addView(text("Cloud AI and web research need internet. Offline AI works after the Qwen3 model is downloaded once.", 12, Color.rgb(174,190,211)));
         content.addView(note);
     }
     private void showOnline() {
