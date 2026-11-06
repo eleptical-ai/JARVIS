@@ -1,6 +1,56 @@
 # JARVIS Completion Tasks
 
-Last audited: 2026-10-28. This checklist records evidence-backed status only; it is not a claim that JARVIS is production-complete.
+## Current verification snapshot — 2026-11-01 (automation audit)
+
+- Current `main` head remains `2df5519d0af6d98d48772ca5cc3fef0c3e083736`. The latest observed main runs failed: live smoke [41227341668](https://github.com/vivekshende812/JARVIS/actions/runs/41227341668), continuous knowledge refresh [41216278603](https://github.com/vivekshende812/JARVIS/actions/runs/41216278603), and Eleptical CPU/readiness [41214881529](https://github.com/vivekshende812/JARVIS/actions/runs/41214881529). Job-step summaries were empty and job-log downloads returned 404 `BlobNotFound`; exact causes are unverified. Do not infer a code regression from these runs.
+- Current-main `.github/workflows/live-cloud-smoke.yml` still runs `scripts/live_cloud_smoke.py` on schedule, manual dispatch, and selected pushes; the main-branch script still calls `/api/public-chat` after health checks. This automation did not initiate a hosted AI request. Keep the no-charge gate unmerged only as a review proposal until a human reviews it; do not enable its opt-in variable without independent no-charge/quota evidence.
+- Draft [PR #55](https://github.com/vivekshende812/JARVIS/pull/55) is based on current main, 10 commits ahead / 0 behind at code head `b89fd917f6a13214d3d28b5b645473497a8f9ad9`. Its failed checks were rerun because the first attempt's log blobs were unavailable. On the rerun of that same code head: JARVIS suite [41168065227](https://github.com/vivekshende812/JARVIS/actions/runs/41168065227) passed **129 tests + 4 AI Council tests**; Python/Excel [41168065269](https://github.com/vivekshende812/JARVIS/actions/runs/41168065269) passed **47 tests**; Eleptical CPU [41168065243](https://github.com/vivekshende812/JARVIS/actions/runs/41168065243) passed **52 tests**. These are GitHub Actions results, not local runs or live inference.
+- Security rerun [41168065200](https://github.com/vivekshende812/JARVIS/actions/runs/41168065200): Gitleaks passed; it scanned 814 commits and the working tree and reported no leaks. CodeQL analysis completed successfully in run [41168065200](https://github.com/vivekshende812/JARVIS/actions/runs/41168065200). However, GitHub code-scanning upload is unavailable because code scanning is not enabled for this private repository; SARIF remained on the ephemeral runner, so no persistent GitHub alert/report was created.
+- The JARVIS suite log confirms all six `test_live_cloud_smoke` mocked tests passed, including default health-only behavior with exactly one `/api/health` call and no `/api/public-chat` call. This is mocked regression evidence only.
+- AppDeploy `jarvis-zv7efv` reports ready at snapshot `1793378336287`, with zero frontend/network/backend QA errors. The backend secret list is empty. This is not proof of Render health or live AI inference.
+- Render workspace listing returns `My Workspace`; no workspace was selected in this non-interactive run. Render service/deploy/log/health data remains unverified and no Render settings were changed.
+- Accessible owner repositories remain `desktop-tutorial`, `Sigma-Web-Dev-course`, and `JARVIS`; no separate Eleptical repository was found. Eleptical remains within JARVIS. Its 52 CPU tests validate the existing pipeline; GPU training was skipped, reviewed/licensed fine-tuning data and a free GPU runner are not verified, and no trained weights are claimed.
+- Published releases include a debug APK and unsigned Windows EXE with SHA-256 sidecars (release created 2026-10-28), plus an Eleptical retrieval/knowledge snapshot (2026-10-27). Physical-device validation and model-weight evidence remain absent.
+- Existing daily development automation remains enabled; no duplicate schedule was created. Other monitors are separate. This periodic run is not a persistent 24/7 worker. No external Codex/Gemini CLI or coding-agent tool was exposed or invoked.
+
+| Feature | Status | Remaining work | Evidence / risk | Next action |
+|---|---|---|---|---|
+| Live-smoke cost boundary | Implemented and test-verified on PR #55; not merged | Human review and merge approval | Main still has the unguarded chat workflow until change is merged | Review PR #55; leave opt-in unset |
+| JARVIS regression suite | Verified on PR #55 code head | Re-run after later code changes | 129 + 4 tests passed in Actions | Keep required checks green |
+| Python/Excel | Verified on PR #55 code head | Continue regression coverage | 47 tests passed | Monitor CI |
+| Eleptical CPU evaluation | Verified on PR #55 code head | License review, held-out benchmark, free GPU runner | 52 CPU tests; GPU jobs skipped | Keep training gate closed |
+| Security scans | Partially verified | Await CodeQL result | Gitleaks passed; CodeQL in progress | Inspect SARIF/results |
+| Render deployment | Blocked | User must select workspace before service queries | No current deploy/log/health evidence | Re-audit after workspace access |
+| Live AI inference | Blocked/unverified | Verify provider, model, billing and quota without charges | AppDeploy secrets empty; no hosted request by this run | Keep smoke chat disabled by default |
+| Android/Windows E2E | Build artifacts exist; device validation not done | Test physical devices | Debug APK / unsigned EXE only | Validate target devices |
+| Persistent 24/7 worker | Not deployed | Verify free always-on hosting and monitoring | Daily automation is periodic only | Do not claim 24/7 |
+
+
+Last audited: 2026-11-01. This checklist records evidence-backed status only; it is not a claim that JARVIS is production-complete.
+
+## Current verification snapshot — 2026-10-31
+
+- Current default branch `main` head: `2df5519d0af6d98d48772ca5cc3fef0c3e083736` (Android home UI redesign).
+- Latest observed main-branch Actions runs on that SHA failed: live smoke [41110950690](https://github.com/vivekshende812/JARVIS/actions/runs/41110950690), continuous knowledge refresh [41092281114](https://github.com/vivekshende812/JARVIS/actions/runs/41092281114), client build [41091077007](https://github.com/vivekshende812/JARVIS/actions/runs/41091077007), security scans [41091076915](https://github.com/vivekshende812/JARVIS/actions/runs/41091076915), JARVIS tests [41091077349](https://github.com/vivekshende812/JARVIS/actions/runs/41091077349), and Python/Excel [41091077032](https://github.com/vivekshende812/JARVIS/actions/runs/41091077032). Job step summaries were unavailable and the job-log endpoint returned 404 `BlobNotFound`; exact failure causes are not established. Do not infer a code regression without logs.
+- The main live-smoke workflow still calls `/api/public-chat` on schedule and relevant main pushes. Latest scheduled run [41110950690](https://github.com/vivekshende812/JARVIS/actions/runs/41110950690) failed. This run did not initiate a hosted AI request.
+- Fresh current-main draft [PR #55](https://github.com/vivekshende812/JARVIS/pull/55), branch `safety/live-smoke-no-charge-mainline-2026-10-31`, ports the health-only-by-default gate and mocked tests from stale PR #40. Latest code commit at creation: `a53fea956cdca5defdad2e03245169090a56295b`. It is 4 commits ahead / 0 behind `main`; The first current-main CI attempts failed within seconds with no step summaries; GitHub job-log downloads returned 404 `BlobNotFound`. No test result is established. Reinspect the checks in GitHub or retry only when logs/runners are available before merge. The opt-in variable `JARVIS_LIVE_CHAT_NO_CHARGE_CONFIRMED=true` is an operator attestation, not provider-side billing proof. Leave it unset until no-charge eligibility and quota are independently verified.
+- PR #40 is 60 commits behind main; PRs #39/#43 are 60 behind; PR #53 is 5 behind. They remain open/draft and were not merged. PR #53's prior CI is branch-only evidence and does not prove the current main build or Render deployment.
+- PR #50 current head `b279382c2834a0866650ede8058c13788c146aba` is 5 commits behind main. Its checkout does not contain `jarvis_sms_gateway.py` or `test_jarvis_sms_gateway.py`; the workflow now conditionally skips optional SMS compile/tests unless both files exist. Latest JARVIS, Python/Excel, Eleptical CPU, and Android check runs on that PR head succeeded; no SMS feature tests ran.
+- AppDeploy `jarvis-zv7efv` reports `ready` at snapshot `1793378336287`; the latest QA snapshot has no frontend/network/backend errors. Its backend secret list is empty. This does not prove Render health or live AI inference.
+- Render service/deploy/log access is blocked because no workspace is selected. The connector lists `My Workspace` but explicitly requires the user to choose a workspace; this non-interactive run did not select it or change service settings.
+- Accessible owner repositories: `desktop-tutorial`, `Sigma-Web-Dev-course`, and `JARVIS`. No separate Eleptical repository was found. Eleptical remains inside JARVIS; retrieval snapshots are not trained weights, and GPU training remains gated.
+- PR #55 CI attempts on 31 October failed: JARVIS [41167973155](https://github.com/vivekshende812/JARVIS/actions/runs/41167973155), Python/Excel [41167973038](https://github.com/vivekshende812/JARVIS/actions/runs/41167973038), Eleptical [41167973028](https://github.com/vivekshende812/JARVIS/actions/runs/41167973028), and security scans [41167973045](https://github.com/vivekshende812/JARVIS/actions/runs/41167973045). Jobs exposed no step summaries; log downloads returned 404 `BlobNotFound`. This is unverified infrastructure/check failure, not proof that the new tests passed or failed.
+- The existing daily JARVIS/Eleptical automation remains enabled. Other enabled automations monitor UI deployment and APK build availability; no duplicate schedule was created. Daily runs are periodic, not a persistent 24/7 worker.
+- No external Codex/Gemini CLI or coding-agent integration was exposed; none was invoked.
+
+| Feature | Status | Remaining work | Evidence / risk | Next action |
+|---|---|---|---|---|
+| Live-smoke no-charge gate | Implemented, CI blocked/unverified on PR #55 | Wait for PR checks and review | Mocked tests only; main remains unguarded until merge | Review PR #55; keep opt-in unset |
+| Main Actions failures | Failed, cause unverified | Obtain accessible job logs / rerun only after diagnosis | Logs unavailable (404 BlobNotFound) | Diagnose exact failed steps before code changes |
+| Render build/test isolation | Proposed on stale PRs | Port/review against current main and deploy | Render workspace inaccessible | User selects workspace before service inspection |
+| Live provider inference | Blocked | Verify provider key/model/quota and no-charge eligibility | AppDeploy secrets empty; no live request | Secure host-side setup only after no-charge verification |
+| Eleptical training | Blocked | Licensed reviewed dataset, held-out evaluation, free GPU runner | CPU/retrieval evidence is not trained weights | Keep GPU gate closed |
+| Android/Windows E2E | Implemented/build evidence only | Physical-device validation | No device access in this run | Test on target hardware |
 
 ## P0 — Release blockers
 
