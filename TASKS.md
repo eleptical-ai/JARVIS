@@ -147,3 +147,17 @@ The importer has been committed, but no live Wikipedia article has yet been fetc
 - [ ] Build a human-reviewed, license-cleared fine-tuning dataset, verify free/self-managed GPU capacity, run gated training, and report held-out evaluation before claiming model training.
 
 **Status boundary:** scheduled automation and one live Wikipedia fetch/index run are verified; six records (three English and three Hindi) were persisted with canonical article URLs and API-returned license metadata. The run indexed 231 chunks and confirmed source-backed retrieval in both languages. YouTube transcript import found zero approved local transcripts. Live AppDeploy integration and actual fine-tuning remain unverified; no model weights are claimed as trained.
+
+
+## Android offline model integrity — 2026-11-07 (stacked draft PR #67)
+
+- [x] Pin the Qwen3 0.6B INT4 no-think model URL to upstream Hugging Face revision `6aa2daf8aba4aa456797fb8040b36a3948bcfda7`.
+- [x] Pin the upstream Git LFS object size (347,251,840 bytes) and SHA-256 (`2df6821ec12702dafd33915e7a1a1adc7c4b053f3672fd9555dfaf3a114c4139`).
+- [x] Verify the exact size and stream SHA-256 in 64 KiB chunks on the IO dispatcher before initializing LiteRT-LM; delete and reject a mismatched file.
+- [x] Add five JVM regression cases for correct digest, same-size tampering, size mismatch, malformed digest, and missing file.
+- [x] GitHub Actions [Android PR build 42337644849](https://github.com/vivekshende812/JARVIS/actions/runs/42337644849) passed `testDebugUnitTest`, `assembleDebug`, APK ZIP integrity, package ID `com.vivekshende.jarvis`, debug signature, and generated/verified SHA-256 sidecar. Artifact ID: `13560222548`, expires 2026-11-21.
+- [x] Gitleaks passed on the code/test head in [security run 42337644868](https://github.com/vivekshende812/JARVIS/actions/runs/42337644868); CodeQL was still running at this documentation update.
+- [ ] Install and test on a physical device; verify first-time download, real model checksum, offline inference, memory use, and thermal behavior.
+- [ ] Current Android build has minSdk 24. The user's Samsung J2 SM-J200G on Android 5.1/API 22 cannot install this build; a newer OS/device or a separate legacy online-only client is required. Do not lower minSdk below the LiteRT-LM requirement.
+
+Code/test head: `d4b1c334e2a1715f1373d4c0d9b43d2df38568f7`. PR #67 is stacked on PR #66 and must not be merged independently. The APK is a debug CI artifact; no physical-device install or live model inference is claimed.

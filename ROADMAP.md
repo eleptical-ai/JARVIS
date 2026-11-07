@@ -105,3 +105,14 @@ Goal: discover relevant conversations or communities and help prepare thoughtful
 ## Definition of “complete”
 
 JARVIS is release-ready only after automated checks pass, live cloud chat works, the deployed web/API flows are verified, and supported clients are tested on target devices. Features dependent on external provider keys, platform approvals, or quotas must be clearly documented.
+
+
+## 2026-11-07 — Android offline model integrity (draft PR #67)
+
+- Pinned the Qwen3 0.6B INT4 no-think download to upstream Hugging Face commit `6aa2daf8aba4aa456797fb8040b36a3948bcfda7` and its published LFS size/SHA-256.
+- Added a streaming 64 KiB SHA-256 verifier; the Android app verifies the file on the IO dispatcher and fails closed before LiteRT-LM engine initialization.
+- Added five JVM unit cases and wired `testDebugUnitTest` into the Android PR build workflow.
+- [Android PR build 42337644849](https://github.com/vivekshende812/JARVIS/actions/runs/42337644849) passed unit tests, APK assembly, package/signature checks, ZIP integrity, and checksum-sidecar verification. Artifact [13560222548](https://github.com/vivekshende812/JARVIS/actions/runs/42337644849/artifacts/13560222548) expires 2026-11-21.
+- Gitleaks passed; CodeQL was still running when this note was written. Code/test commit: `d4b1c334e2a1715f1373d4c0d9b43d2df38568f7`.
+- Remaining: physical-device installation and actual model download/inference. The model binary is not bundled in the APK. Android minSdk 24 excludes the Samsung J2's current Android 5.1/API 22; do not claim compatibility with that phone.
+- PR #67 is stacked on [PR #66](https://github.com/vivekshende812/JARVIS/pull/66); review and merge the base PR first, then retarget/revalidate this PR. No production merge or deployment occurred.

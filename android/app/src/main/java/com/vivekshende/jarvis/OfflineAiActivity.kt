@@ -39,10 +39,14 @@ import java.io.File
 class OfflineAiActivity : Activity() {
     companion object {
         private const val MODEL_FILE = "qwen3_0.6b_nothink_q4_block32_ekv1280.litertlm"
+        // Pin the upstream model revision and its Git LFS SHA-256 to prevent mutable
+        // branch downloads or corrupted model files from reaching the LiteRT runtime.
+        private const val MODEL_REVISION = "6aa2daf8aba4aa456797fb8040b36a3948bcfda7"
         private const val MODEL_URL =
-            "https://huggingface.co/litert-community/Qwen3-0.6B-int4/resolve/main/$MODEL_FILE"
-        private const val MIN_MODEL_BYTES = 300L * 1024L * 1024L
-        private const val MAX_MODEL_BYTES = 400L * 1024L * 1024L
+            "https://huggingface.co/litert-community/Qwen3-0.6B-int4/resolve/$MODEL_REVISION/$MODEL_FILE"
+        private const val MODEL_SIZE_BYTES = 347251840L
+        private const val MODEL_SHA256 =
+            "2df6821ec12702dafd33915e7a1a1adc7c4b053f3672fd9555dfaf3a114c4139"
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -67,7 +71,7 @@ class OfflineAiActivity : Activity() {
         buildUi()
         if (validModel()) {
             downloadButton.text = "Load offline model"
-            status.text = "Model downloaded • ready to load"
+            status.text = "Model file found • integrity check runs before loading"
         } else {
             status.text = "First-time setup needs internet to download the 347 MB offline model."
         }
@@ -169,10 +173,8 @@ class OfflineAiActivity : Activity() {
         handler.post { (messages.parent as? ScrollView)?.fullScroll(View.FOCUS_DOWN) }
     }
 
-    private fun validModel(): Boolean {
-        val size = modelFile.length()
-        return modelFile.isFile && size in MIN_MODEL_BYTES..MAX_MODEL_BYTES
-    }
+    private fun validModel(): Boolean =
+        modelFile.isFile && modelFile.length() == MODEL_SIZE_BYTES
 
     private fun onModelButton() {
         if (loading) return
@@ -231,6 +233,7 @@ class OfflineAiActivity : Activity() {
                                 loadModel()
                             } else {
                                 modelFile.delete()
+                                downloadButton.text = "Download offline model"
                                 status.text = "Downloaded file failed size validation. Please retry."
                             }
                             return
@@ -257,6 +260,10 @@ class OfflineAiActivity : Activity() {
         status.text = "Loading model on this phone… first load can take a few seconds."
         scope.launch(Dispatchers.IO) {
             try {
+                if (!ModelIntegrity.matches(modelFile, MODEL_SIZE_BYTES, MODEL_SHA256)) {
+                    modelFile.delete()
+                    throw IllegalStateException("model_integrity_check_failed")
+                }
                 val newEngine = Engine(
                     EngineConfig(
                         modelPath = modelFile.absolutePath,
@@ -290,7 +297,12 @@ class OfflineAiActivity : Activity() {
                     loading = false
                     downloadButton.isEnabled = true
                     sendButton.isEnabled = false
-                    status.text = "Model could not load: ${e.message ?: "unsupported runtime/device"}"
+                    if (e.message == "model_integrity_check_failed") {
+                        downloadButton.text = "Download offline model"
+                        status.text = "Model integrity check failed. The file was removed; download again."
+                    } else {
+                        status.text = "Model could not load: ${e.message ?: "unsupported runtime/device"}"
+                    }
                 }
             }
         }
