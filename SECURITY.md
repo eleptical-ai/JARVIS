@@ -49,3 +49,13 @@ These changes are on a review branch and are not active in the production deploy
 - Authenticated API routes now have a per-client, per-process request limit (120 requests per 60 seconds by default); multi-instance production still needs a shared edge/WAF limiter.
 - The Windows local launcher generates a fresh random API token at each start instead of using a fixed known token.
 - Gitleaks has exact-value allowlist entries only for synthetic redaction-test strings and old local-only placeholder values; no broad path exclusions are used.
+
+
+## Android offline model supply-chain integrity — 2026-11-07 (draft PR #67)
+
+- The Qwen3 0.6B INT4 no-think model URL is pinned to immutable upstream Hugging Face revision `6aa2daf8aba4aa456797fb8040b36a3948bcfda7`, rather than the mutable `main` branch.
+- The expected file size (347,251,840 bytes) and SHA-256 (`2df6821ec12702dafd33915e7a1a1adc7c4b053f3672fd9555dfaf3a114c4139`) are taken from the upstream Git LFS pointer at that revision.
+- Before LiteRT-LM receives the model path, the app checks exact size and streams SHA-256 in 64 KiB chunks on the IO dispatcher. A mismatch deletes the downloaded file and prevents engine initialization.
+- Five JVM regression cases cover valid content, same-size tampering, wrong size, malformed expected digest, and missing file. Android CI `testDebugUnitTest` passed; APK build, package/signature, ZIP integrity, and generated checksum-sidecar checks also passed in run [42337644849](https://github.com/vivekshende812/JARVIS/actions/runs/42337644849).
+- Gitleaks passed in [42337644868](https://github.com/vivekshende812/JARVIS/actions/runs/42337644868); CodeQL was still running at the time of this note.
+- Residual risk: the actual 347 MB model was not downloaded or hashed in this automation run, and no physical Android install or offline inference was performed. The validator's unit tests do not substitute for that device test. The debug APK has minSdk 24 and is incompatible with Android 5.1/API 22.
