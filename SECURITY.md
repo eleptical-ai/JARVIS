@@ -7,11 +7,13 @@ This file records code-level hardening and remaining release risks. Passing auto
 ## Live-smoke cost boundary — 2026-11-08
 
 - Current `main` still allows the scheduled smoke script to call `/api/public-chat` after a successful health response. This remains a release risk until [PR #68](https://github.com/vivekshende812/JARVIS/pull/68) is reviewed and merged.
-- PR #68 makes the default path health-only and adds mocked regression coverage proving that the default path makes only one `/api/health` request. The PR is draft and its CI result is pending; this is implemented-unverified, not merged protection.
+- PR #68 makes the default path health-only and adds mocked regression coverage proving that the default path makes only one `/api/health` request. The PR is draft and not merged. Its current code/test checks passed as detailed below, while CodeQL is still in progress; the change is not mainline protection.
 - `JARVIS_LIVE_CHAT_NO_CHARGE_CONFIRMED` is only an operator attestation. It does not prove billing eligibility or quota. Keep it unset unless provider, account, model and quota have independently been verified as no-charge. Never infer no-charge status from a successful health response or an AppDeploy-ready status.
 - The latest main smoke [run 42401039719](https://github.com/vivekshende812/JARVIS/actions/runs/42401039719) timed out while reading `/api/health` after 90 seconds. The job log shows no subsequent `/api/public-chat` call. This is a health reachability/startup timeout, not a confirmed provider error.
 - AppDeploy currently reports no backend secrets; no live inference was verified. Render service logs/health remain unverified because no workspace was selected for this non-interactive audit.
 - Main branch protection is disabled (`protected=false`); no repository settings were changed in this run.
+
+- Follow-up CI on PR head `20222857d2c952c8c1f80f99043fc3628d9124c0`: JARVIS 147 + 4 AI Council tests, Python/Excel 49 tests, and Eleptical CPU 52 tests passed. Gitleaks reported no leaks in history or working tree. CodeQL was still in progress at last check; the security workflow is not fully complete until that job finishes.
 
 ## Fixes merged into `main`
 
