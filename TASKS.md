@@ -4,7 +4,7 @@
 
 - Current `main` head: `f5b84fde7621ab00fe52055b4ec0a8545861c4eb`.
 - Latest scheduled live smoke [run 42401039719](https://github.com/vivekshende812/JARVIS/actions/runs/42401039719) failed at `/api/health`: the exact job log reports a read timeout after the script's 90-second request timeout. The script did not reach `/api/public-chat`; this run does not establish an AI-provider failure.
-- Draft [PR #68](https://github.com/vivekshende812/JARVIS/pull/68) ports the health-only-by-default smoke behavior onto current `main`. The implementation and six mocked regression tests are present; PR CI is pending. The repository variable `JARVIS_LIVE_CHAT_NO_CHARGE_CONFIRMED` is operator attestation only, not independent billing proof. Do not set it or send hosted AI requests unless provider, account, model and quota have independently been verified as no-charge.
+- Draft [PR #68](https://github.com/vivekshende812/JARVIS/pull/68) ports the health-only-by-default smoke behavior onto current `main`. The implementation and six mocked regression tests are present; see the follow-up CI evidence below. The repository variable `JARVIS_LIVE_CHAT_NO_CHARGE_CONFIRMED` is operator attestation only, not independent billing proof. Do not set it or send hosted AI requests unless provider, account, model and quota have independently been verified as no-charge.
 - Older smoke proposals are stale relative to current `main`: PR #55 is 18 commits behind; PR #57 is 4 commits behind. Their diffs were inspected, but neither was merged.
 - Scheduled Eleptical CPU/readiness [run 42406886673](https://github.com/vivekshende812/JARVIS/actions/runs/42406886673) passed: the CPU unit-test job and no-GPU training-readiness job succeeded; optional LoRA training was skipped.
 - Scheduled knowledge refresh [run 42406461602](https://github.com/vivekshende812/JARVIS/actions/runs/42406461602) passed all steps, including bounded English/Hindi ingestion, source-backed retrieval checks and snapshot persistence.
@@ -14,6 +14,13 @@
 - Android PR #67 sets `minSdk 24`; the user's Samsung J2 SM-J200G is Android 5.1/API 22, so this LiteRT-LM build is not compatible with that phone. A separate legacy-compatible route is still needed.
 - Main branch protection reports `protected=false`. No settings were changed. No separate Eleptical repository, licensed reviewed fine-tuning corpus, free GPU runner or trained weights were found. Task-engine source/tests are absent from current main. Daily automation is periodic; no persistent 24/7 worker is verified.
 - Accessible repositories under the owner remain `desktop-tutorial`, `Sigma-Web-Dev-course`, and `JARVIS`; Eleptical continues inside JARVIS.
+
+### PR #68 CI follow-up — 2026-11-08
+
+- On PR head `20222857d2c952c8c1f80f99043fc3628d9124c0`, GitHub Actions passed [JARVIS tests](https://github.com/vivekshende812/JARVIS/actions/runs/42446743763): 147 JARVIS tests plus 4 AI Council tests, including all six mocked live-smoke tests.
+- [Python/Excel checks](https://github.com/vivekshende812/JARVIS/actions/runs/42446743779) passed 49 tests; [Eleptical CPU CI](https://github.com/vivekshende812/JARVIS/actions/runs/42446743740) passed 52 tests. The optional GPU training job was skipped.
+- [Gitleaks](https://github.com/vivekshende812/JARVIS/actions/runs/42446743783) passed with no leaks in Git history or working tree. CodeQL analysis was still in progress at the last check; do not mark the security workflow fully passed until its final job conclusion is available.
+- These are GitHub Actions results on the PR branch, not local test execution, a merge, a deployment, or live AI inference.
 Last audited: 2026-10-28. This checklist records evidence-backed status only; it is not a claim that JARVIS is production-complete.
 
 ## P0 — Release blockers
