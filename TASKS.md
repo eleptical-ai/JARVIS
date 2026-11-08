@@ -1,5 +1,19 @@
 # JARVIS Completion Tasks
 
+## Current verification snapshot — 2026-11-08
+
+- Current `main` head: `f5b84fde7621ab00fe52055b4ec0a8545861c4eb`.
+- Latest scheduled live smoke [run 42401039719](https://github.com/vivekshende812/JARVIS/actions/runs/42401039719) failed at `/api/health`: the exact job log reports a read timeout after the script's 90-second request timeout. The script did not reach `/api/public-chat`; this run does not establish an AI-provider failure.
+- Draft [PR #68](https://github.com/vivekshende812/JARVIS/pull/68) ports the health-only-by-default smoke behavior onto current `main`. The implementation and six mocked regression tests are present; PR CI is pending. The repository variable `JARVIS_LIVE_CHAT_NO_CHARGE_CONFIRMED` is operator attestation only, not independent billing proof. Do not set it or send hosted AI requests unless provider, account, model and quota have independently been verified as no-charge.
+- Older smoke proposals are stale relative to current `main`: PR #55 is 18 commits behind; PR #57 is 4 commits behind. Their diffs were inspected, but neither was merged.
+- Scheduled Eleptical CPU/readiness [run 42406886673](https://github.com/vivekshende812/JARVIS/actions/runs/42406886673) passed: the CPU unit-test job and no-GPU training-readiness job succeeded; optional LoRA training was skipped.
+- Scheduled knowledge refresh [run 42406461602](https://github.com/vivekshende812/JARVIS/actions/runs/42406461602) passed all steps, including bounded English/Hindi ingestion, source-backed retrieval checks and snapshot persistence.
+- AppDeploy `jarvis-zv7efv` reports ready at snapshot `1793768717244`, with no frontend/network/backend QA errors. Its backend secret list is empty. This is not evidence of live AI inference.
+- Render workspace listing returned one workspace, but no workspace was selected in this non-interactive run; service, deploy, event, log and health data remain unverified.
+- Android draft [PR #67](https://github.com/vivekshende812/JARVIS/pull/67), head `0d33a64626278b86a5a64524c9ba2f404d2d1c61`, passed its Android unit-test task, debug APK build, package/signature checks, checksum preparation and artifact upload in [run 42337886935](https://github.com/vivekshende812/JARVIS/actions/runs/42337886935). Artifact ID `13559499773` expires 2026-11-21. This is PR-branch evidence only; physical-device installation and inference remain unverified.
+- Android PR #67 sets `minSdk 24`; the user's Samsung J2 SM-J200G is Android 5.1/API 22, so this LiteRT-LM build is not compatible with that phone. A separate legacy-compatible route is still needed.
+- Main branch protection reports `protected=false`. No settings were changed. No separate Eleptical repository, licensed reviewed fine-tuning corpus, free GPU runner or trained weights were found. Task-engine source/tests are absent from current main. Daily automation is periodic; no persistent 24/7 worker is verified.
+- Accessible repositories under the owner remain `desktop-tutorial`, `Sigma-Web-Dev-course`, and `JARVIS`; Eleptical continues inside JARVIS.
 Last audited: 2026-10-28. This checklist records evidence-backed status only; it is not a claim that JARVIS is production-complete.
 
 ## P0 — Release blockers
