@@ -26,11 +26,13 @@ class CloudGatewayTests(unittest.TestCase):
         cls.original_config = {
             "API_TOKEN": cloud.API_TOKEN,
             "AI_API_KEY": cloud.AI_API_KEY,
+            "AI_PROVIDER": cloud.AI_PROVIDER,
             "ALLOWED_ORIGINS": cloud.ALLOWED_ORIGINS,
             "PUBLIC_CHAT_ENABLED": cloud.PUBLIC_CHAT_ENABLED,
         }
         cloud.API_TOKEN = "test-only-token"
         cloud.AI_API_KEY = ""
+        cloud.AI_PROVIDER = "openai_compatible"
         cloud.ALLOWED_ORIGINS = {"https://addin.example.test"}
         cloud.PUBLIC_CHAT_ENABLED = True
         cls.server = ThreadingHTTPServer(("127.0.0.1", 0), cloud.Handler)
