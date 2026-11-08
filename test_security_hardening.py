@@ -97,8 +97,9 @@ class GatewayHTTP(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.saved = (cloud.API_TOKEN, cloud.AI_API_KEY, cloud.PUBLIC_CHAT_ENABLED, cloud.PUBLIC_CHAT_LIMIT,
-                     cloud.TRUSTED_PROXY_HOPS, cloud.API_RATE_LIMIT, core.MEMORY_FILE)
+                     cloud.TRUSTED_PROXY_HOPS, cloud.API_RATE_LIMIT, core.MEMORY_FILE, cloud.AI_PROVIDER)
         cloud.API_TOKEN, cloud.AI_API_KEY, cloud.PUBLIC_CHAT_ENABLED = "hardening-test-token-123456", "test-ai-key-not-real-123456", True
+        cloud.AI_PROVIDER = "openai_compatible"
         fd, cls.mem = tempfile.mkstemp(suffix=".json")
         os.close(fd)
         os.unlink(cls.mem)
@@ -112,7 +113,7 @@ class GatewayHTTP(unittest.TestCase):
         cls.server.shutdown()
         cls.server.server_close()
         (cloud.API_TOKEN, cloud.AI_API_KEY, cloud.PUBLIC_CHAT_ENABLED, cloud.PUBLIC_CHAT_LIMIT,
-         cloud.TRUSTED_PROXY_HOPS, cloud.API_RATE_LIMIT, core.MEMORY_FILE) = cls.saved
+         cloud.TRUSTED_PROXY_HOPS, cloud.API_RATE_LIMIT, core.MEMORY_FILE, cloud.AI_PROVIDER) = cls.saved
         if os.path.exists(cls.mem):
             os.unlink(cls.mem)
 
