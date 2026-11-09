@@ -1,19 +1,19 @@
 # JARVIS Security Notes
 
-Updated: 25 October 2026
+Updated: 9 November 2026
 
 This file records code-level hardening and remaining release risks. Passing automated tests is not a substitute for a full penetration test or a live deployment review.
 
-## Live-smoke cost boundary — 2026-11-08
+## Current security verification — 2026-11-09
 
-- Current `main` still allows the scheduled smoke script to call `/api/public-chat` after a successful health response. This remains a release risk until [PR #68](https://github.com/vivekshende812/JARVIS/pull/68) is reviewed and merged.
-- PR #68 makes the default path health-only and adds mocked regression coverage proving that the default path makes only one `/api/health` request. The PR is draft and not merged. Its current code/test checks passed as detailed below, while CodeQL is still in progress; the change is not mainline protection.
-- `JARVIS_LIVE_CHAT_NO_CHARGE_CONFIRMED` is only an operator attestation. It does not prove billing eligibility or quota. Keep it unset unless provider, account, model and quota have independently been verified as no-charge. Never infer no-charge status from a successful health response or an AppDeploy-ready status.
-- The latest main smoke [run 42401039719](https://github.com/vivekshende812/JARVIS/actions/runs/42401039719) timed out while reading `/api/health` after 90 seconds. The job log shows no subsequent `/api/public-chat` call. This is a health reachability/startup timeout, not a confirmed provider error.
-- AppDeploy currently reports no backend secrets; no live inference was verified. Render service logs/health remain unverified because no workspace was selected for this non-interactive audit.
-- Main branch protection is disabled (`protected=false`); no repository settings were changed in this run.
+- [PR #68](https://github.com/vivekshende812/JARVIS/pull/68) is merged. The current main workflow runs health-only by default and the smoke script exits before chat unless `JARVIS_LIVE_CHAT_NO_CHARGE_CONFIRMED` is explicitly set to an accepted true value.
+- Main smoke [run 42510641582](https://github.com/vivekshende812/JARVIS/actions/runs/42510641582) returned `/api/health` HTTP 200. The job log shows the confirmation variable empty, `SKIP AI chat`, and “live AI inference was not tested.” No hosted chat request was made by that run.
+- The confirmation variable is operator attestation only; it does not prove billing eligibility or quota. Do not set it or run hosted AI requests until provider, account, model and quota have independently been verified as no-charge.
+- [PR #69](https://github.com/vivekshende812/JARVIS/pull/69) is merged. On current main `c259937a7381886c7d50dec509926287609761d4`, JARVIS 147 + 4 AI Council tests, Python/Excel 49, Eleptical CPU 52, Gitleaks and CodeQL succeeded. The CPU workflow's 52 tests did not include the existing distributed-worker test module because it was omitted from the command.
+- **Cross-platform manifest-path finding:** current `create_job` used POSIX `Path` checks only. On a POSIX coordinator, Windows drive prefixes and backslash-separated traversal are not interpreted as absolute paths/segments by `Path`; the guard therefore did not cover manifests that could later be consumed on Windows workers. Draft [PR #70](https://github.com/vivekshende812/JARVIS/pull/70) adds `PureWindowsPath` checks, rejects backslashes and drive/UNC paths, and adds regression cases. It also adds the worker tests and missing worker/dataset-audit paths to Eleptical CI. These changes are implemented on the PR branch; CI is pending and the fix is not yet active on main.
+- AppDeploy reports ready at snapshot `1793768717244`, with no frontend/network/backend QA errors and no backend secrets. This is not live-inference evidence. Render service logs and health remain unverified because no workspace was selected.
+- Main branch protection is disabled (`protected=false`); no repository settings were changed.
 
-- Follow-up CI on PR head `20222857d2c952c8c1f80f99043fc3628d9124c0`: JARVIS 147 + 4 AI Council tests, Python/Excel 49 tests, and Eleptical CPU 52 tests passed. Gitleaks reported no leaks in history or working tree. CodeQL was still in progress at last check; the security workflow is not fully complete until that job finishes.
 
 ## Fixes merged into `main`
 
