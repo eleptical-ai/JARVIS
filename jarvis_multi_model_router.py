@@ -107,6 +107,23 @@ def _configured_providers():
         configured["ollama"] = providers["ollama"]
     return configured
 
+def detect_capability(message: str) -> str:
+    """Classify the request for provider preference only; this is not a safety decision."""
+    text = message.casefold()
+    patterns = (
+        ("coding", r"\b(refactor|codebase|pull request|multi.?file|debug|programming|implement|repository|github|coding|bug|unit test|sql)\b"),
+        ("research", r"\b(deep research|research|sources|citations|latest|compare studies|fact.?check|web search)\b"),
+        ("math_reasoning", r"\b(prove|theorem|equation|math|calculate|probability|derive|logic puzzle|reasoning)\b"),
+        ("multilingual", r"\b(translate|translation|hindi|hinglish|japanese|chinese|korean|russian|multilingual)\b"),
+        ("creative", r"\b(story|poem|brainstorm|creative|write a script|marketing copy|tagline|fiction)\b"),
+        ("low_cost", r"\b(cheap|low.?cost|routine|summari[sz]e|classify|extract|simple task)\b"),
+    )
+    for capability, pattern in patterns:
+        if re.search(pattern, text, flags=re.IGNORECASE):
+            return capability
+    return "general"
+
+
 def _preferred_order(message: str) -> list[str]:
     free_only = _enabled("JARVIS_AI_FREE_ONLY")
     all_free = ["ollama", "gemini", "groq", "openrouter", "mistral"]
@@ -116,13 +133,18 @@ def _preferred_order(message: str) -> list[str]:
         return all_free
     if forced in all_providers:
         return [forced] + [p for p in all_providers if p != forced]
-    if re.search(r"(?i)\b(refactor|codebase|pull request|multi.?file|debug|programming|implement|repository|github|coding|bug)\b", message):
-        preferred = ["claude", "ollama", "gemini", "groq", "openrouter", "mistral", "openai", "deepseek"]
-    elif re.search(r"(?i)\b(cheap|low.?cost|routine|summari[sz]e|classify|extract|simple task)\b", message):
-        preferred = ["ollama", "gemini", "groq", "openrouter", "mistral", "deepseek", "openai", "claude"]
-    else:
-        preferred = all_providers
-    return preferred
+
+    capability = detect_capability(message)
+    preferences = {
+        "coding": ["claude", "deepseek", "ollama", "openai", "gemini", "groq", "openrouter", "mistral"],
+        "research": ["openai", "gemini", "claude", "openrouter", "mistral", "groq", "deepseek", "ollama"],
+        "math_reasoning": ["openai", "deepseek", "claude", "gemini", "ollama", "groq", "openrouter", "mistral"],
+        "multilingual": ["gemini", "claude", "openai", "mistral", "ollama", "groq", "openrouter", "deepseek"],
+        "creative": ["claude", "openai", "gemini", "mistral", "ollama", "groq", "openrouter", "deepseek"],
+        "low_cost": ["ollama", "gemini", "groq", "openrouter", "mistral", "deepseek", "openai", "claude"],
+        "general": all_providers,
+    }
+    return preferences[capability]
 
 def route_chat(message: str, system_prompt: str) -> tuple[str | None, str | None, str | None]:
     """Return (answer, error_code, provider_name), trying configured providers in order."""
