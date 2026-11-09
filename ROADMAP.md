@@ -1,5 +1,15 @@
 # JARVIS Roadmap
 
+## Current implementation audit — 2026-11-09
+
+- Current main: `c259937a7381886c7d50dec509926287609761d4`. PR #68 (health-only-by-default live smoke) and PR #69 (gateway test isolation) are merged.
+- Verified on current main: JARVIS 147 + 4 AI Council tests, Python/Excel 49, Eleptical CPU 52, Gitleaks, CodeQL, and scheduled knowledge refresh all passed. The live smoke returned health HTTP 200 and skipped AI chat because the no-charge confirmation variable was empty; live inference remains unverified.
+- Eleptical worker-registry source and tests exist on main, but the current CPU workflow neither invoked that test module nor triggered for worker-file changes. Draft [PR #70](https://github.com/vivekshende812/JARVIS/pull/70) adds cross-platform path checks and CI coverage. On latest head `ce4f4b5b0446fb5703591b4720701177dc9d74e7`, Eleptical CPU CI passed 60 tests including all 8 worker tests; JARVIS 147 + 4 and Python/Excel 49 also passed. Gitleaks passed; CodeQL remains in progress. PR remains draft and unmerged.
+- AppDeploy is ready with no QA frontend/network/backend errors and no backend secrets. Render service logs/health remain unverified because no workspace was selected. Main branch protection remains disabled.
+- Android/Windows build artifacts exist, but real-device validation is incomplete. Android PRs #66/#67 require rebasing against current main; Samsung J2 Android 5.1/API 22 remains below the offline LiteRT build's API 24 minimum.
+- No separate Eleptical repository, reviewed/licensed fine-tuning corpus, trained weights, free GPU runner, current-main task engine, or persistent 24/7 worker is verified.
+
+
 ## Current verification snapshot — 2026-11-08
 
 - Current `main` head: `f5b84fde7621ab00fe52055b4ec0a8545861c4eb`.

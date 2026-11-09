@@ -5,7 +5,7 @@ The coordinator only validates opt-in manifests and exports job descriptors.
 """
 from __future__ import annotations
 import json, re, time, uuid
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 TASKS={"dataset_audit","evaluation","cpu_finetune","gpu_finetune"}
 ACCELERATORS={"cpu","cuda","rocm","mps"}
@@ -62,7 +62,14 @@ def create_job(task,*,dataset_manifest,base_model,max_minutes=30,min_memory_gb=1
     if task not in TASKS: raise WorkerRegistryError("unsupported task")
     if not isinstance(dataset_manifest,str) or len(dataset_manifest)>300: raise WorkerRegistryError("invalid dataset manifest")
     p=Path(dataset_manifest)
-    if p.is_absolute() or ".." in p.parts or not dataset_manifest.endswith((".json",".jsonl")): raise WorkerRegistryError("manifest must be relative JSON/JSONL path without traversal")
+    windows_path=PureWindowsPath(dataset_manifest)
+    # Job descriptors may be consumed on Windows or POSIX volunteer machines.
+    # Accept only POSIX-style relative paths so Windows drive paths, UNC paths,
+    # and backslash traversal cannot pass validation on a POSIX coordinator.
+    if (p.is_absolute() or windows_path.is_absolute() or windows_path.drive
+            or "\\" in dataset_manifest or ".." in p.parts
+            or not dataset_manifest.endswith((".json",".jsonl"))):
+        raise WorkerRegistryError("manifest must be a relative JSON/JSONL path without traversal")
     if not isinstance(base_model,str) or not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",base_model): raise WorkerRegistryError("invalid model repository ID")
     if accelerator is not None and accelerator not in ACCELERATORS: raise WorkerRegistryError("invalid accelerator")
     return {"protocol_version":1,"job_id":str(uuid.uuid4()),"task":task,"dataset_manifest":dataset_manifest,
