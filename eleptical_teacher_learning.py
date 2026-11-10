@@ -88,9 +88,11 @@ class MultiTeacherCouncil:
     ) -> None:
         if min(max_prompt_chars, max_answer_chars, max_teachers) < 1:
             raise ValueError("All council limits must be positive.")
-        configured = tuple(teachers)
-        if len(configured) > max_teachers:
-            raise ValueError("Teacher count exceeds the configured council limit.")
+        configured: list[Teacher] = []
+        for teacher in teachers:
+            if len(configured) >= max_teachers:
+                raise ValueError("Teacher count exceeds the configured council limit.")
+            configured.append(teacher)
         active: list[Teacher] = []
         for teacher in configured:
             if not callable(teacher.call):
