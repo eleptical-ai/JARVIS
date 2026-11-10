@@ -1,7 +1,8 @@
 import unittest
 
 from eleptical_teacher_learning import (
-    LearningRecord, MultiTeacherCouncil, Teacher, to_distillation_example,
+    LearningRecord, MultiTeacherCouncil, Teacher, TeacherAnswer,
+    to_distillation_example,
 )
 
 
