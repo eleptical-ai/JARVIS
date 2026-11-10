@@ -233,3 +233,23 @@ python eleptical_knowledge_search.py index --input data/commoncrawl_retrieval.js
 ```
 
 The collector marks source licenses as unverified and the output as retrieval-only pending rights review. A public-web archive is not blanket permission to train on every source. No crawl or model training is claimed to have run merely because these tools are present.
+
+
+## 11-repository capability suite
+
+JARVIS now includes a bounded integration layer for the 11 requested open-source
+repositories. It provides a safe local Agent Skills reader and an explicitly
+approved, read-only `agent-browser` CLI adapter, plus a license-aware catalogue
+for Sherlock, Astryx, OpenMausBot, VoiceStudio, Anthropic Skills, agent-browser,
+Build Your Own X, Awesome, Public APIs, freeCodeCamp and the Linux kernel.
+
+- [Integration guide and license boundaries](docs/JARVIS_ELEVEN_REPOSITORY_SUITE.md)
+- [Capability catalogue and local adapters](jarvis_external_repository_suite.py)
+- [Unit tests](test_jarvis_external_repository_suite.py)
+
+Third-party repositories are not automatically cloned, installed or executed.
+Voice models, skill scripts, browser interactions, API providers and curriculum
+content remain opt-in and subject to their own licenses, permissions and resource
+requirements. Browser access is restricted to approved HTTPS domains and the
+adapter exposes only open/snapshot/current-URL/close commands; it does not expose
+form submission, downloads, arbitrary JavaScript or shell commands.

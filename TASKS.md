@@ -1,3 +1,19 @@
+## Verified audit addendum — 2026-11-10 (latest)
+
+- Current main baseline: `c259937a7381886c7d50dec509926287609761d4`.
+- No separate accessible Eleptical repository exists under the owner. Accessible repositories are `desktop-tutorial`, `Sigma-Web-Dev-course`, and `JARVIS`; continue inside JARVIS.
+- Draft [PR #81](https://github.com/vivekshende812/JARVIS/pull/81) contains the multi-teacher hardening at implementation commit `5ed64aa4880c60829f5a78fffc4f0d2ce30eaf13` ; code was unchanged by the later audit-document-only commits. The last full CI run was on branch commit `b8d9a579c648d90f86e1ce721f484af96fb5ffdc`.. It bounds teacher iterator consumption to five, bounds prompts/answers, removes answer-length ranking, reports exact normalized-text agreement only, and requires provenance, an allow-listed SPDX license, explicit training permission, safety review, user approval, and secret/email/phone pattern checks.
+- GitHub Actions on the current PR #81 head passed: [JARVIS tests](https://github.com/vivekshende812/JARVIS/actions/runs/42775651531) — 189 JARVIS tests, 4 AI Council tests, and 15 teacher-learning tests; [Python/Excel checks](https://github.com/vivekshende812/JARVIS/actions/runs/42775651797) — passed; [Eleptical CPU CI](https://github.com/vivekshende812/JARVIS/actions/runs/42775651592) — 52 tests passed. These are GitHub-hosted runs, not local test execution.
+- [Security scan](https://github.com/vivekshende812/JARVIS/actions/runs/42775651892): Gitleaks and CodeQL analysis jobs both completed successfully. CodeQL alert contents were not separately reviewed; a green analysis job is not a claim that the repository has zero findings.
+- Optional LoRA training and no-GPU readiness jobs were skipped. No reviewed training dataset or authorized free GPU was verified; no model weights were trained.
+- PR #81 remains draft/open/unmerged and is stacked on PR #80's 41-commit branch history, with additional multi-teacher code and audit-document work. PR #80 is 41 commits ahead of main, and PR #79 is 34 commits ahead (PR #80 is 7 commits ahead of PR #79). Review dependency order; do not merge without explicit owner approval.
+- 52 open PRs were inventoried for metadata, changed-file counts, ancestry and available Actions runs. Focused code/diff review covered #79–#81. One older failure was found on PR #45: its Python/Excel workflow failed at inline JavaScript syntax because that stale branch contains a literal escaped newline in web/index.html; that branch is 86 commits behind current main, where the corresponding file no longer contains that defect. Do not transplant a stale fix without rebasing/reviewing the branch.
+- Open issues #15 (live provider verification) and #62 (consent-based device control) remain open.
+- AppDeploy `jarvis-zv7efv` reports `ready`, but its backend secret list is empty; this is not live AI inference evidence. Render service/deploy/log health remains unverified because the connector requires the user to confirm a workspace before selection (available workspace shown as “My Workspace”).
+- No connected Codex/Gemini CLI/local model runner was exposed. The existing daily JARVIS/Eleptical automation is enabled; it is periodic daily work, not a persistent 24/7 worker.
+- No release-listing action was exposed by the connected GitHub tools in this run, so release assets were not re-audited. No production deployment, hosted model request, paid resource, or training run was initiated.
+- This audit addendum is on PR #81's feature branch; main was not modified.
+
 # JARVIS Completion Tasks
 
 ## Current verification snapshot — 2026-11-08
