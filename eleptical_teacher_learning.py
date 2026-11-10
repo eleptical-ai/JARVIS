@@ -43,7 +43,7 @@ class LearningRecord:
 
 
 _SECRET_PATTERNS = (
-    re.compile(r"(?i)(api[_-]?key|access[_-]?token|password|secret)\\s*[:=]\\s*[^\\s,;]+"),
+    re.compile(r"(?i)(api[_-]?key|access[_-]?token|password|secret)\s*[:=]\s*\S+"),
     re.compile(r"(?i)-----BEGIN [A-Z ]*PRIVATE KEY-----"),
 )
 
@@ -51,10 +51,7 @@ _SECRET_PATTERNS = (
 def _clean(value: str, limit: int) -> str:
     if not isinstance(value, str):
         return ""
-    value = value.strip()
-    if len(value) > limit:
-        value = value[:limit]
-    return value
+    return value.strip()[:limit]
 
 
 def _contains_secret(value: str) -> bool:
@@ -83,7 +80,7 @@ class MultiTeacherCouncil:
                         teacher.name, teacher.provider, "", 0.0,
                         "empty response or possible secret detected"))
                     continue
-                # A transparent heuristic, not a factuality guarantee.
+                # This is only a length heuristic, never a factuality score.
                 score = min(1.0, (len(answer) / 1200.0) + 0.25) * teacher.weight
                 answers.append(TeacherAnswer(
                     teacher.name, teacher.provider, answer, round(score, 4)))
@@ -99,7 +96,6 @@ class MultiTeacherCouncil:
         if not usable:
             return {"answer": "", "teachers": [], "agreement": 0.0,
                     "warning": "No teacher returned a usable answer."}
-        # Do not silently blend conflicting claims: surface each teacher answer.
         fingerprints = {sha256(a.answer.casefold().encode()).hexdigest()
                         for a in usable}
         ranked = sorted(usable, key=lambda a: a.score, reverse=True)
