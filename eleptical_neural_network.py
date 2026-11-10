@@ -7,6 +7,7 @@ background activity and never trains automatically on imported private data.
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import math
 import random
@@ -177,7 +178,7 @@ class ElepticalMLP:
             payload = envelope["payload"]
             canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False)
             digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
-            if not hashlib.compare_digest(digest, envelope["sha256"]):
+            if not hmac.compare_digest(digest, envelope["sha256"]):
                 raise NeuralNetworkError("checkpoint SHA-256 verification failed")
             if payload.get("format_version") != FORMAT_VERSION:
                 raise NeuralNetworkError("unsupported checkpoint format")
