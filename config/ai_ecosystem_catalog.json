@@ -1,0 +1,1059 @@
+{
+  "schema_version": 1,
+  "project": "JARVIS",
+  "policy": {
+    "default_status": "planned",
+    "statuses": [
+      "planned",
+      "in_progress",
+      "configured",
+      "verified"
+    ],
+    "never_claim_connected_without_health_check": true,
+    "free_first": true,
+    "secrets_in_client_or_repository": false,
+    "approval_required_for_consequential_actions": true
+  },
+  "integrations": [
+    {
+      "id": "openai",
+      "category": "models",
+      "name": "OpenAI / ChatGPT",
+      "kind": "cloud_api",
+      "purpose": "chat, reasoning, coding, research",
+      "configuration": "api_key",
+      "status": "planned",
+      "platforms": [
+        "windows",
+        "linux",
+        "android",
+        "macos",
+        "ios"
+      ],
+      "security": {
+        "secrets_server_side": true,
+        "least_privilege": true,
+        "sandbox_required": false,
+        "user_confirmation_for_external_side_effects": false
+      },
+      "verification": {
+        "tests": false,
+        "live_health_check": false,
+        "last_verified_at": null
+      }
+    },
+    {
+      "id": "google_gemini",
+      "category": "models",
+      "name": "Google Gemini",
+      "kind": "cloud_api",
+      "purpose": "chat, multimodal, summarization",
+      "configuration": "api_key",
+      "status": "planned",
+      "platforms": [
+        "windows",
+        "linux",
+        "android",
+        "macos",
+        "ios"
+      ],
+      "security": {
+        "secrets_server_side": true,
+        "least_privilege": true,
+        "sandbox_required": false,
+        "user_confirmation_for_external_side_effects": false
+      },
+      "verification": {
+        "tests": false,
+        "live_health_check": false,
+        "last_verified_at": null
+      }
+    },
+    {
+      "id": "anthropic_claude",
+      "category": "models",
+      "name": "Anthropic Claude",
+      "kind": "cloud_api",
+      "purpose": "coding, reasoning, writing",
+      "configuration": "api_key",
+      "status": "planned",
+      "platforms": [
+        "windows",
+        "linux",
+        "android",
+        "macos",
+        "ios"
+      ],
+      "security": {
+        "secrets_server_side": true,
+        "least_privilege": true,
+        "sandbox_required": false,
+        "user_confirmation_for_external_side_effects": false
+      },
+      "verification": {
+        "tests": false,
+        "live_health_check": false,
+        "last_verified_at": null
+      }
+    },
+    {
+      "id": "deepseek",
+      "category": "models",
+      "name": "DeepSeek",
+      "kind": "cloud_api",
+      "purpose": "coding, reasoning, low-cost routing",
+      "configuration": "api_key",
+      "status": "planned",
+      "platforms": [
+        "windows",
+        "linux",
+        "android",
+        "macos",
+        "ios"
+      ],
+      "security": {
+        "secrets_server_side": true,
+        "least_privilege": true,
+        "sandbox_required": false,
+        "user_confirmation_for_external_side_effects": false
+      },
+      "verification": {
+        "tests": false,
+        "live_health_check": false,
+        "last_verified_at": null
+      }
+    },
+    {
+      "id": "groq",
+      "category": "models",
+      "name": "Groq",
+      "kind": "cloud_api",
+      "purpose": "hosted inference for supported models",
+      "configuration": "api_key",
+      "status": "planned",
+      "platforms": [
+        "windows",
+        "linux",
+        "android",
+        "macos",
+        "ios"
+      ],
+      "security": {
+        "secrets_server_side": true,
+        "least_privilege": true,
+        "sandbox_required": false,
+        "user_confirmation_for_external_side_effects": false
+      },
+      "verification": {
+        "tests": false,
+        "live_health_check": false,
+        "last_verified_at": null
+      }
+    },
+    {
+      "id": "openrouter",
+      "category": "models",
+      "name": "OpenRouter",
+      "kind": "cloud_api",
+      "purpose": "multi-provider model routing",
+      "configuration": "api_key",
+      "status": "planned",
+      "platforms": [
+        "windows",
+        "linux",
+        "android",
+        "macos",
+        "ios"
+      ],
+      "security": {
+        "secrets_server_side": true,
+        "least_privilege": true,
+        "sandbox_required": false,
+        "user_confirmation_for_external_side_effects": false
+      },
+      "verification": {
+        "tests": false,
+        "live_health_check": false,
+        "last_verified_at": null
+      }
+    },
+    {
+      "id": "mistral",
+      "category": "models",
+      "name": "Mistral",
+      "kind": "cloud_api",
+      "purpose": "chat and coding",
+      "configuration": "api_key",
+      "status": "planned",
+      "platforms": [
+        "windows",
+        "linux",
+        "android",
+        "macos",
+        "ios"
+      ],
+      "security": {
+        "secrets_server_side": true,
+        "least_privilege": true,
+        "sandbox_required": false,
+        "user_confirmation_for_external_side_effects": false
+      },
+      "verification": {
+        "tests": false,
+        "live_health_check": false,
+        "last_verified_at": null
+      }
+    },
+    {
+      "id": "cohere",
+      "category": "models",
+      "name": "Cohere Command",
+      "kind": "cloud_api",
+      "purpose": "retrieval and enterprise language tasks",
+      "configuration": "api_key",
+      "status": "planned",
+      "platforms": [
+        "windows",
+        "linux",
+        "android",
+        "macos",
+        "ios"
+      ],
+      "security": {
+        "secrets_server_side": true,
+        "least_privilege": true,
+        "sandbox_required": false,
+        "user_confirmation_for_external_side_effects": false
+      },
+      "verification": {
+        "tests": false,
+        "live_health_check": false,
+        "last_verified_at": null
+      }
+    },
+    {
+      "id": "huggingface",
+      "category": "discovery",
+      "name": "Hugging Face",
+      "kind": "catalogue",
+      "purpose": "model and dataset discovery",
+      "configuration": "optional_account",
+      "status": "planned",
+      "platforms": [
+        "windows",
+        "linux",
+        "android",
+        "macos",
+        "ios"
+      ],
+      "security": {
+        "secrets_server_side": false,
+        "least_privilege": true,
+        "sandbox_required": false,
+        "user_confirmation_for_external_side_effects": false
+      },
+      "verification": {
+        "tests": false,
+        "live_health_check": false,
+        "last_verified_at": null
+      }
+    },
+    {
+      "id": "ollama",
+      "category": "local_ai",
+      "name": "Ollama",
+      "kind": "local_runtime",
+      "purpose": "offline/local LLM inference",
+      "configuration": "local_install",
+      "status": "planned",
+      "platforms": [
+        "windows",
+        "linux",
+        "android",
+        "macos",
+        "ios"
+      ],
+      "security": {
+        "secrets_server_side": false,
+        "least_privilege": true,
+        "sandbox_required": false,
+        "user_confirmation_for_external_side_effects": false
+      },
+      "verification": {
+        "tests": false,
+        "live_health_check": false,
+        "last_verified_at": null
+      }
+    },
+    {
+      "id": "lm_studio",
+      "category": "local_ai",
+      "name": "LM Studio",
+      "kind": "local_runtime",
+      "purpose": "local model inference via supported API",
+      "configuration": "local_install",
+      "status": "planned",
+      "platforms": [
+        "windows",
+        "linux",
+        "android",
+        "macos",
+        "ios"
+      ],
+      "security": {
+        "secrets_server_side": false,
+        "least_privilege": true,
+        "sandbox_required": false,
+        "user_confirmation_for_external_side_effects": false
+      },
+      "verification": {
+        "tests": false,
+        "live_health_check": false,
+        "last_verified_at": null
+      }
+    },
+    {
+      "id": "llama_cpp",
+      "category": "local_ai",
+      "name": "llama.cpp",
+      "kind": "local_runtime",
+      "purpose": "resource-conscious local inference",
+      "configuration": "local_install",
+      "status": "planned",
+      "platforms": [
+        "windows",
+        "linux",
+        "android",
+        "macos",
+        "ios"
+      ],
+      "security": {
+        "secrets_server_side": false,
+        "least_privilege": true,
+        "sandbox_required": false,
+        "user_confirmation_for_external_side_effects": false
+      },
+      "verification": {
+        "tests": false,
+        "live_health_check": false,
+        "last_verified_at": null
+      }
+    },
+    {
+      "id": "jan",
+      "category": "local_ai",
+      "name": "Jan",
+      "kind": "local_runtime",
+      "purpose": "local LLM desktop runtime",
+      "configuration": "local_install",
+      "status": "planned",
+      "platforms": [
+        "windows",
+        "linux",
+        "android",
+        "macos",
+        "ios"
+      ],
+      "security": {
+        "secrets_server_side": false,
+        "least_privilege": true,
+        "sandbox_required": false,
+        "user_confirmation_for_external_side_effects": false
+      },
+      "verification": {
+        "tests": false,
+        "live_health_check": false,
+        "last_verified_at": null
+      }
+    },
+    {
+      "id": "google_drive",
+      "category": "storage",
+      "name": "Google Drive",
+      "kind": "oauth_connector",
+      "purpose": "personal cloud files and sync",
+      "configuration": "oauth_least_privilege",
+      "status": "planned",
+      "platforms": [
+        "windows",
+        "linux",
+        "android",
+        "macos",
+        "ios"
+      ],
+      "security": {
+        "secrets_server_side": true,
+        "least_privilege": true,
+        "sandbox_required": false,
+        "user_confirmation_for_external_side_effects": false
+      },
+      "verification": {
+        "tests": false,
+        "live_health_check": false,
+        "last_verified_at": null
+      }
+    },
+    {
+      "id": "github",
+      "category": "developer",
+      "name": "GitHub",
+      "kind": "oauth_connector",
+      "purpose": "repository access, issues, pull requests",
+      "configuration": "oauth_least_privilege",
+      "status": "planned",
+      "platforms": [
+        "windows",
+        "linux",
+        "android",
+        "macos",
+        "ios"
+      ],
+      "security": {
+        "secrets_server_side": true,
+        "least_privilege": true,
+        "sandbox_required": true,
+        "user_confirmation_for_external_side_effects": false
+      },
+      "verification": {
+        "tests": false,
+        "live_health_check": false,
+        "last_verified_at": null
+      }
+    },
+    {
+      "id": "browser_research",
+      "category": "research",
+      "name": "Web search/browser",
+      "kind": "web_connector",
+      "purpose": "current research, source citations, news",
+      "configuration": "provider_config",
+      "status": "planned",
+      "platforms": [
+        "windows",
+        "linux",
+        "android",
+        "macos",
+        "ios"
+      ],
+      "security": {
+        "secrets_server_side": false,
+        "least_privilege": true,
+        "sandbox_required": false,
+        "user_confirmation_for_external_side_effects": false
+      },
+      "verification": {
+        "tests": false,
+        "live_health_check": false,
+        "last_verified_at": null
+      }
+    },
+    {
+      "id": "vector_qdrant",
+      "category": "memory",
+      "name": "Qdrant",
+      "kind": "vector_database",
+      "purpose": "semantic memory and RAG",
+      "configuration": "local_or_hosted",
+      "status": "planned",
+      "platforms": [
+        "windows",
+        "linux",
+        "android",
+        "macos",
+        "ios"
+      ],
+      "security": {
+        "secrets_server_side": false,
+        "least_privilege": true,
+        "sandbox_required": false,
+        "user_confirmation_for_external_side_effects": false
+      },
+      "verification": {
+        "tests": false,
+        "live_health_check": false,
+        "last_verified_at": null
+      }
+    },
+    {
+      "id": "vector_chroma",
+      "category": "memory",
+      "name": "Chroma",
+      "kind": "vector_database",
+      "purpose": "local semantic memory and RAG",
+      "configuration": "local_install",
+      "status": "planned",
+      "platforms": [
+        "windows",
+        "linux",
+        "android",
+        "macos",
+        "ios"
+      ],
+      "security": {
+        "secrets_server_side": false,
+        "least_privilege": true,
+        "sandbox_required": false,
+        "user_confirmation_for_external_side_effects": false
+      },
+      "verification": {
+        "tests": false,
+        "live_health_check": false,
+        "last_verified_at": null
+      }
+    },
+    {
+      "id": "vector_faiss",
+      "category": "memory",
+      "name": "FAISS",
+      "kind": "vector_library",
+      "purpose": "local similarity search",
+      "configuration": "local_install",
+      "status": "planned",
+      "platforms": [
+        "windows",
+        "linux",
+        "android",
+        "macos",
+        "ios"
+      ],
+      "security": {
+        "secrets_server_side": false,
+        "least_privilege": true,
+        "sandbox_required": false,
+        "user_confirmation_for_external_side_effects": false
+      },
+      "verification": {
+        "tests": false,
+        "live_health_check": false,
+        "last_verified_at": null
+      }
+    },
+    {
+      "id": "replicate",
+      "category": "creative",
+      "name": "Replicate",
+      "kind": "cloud_api",
+      "purpose": "image, audio, video and model inference",
+      "configuration": "api_key",
+      "status": "planned",
+      "platforms": [
+        "windows",
+        "linux",
+        "android",
+        "macos",
+        "ios"
+      ],
+      "security": {
+        "secrets_server_side": true,
+        "least_privilege": true,
+        "sandbox_required": true,
+        "user_confirmation_for_external_side_effects": false
+      },
+      "verification": {
+        "tests": false,
+        "live_health_check": false,
+        "last_verified_at": null
+      }
+    },
+    {
+      "id": "stability_ai",
+      "category": "creative",
+      "name": "Stability AI",
+      "kind": "cloud_api",
+      "purpose": "image and compatible generative media",
+      "configuration": "api_key",
+      "status": "planned",
+      "platforms": [
+        "windows",
+        "linux",
+        "android",
+        "macos",
+        "ios"
+      ],
+      "security": {
+        "secrets_server_side": true,
+        "least_privilege": true,
+        "sandbox_required": true,
+        "user_confirmation_for_external_side_effects": false
+      },
+      "verification": {
+        "tests": false,
+        "live_health_check": false,
+        "last_verified_at": null
+      }
+    },
+    {
+      "id": "runway",
+      "category": "creative",
+      "name": "Runway",
+      "kind": "external_service",
+      "purpose": "video generation/editing where API access exists",
+      "configuration": "provider_access",
+      "status": "planned",
+      "platforms": [
+        "windows",
+        "linux",
+        "android",
+        "macos",
+        "ios"
+      ],
+      "security": {
+        "secrets_server_side": false,
+        "least_privilege": true,
+        "sandbox_required": true,
+        "user_confirmation_for_external_side_effects": false
+      },
+      "verification": {
+        "tests": false,
+        "live_health_check": false,
+        "last_verified_at": null
+      }
+    },
+    {
+      "id": "luma",
+      "category": "creative_3d",
+      "name": "Luma",
+      "kind": "external_service",
+      "purpose": "3D/video generation where supported",
+      "configuration": "provider_access",
+      "status": "planned",
+      "platforms": [
+        "windows",
+        "linux",
+        "android",
+        "macos",
+        "ios"
+      ],
+      "security": {
+        "secrets_server_side": false,
+        "least_privilege": true,
+        "sandbox_required": true,
+        "user_confirmation_for_external_side_effects": false
+      },
+      "verification": {
+        "tests": false,
+        "live_health_check": false,
+        "last_verified_at": null
+      }
+    },
+    {
+      "id": "kaedim",
+      "category": "creative_3d",
+      "name": "Kaedim",
+      "kind": "external_service",
+      "purpose": "3D asset generation where supported",
+      "configuration": "provider_access",
+      "status": "planned",
+      "platforms": [
+        "windows",
+        "linux",
+        "android",
+        "macos",
+        "ios"
+      ],
+      "security": {
+        "secrets_server_side": false,
+        "least_privilege": true,
+        "sandbox_required": true,
+        "user_confirmation_for_external_side_effects": false
+      },
+      "verification": {
+        "tests": false,
+        "live_health_check": false,
+        "last_verified_at": null
+      }
+    },
+    {
+      "id": "langchain",
+      "category": "agents",
+      "name": "LangChain",
+      "kind": "framework",
+      "purpose": "LLM workflows and agent orchestration",
+      "configuration": "dependency",
+      "status": "planned",
+      "platforms": [
+        "windows",
+        "linux",
+        "android",
+        "macos",
+        "ios"
+      ],
+      "security": {
+        "secrets_server_side": false,
+        "least_privilege": true,
+        "sandbox_required": true,
+        "user_confirmation_for_external_side_effects": false
+      },
+      "verification": {
+        "tests": false,
+        "live_health_check": false,
+        "last_verified_at": null
+      }
+    },
+    {
+      "id": "gradio",
+      "category": "developer",
+      "name": "Gradio",
+      "kind": "framework",
+      "purpose": "model demos and interfaces",
+      "configuration": "dependency",
+      "status": "planned",
+      "platforms": [
+        "windows",
+        "linux",
+        "android",
+        "macos",
+        "ios"
+      ],
+      "security": {
+        "secrets_server_side": false,
+        "least_privilege": true,
+        "sandbox_required": true,
+        "user_confirmation_for_external_side_effects": false
+      },
+      "verification": {
+        "tests": false,
+        "live_health_check": false,
+        "last_verified_at": null
+      }
+    },
+    {
+      "id": "streamlit",
+      "category": "developer",
+      "name": "Streamlit",
+      "kind": "framework",
+      "purpose": "data apps and internal dashboards",
+      "configuration": "dependency",
+      "status": "planned",
+      "platforms": [
+        "windows",
+        "linux",
+        "android",
+        "macos",
+        "ios"
+      ],
+      "security": {
+        "secrets_server_side": false,
+        "least_privilege": true,
+        "sandbox_required": true,
+        "user_confirmation_for_external_side_effects": false
+      },
+      "verification": {
+        "tests": false,
+        "live_health_check": false,
+        "last_verified_at": null
+      }
+    },
+    {
+      "id": "office_addins",
+      "category": "productivity",
+      "name": "Microsoft Office add-ins",
+      "kind": "office_addin",
+      "purpose": "Word/Excel/PowerPoint workflows as supported",
+      "configuration": "manifest_and_host",
+      "status": "planned",
+      "platforms": [
+        "windows",
+        "linux",
+        "android",
+        "macos",
+        "ios"
+      ],
+      "security": {
+        "secrets_server_side": false,
+        "least_privilege": true,
+        "sandbox_required": false,
+        "user_confirmation_for_external_side_effects": true
+      },
+      "verification": {
+        "tests": false,
+        "live_health_check": false,
+        "last_verified_at": null
+      }
+    },
+    {
+      "id": "media_engine",
+      "category": "media",
+      "name": "VLC-like built-in player",
+      "kind": "desktop_capability",
+      "purpose": "common audio/video formats subject to codec/platform support",
+      "configuration": "bundled_or_system_library",
+      "status": "planned",
+      "platforms": [
+        "windows",
+        "linux",
+        "android",
+        "macos",
+        "ios"
+      ],
+      "security": {
+        "secrets_server_side": false,
+        "least_privilege": true,
+        "sandbox_required": false,
+        "user_confirmation_for_external_side_effects": false
+      },
+      "verification": {
+        "tests": false,
+        "live_health_check": false,
+        "last_verified_at": null
+      }
+    },
+    {
+      "id": "home_iot",
+      "category": "devices",
+      "name": "Home IoT",
+      "kind": "device_connector",
+      "purpose": "paired devices and permissioned control",
+      "configuration": "explicit_pairing",
+      "status": "planned",
+      "platforms": [
+        "windows",
+        "linux",
+        "android",
+        "macos",
+        "ios"
+      ],
+      "security": {
+        "secrets_server_side": false,
+        "least_privilege": true,
+        "sandbox_required": true,
+        "user_confirmation_for_external_side_effects": true
+      },
+      "verification": {
+        "tests": false,
+        "live_health_check": false,
+        "last_verified_at": null
+      }
+    },
+    {
+      "id": "education_tutor",
+      "category": "education",
+      "name": "Exam and language tutor",
+      "kind": "built_in_module",
+      "purpose": "SSC CGL, other exams, English/Chinese/Japanese/Korean/Russian",
+      "configuration": "provider_or_local_model",
+      "status": "planned",
+      "platforms": [
+        "windows",
+        "linux",
+        "android",
+        "macos",
+        "ios"
+      ],
+      "security": {
+        "secrets_server_side": false,
+        "least_privilege": true,
+        "sandbox_required": false,
+        "user_confirmation_for_external_side_effects": false
+      },
+      "verification": {
+        "tests": false,
+        "live_health_check": false,
+        "last_verified_at": null
+      }
+    },
+    {
+      "id": "app_builder",
+      "category": "developer",
+      "name": "AI app builder",
+      "kind": "built_in_module",
+      "purpose": "generate, build, test and package apps in sandbox",
+      "configuration": "sandboxed_build_runner",
+      "status": "planned",
+      "platforms": [
+        "windows",
+        "linux",
+        "android",
+        "macos",
+        "ios"
+      ],
+      "security": {
+        "secrets_server_side": false,
+        "least_privilege": true,
+        "sandbox_required": true,
+        "user_confirmation_for_external_side_effects": false
+      },
+      "verification": {
+        "tests": false,
+        "live_health_check": false,
+        "last_verified_at": null
+      }
+    },
+    {
+      "id": "news_fact_check",
+      "category": "research",
+      "name": "News and fact checking",
+      "kind": "built_in_module",
+      "purpose": "timestamped news, source comparison, claim checks",
+      "configuration": "web_sources",
+      "status": "planned",
+      "platforms": [
+        "windows",
+        "linux",
+        "android",
+        "macos",
+        "ios"
+      ],
+      "security": {
+        "secrets_server_side": false,
+        "least_privilege": true,
+        "sandbox_required": false,
+        "user_confirmation_for_external_side_effects": false
+      },
+      "verification": {
+        "tests": false,
+        "live_health_check": false,
+        "last_verified_at": null
+      }
+    },
+    {
+      "id": "photo_video_editor",
+      "category": "creative",
+      "name": "AI photo/video editor",
+      "kind": "built_in_module",
+      "purpose": "image editing, video editing and generation via supported engines",
+      "configuration": "local_or_api",
+      "status": "planned",
+      "platforms": [
+        "windows",
+        "linux",
+        "android",
+        "macos",
+        "ios"
+      ],
+      "security": {
+        "secrets_server_side": false,
+        "least_privilege": true,
+        "sandbox_required": true,
+        "user_confirmation_for_external_side_effects": false
+      },
+      "verification": {
+        "tests": false,
+        "live_health_check": false,
+        "last_verified_at": null
+      }
+    },
+    {
+      "id": "three_d_studio",
+      "category": "creative_3d",
+      "name": "3D design studio",
+      "kind": "built_in_module",
+      "purpose": "3D models and concept architecture; not certified engineering",
+      "configuration": "local_or_api",
+      "status": "planned",
+      "platforms": [
+        "windows",
+        "linux",
+        "android",
+        "macos",
+        "ios"
+      ],
+      "security": {
+        "secrets_server_side": false,
+        "least_privilege": true,
+        "sandbox_required": true,
+        "user_confirmation_for_external_side_effects": false
+      },
+      "verification": {
+        "tests": false,
+        "live_health_check": false,
+        "last_verified_at": null
+      }
+    },
+    {
+      "id": "data_analysis",
+      "category": "research",
+      "name": "Data analysis",
+      "kind": "built_in_module",
+      "purpose": "CSV/spreadsheet analysis, charts and research summaries",
+      "configuration": "local_or_api",
+      "status": "planned",
+      "platforms": [
+        "windows",
+        "linux",
+        "android",
+        "macos",
+        "ios"
+      ],
+      "security": {
+        "secrets_server_side": false,
+        "least_privilege": true,
+        "sandbox_required": false,
+        "user_confirmation_for_external_side_effects": false
+      },
+      "verification": {
+        "tests": false,
+        "live_health_check": false,
+        "last_verified_at": null
+      }
+    },
+    {
+      "id": "reverse_engineering",
+      "category": "security",
+      "name": "Static reverse-engineering tool",
+      "kind": "built_in_module",
+      "purpose": "bounded static file triage without executing samples",
+      "configuration": "existing_code_needs_live_verification",
+      "status": "planned",
+      "platforms": [
+        "windows",
+        "linux",
+        "android",
+        "macos",
+        "ios"
+      ],
+      "security": {
+        "secrets_server_side": false,
+        "least_privilege": true,
+        "sandbox_required": false,
+        "user_confirmation_for_external_side_effects": false
+      },
+      "verification": {
+        "tests": false,
+        "live_health_check": false,
+        "last_verified_at": null
+      }
+    },
+    {
+      "id": "reverse_engagement",
+      "category": "productivity",
+      "name": "Reverse engagement assistant",
+      "kind": "built_in_module",
+      "purpose": "suggestion-only drafts; publishing requires official API and approval",
+      "configuration": "existing_prototype_needs_live_verification",
+      "status": "planned",
+      "platforms": [
+        "windows",
+        "linux",
+        "android",
+        "macos",
+        "ios"
+      ],
+      "security": {
+        "secrets_server_side": false,
+        "least_privilege": true,
+        "sandbox_required": false,
+        "user_confirmation_for_external_side_effects": true
+      },
+      "verification": {
+        "tests": false,
+        "live_health_check": false,
+        "last_verified_at": null
+      }
+    }
+  ],
+  "capability_categories": [
+    "AI productivity: email, education, study, extensions, files, spreadsheets, memory/search, presentations, translation, writing, SEO, summarization",
+    "AI assistants: personal, chat, legal-information, life, chatbot, agents and automations",
+    "Video: editing, generation, text-to-video, image-to-video, photo-to-video",
+    "Animation and AI art: avatars, logos, image editing/generation, 3D models",
+    "Text and web: stories, text generation, prompts, writing aids, SEO, summarizers",
+    "Data and science: analysis, analytics, AI-content detection, research, datasets and scientific workflows",
+    "Business: sales, e-commerce, finance education, marketing, social networks, HR, customer support and conversion",
+    "Audio/music: voice, speech, transcription, audio editing and music",
+    "Code/developer: coding assistant, code LLMs, no-code/low-code, GitHub, websites and UI design",
+    "Entertainment: games, AI characters, fashion, simulations and travel",
+    "Industry: real estate, architecture, robotics, devices, healthcare information and assistive technology",
+    "Discovery: future tools, useful AI directories, model leaderboards, communities, MCP servers and research sources"
+  ]
+}
