@@ -87,8 +87,11 @@ def load_local_agent_skills(root: str | Path, *, max_skills: int = 40,
     Skill content is untrusted prompt material. The caller must keep it separate
     from system policy and must not treat it as authorization to run tools.
     """
-    base = Path(root).expanduser().resolve(strict=True)
-    if not base.is_dir() or base.is_symlink():
+    supplied_root = Path(root).expanduser()
+    if supplied_root.is_symlink():
+        raise ValueError("skills root must not be a symlink")
+    base = supplied_root.resolve(strict=True)
+    if not base.is_dir():
         raise ValueError("skills root must be a real directory")
     if not 1 <= max_skills <= 100:
         raise ValueError("max_skills must be from 1 to 100")
