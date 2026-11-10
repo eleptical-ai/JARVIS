@@ -1,3 +1,16 @@
+## Verified audit addendum — 2026-11-10
+
+- Current main baseline: `c259937a7381886c7d50dec509926287609761d4`.
+- Eleptical has no separate accessible repository; the owner's accessible repositories are `desktop-tutorial`, `Sigma-Web-Dev-course`, and `JARVIS`. Continue inside JARVIS.
+- Draft [PR #81](https://github.com/vivekshende812/JARVIS/pull/81) now contains a bounded multi-teacher council hardening change at implementation commit `961388c2413540ad96664d567c0d6a634dff0e53`: no answer-length ranking, exact normalized-text agreement only, bounded teacher/output counts, and explicit training permission plus provenance/license/safety/user-approval and secret/PII checks.
+- GitHub Actions for that implementation commit passed: [JARVIS tests](https://github.com/vivekshende812/JARVIS/actions/runs/42775234344) — 189 tests plus 4 AI Council tests and 15 teacher-learning tests; [Python/Excel checks](https://github.com/vivekshende812/JARVIS/actions/runs/42775233863) — passed; [Eleptical CPU CI](https://github.com/vivekshende812/JARVIS/actions/runs/42775233957) — 52 tests passed. These were GitHub-hosted runs, not local test execution.
+- [Security scan](https://github.com/vivekshende812/JARVIS/actions/runs/42775234095): Gitleaks passed; CodeQL was still in progress at this audit. Do not mark the full security workflow passed until CodeQL concludes.
+- Optional LoRA training and no-GPU readiness jobs were skipped. No reviewed training dataset or authorized free GPU was verified; no model weights were trained.
+- PR #81 is still draft/open/unmerged and is stacked on PR #80's branch (11 commits ahead of `feature/jarvis-eleven-repo-suite`); PR #80 and #79 are also draft/open/unmerged. Do not merge without explicit owner approval.
+- AppDeploy `jarvis-zv7efv` is `ready`, but its backend secret list is empty; this is not live AI inference evidence. Render service/deploy/log health remains unverified because the Render connector requires the user to confirm a workspace before selection.
+- No connected Codex/Gemini CLI/local model runner was exposed in this run. The existing daily JARVIS/Eleptical automation is enabled; it is a periodic daily cycle, not a persistent 24/7 worker.
+- No production deployment, hosted model request, paid resource, or training run was initiated.
+
 # JARVIS Roadmap
 
 ## Current verification snapshot — 2026-11-08
