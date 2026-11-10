@@ -179,7 +179,7 @@ The importer has been committed, but no live Wikipedia article has yet been fetc
 - [x] Add regression tests for same-directory/private temporary-file behavior and for preserving an existing registry plus cleaning up when replacement fails.
 - [x] GitHub Actions Eleptical CPU run [42754499862](https://github.com/vivekshende812/JARVIS/actions/runs/42754499862) passed **62 tests**, including the distributed-worker suite and both new persistence cases.
 - [x] Gitleaks job in [security run 42754500118](https://github.com/vivekshende812/JARVIS/actions/runs/42754500118) passed.
-- [ ] CodeQL on PR #71 was still running at this documentation update; inspect its final job result before review/merge.
+- [x] CodeQL analysis completed successfully on PR #71's code/test head in security run [42754500118](https://github.com/vivekshende812/JARVIS/actions/runs/42754500118); Gitleaks also passed. SARIF was retained on the ephemeral runner because repository code-scanning upload is unavailable. The later documentation-only commits were not separately CI-tested.
 - PR #71 head at code/test verification: `be3e65e789353ff69ba0c0b359f836c91d99c1a1`; it is stacked on PR #70 and must not be merged directly to main independently.
 - No volunteer worker execution, remote command execution, dataset ingestion, training, GPU allocation, hosted provider request, deployment, secret or billing change was performed.
 
