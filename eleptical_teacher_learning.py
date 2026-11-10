@@ -6,7 +6,6 @@ No model output is eligible for training without explicit permission and review.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from hashlib import sha256
 from typing import Callable, Iterable, Optional
 import math
 import re
