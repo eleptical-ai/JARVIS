@@ -212,7 +212,7 @@ class SGICheckpointStore:
             if retry:
                 if old_state not in {"failed", "blocked"} or new_state != "pending":
                     raise ValueError("retry is allowed only from failed/blocked to pending")
-                if attempts >= self.max_retries:
+                if attempts > self.max_retries:
                     raise ValueError("retry budget exhausted")
             if new_state == "running":
                 attempts += 1
