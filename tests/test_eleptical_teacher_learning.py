@@ -65,10 +65,17 @@ class MultiTeacherCouncilTests(unittest.TestCase):
         self.assertEqual(answer.answer, "abc")
         self.assertEqual(answer.score, 0.0)
 
-    def test_teacher_count_is_bounded(self):
-        teachers = [Teacher(str(i), "x", lambda _: "ok") for i in range(3)]
+    def test_teacher_count_is_bounded_without_exhausting_iterable(self):
+        consumed = []
+
+        def teacher_stream():
+            for index in range(1000):
+                consumed.append(index)
+                yield Teacher(str(index), "x", lambda _: "ok")
+
         with self.assertRaises(ValueError):
-            MultiTeacherCouncil(teachers, max_teachers=2)
+            MultiTeacherCouncil(teacher_stream(), max_teachers=2)
+        self.assertEqual(consumed, [0, 1, 2])
 
     def test_teacher_weights_must_be_finite(self):
         with self.assertRaises(ValueError):
