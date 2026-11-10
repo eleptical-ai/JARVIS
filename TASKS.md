@@ -32,6 +32,9 @@ Last audited: 2026-10-28. This checklist records evidence-backed status only; it
 
 ## P1 — Core product reliability
 
+- [ ] **Kimi K3.1 Pro optional provider** — The hybrid router has an opt-in-by-secret Kimi Open Platform adapter using the OpenAI-compatible Chat Completions route. Regression tests cover provider selection, configurable model/endpoint, and exclusion in free-only mode. Configure `KIMI_API_KEY` only in the hosting provider's secure secret store, verify account/model access and current pricing, then run a deliberately approved live smoke test. No live API request has been made and no billing/quota is verified.
+
+
 - [ ] Verify provider routing/fallback against a real configured provider and a safe simulated provider failure.
 - [ ] Bound and test request costs, output sizes, retries, timeouts, rate limits, and concurrent task/resource use.
 - [ ] Verify authentication/authorization for every protected API route and tool execution path.

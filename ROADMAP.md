@@ -102,7 +102,21 @@ Goal: discover relevant conversations or communities and help prepare thoughtful
 - [ ] Bound tool calls, response sizes, rate limits, and per-request cost.
 - [ ] Document API billing/quotas and rollback steps.
 
-## 7. Release readiness
+## 7. Optional Kimi K3.1 Pro provider
+
+**Status:** Implementation and mocked regression coverage added on a feature branch; PR review/CI and live-provider validation remain pending.
+
+- [x] Add Kimi as an optional provider to the existing hybrid router using the OpenAI-compatible API adapter.
+- [x] Configure `KIMI_API_KEY`, `KIMI_MODEL` (default `kimi-k3.1-pro`), and `KIMI_BASE_URL` (default `https://api.moonshot.ai/v1`) without committing credentials.
+- [x] Keep Kimi excluded when `JARVIS_AI_FREE_ONLY=true`, even when a Kimi key is present.
+- [x] Add mocked tests for provider routing, model/endpoint configuration, and free-only exclusion.
+- [ ] Review and pass GitHub Actions on the pull request.
+- [ ] Add a valid Kimi Open Platform API key only through the hosting provider's secret manager; confirm account region, model availability, quotas, and pricing.
+- [ ] Run a manually approved live smoke test and record cost/quota evidence; no live request is made automatically by this change.
+
+Kimi API usage is billed separately from Kimi chat and Kimi Code subscriptions. A configured key does not guarantee access or available balance. See the [official Kimi API overview](https://www.kimi.ai/help/kimi-api/api-overview) and [official K3.1 Pro announcement](https://www.kimi.com/en/blog/kimi-k3-1-pro).
+
+## 8. Release readiness
 
 - [x] Main-branch Python regression and Python/Excel checks passed on the current merge.
 - [x] Android debug APK and Windows EXE artifacts built successfully.

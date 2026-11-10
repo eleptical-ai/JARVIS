@@ -77,6 +77,38 @@ class HybridRouterTests(unittest.TestCase):
         self.assertEqual((answer, error, provider), ("reviewed", None, "claude"))
         mocked.assert_called_once()
 
+    def test_kimi_provider_is_optional_and_uses_configured_model_and_endpoint(self):
+        env = {
+            "KIMI_API_KEY": "kimi-test-key",
+            "KIMI_MODEL": "kimi-k3.1-pro",
+            "KIMI_BASE_URL": "https://api.moonshot.ai/v1",
+        }
+        with patch.dict(os.environ, env, clear=True):
+            configured = router._configured_providers()
+            self.assertEqual(configured["kimi"]["model"], "kimi-k3.1-pro")
+            with patch.object(router, "_openai_compatible", return_value="Kimi answer") as mocked:
+                answer, error, provider = router.route_chat("implement a Python feature", "system")
+        self.assertEqual((answer, error, provider), ("Kimi answer", None, "kimi"))
+        self.assertEqual(mocked.call_args.args[0], "https://api.moonshot.ai/v1")
+        self.assertEqual(mocked.call_args.args[1], "kimi-test-key")
+        self.assertEqual(mocked.call_args.args[2], "kimi-k3.1-pro")
+
+    def test_kimi_is_excluded_from_free_only_mode_even_if_key_is_present(self):
+        env = {"JARVIS_AI_FREE_ONLY": "true", "KIMI_API_KEY": "kimi-test-key"}
+        with patch.dict(os.environ, env, clear=True):
+            configured = router._configured_providers()
+            answer, error, provider = router.route_chat("hello", "system")
+        self.assertNotIn("kimi", configured)
+        self.assertEqual((answer, error, provider), (None, "HYBRID_AI_NOT_CONFIGURED", None))
+
+    def test_kimi_can_be_selected_as_preferred_provider(self):
+        env = {"KIMI_API_KEY": "kimi-test-key", "JARVIS_AI_PREFERRED_PROVIDER": "kimi"}
+        with patch.dict(os.environ, env, clear=True), \
+             patch.object(router, "_openai_compatible", return_value="Kimi selected") as mocked:
+            answer, error, provider = router.route_chat("hello", "system")
+        self.assertEqual((answer, error, provider), ("Kimi selected", None, "kimi"))
+        mocked.assert_called_once()
+
     def test_malformed_provider_response_is_rejected_without_crashing(self):
         import io
         response = io.BytesIO(b'{"choices": "invalid"}')

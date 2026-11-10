@@ -92,6 +92,10 @@ def _configured_providers():
             "call": lambda system, message: _anthropic(os.getenv("ANTHROPIC_API_KEY", ""), os.getenv("CLAUDE_MODEL", "claude-sonnet-4-5"), system, message)},
         "deepseek": {"key": os.getenv("DEEPSEEK_API_KEY", ""), "model": os.getenv("DEEPSEEK_MODEL", "deepseek-chat"),
             "call": lambda system, message: _openai_compatible(os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com"), os.getenv("DEEPSEEK_API_KEY", ""), os.getenv("DEEPSEEK_MODEL", "deepseek-chat"), system, message)},
+        # Kimi API is OpenAI-compatible. This is an optional, potentially billable provider;
+        # free-only mode deliberately excludes it unless the policy is changed explicitly.
+        "kimi": {"key": os.getenv("KIMI_API_KEY", ""), "model": os.getenv("KIMI_MODEL", "kimi-k3.1-pro"),
+            "call": lambda system, message: _openai_compatible(os.getenv("KIMI_BASE_URL", "https://api.moonshot.ai/v1"), os.getenv("KIMI_API_KEY", ""), os.getenv("KIMI_MODEL", "kimi-k3.1-pro"), system, message)},
     }
     if free_only:
         # Local inference is opt-in: on a cloud host, loopback is not the user's PC.
@@ -110,14 +114,14 @@ def _configured_providers():
 def _preferred_order(message: str) -> list[str]:
     free_only = _enabled("JARVIS_AI_FREE_ONLY")
     all_free = ["ollama", "gemini", "groq", "openrouter", "mistral"]
-    all_providers = ["ollama", "gemini", "groq", "openrouter", "mistral", "claude", "openai", "deepseek"]
+    all_providers = ["ollama", "gemini", "groq", "openrouter", "mistral", "claude", "openai", "deepseek", "kimi"]
     forced = os.getenv("JARVIS_AI_PREFERRED_PROVIDER", "").strip().lower()
     if free_only:
         return all_free
     if forced in all_providers:
         return [forced] + [p for p in all_providers if p != forced]
     if re.search(r"(?i)\b(refactor|codebase|pull request|multi.?file|debug|programming|implement|repository|github|coding|bug)\b", message):
-        preferred = ["claude", "ollama", "gemini", "groq", "openrouter", "mistral", "openai", "deepseek"]
+        preferred = ["claude", "kimi", "ollama", "gemini", "groq", "openrouter", "mistral", "openai", "deepseek"]
     elif re.search(r"(?i)\b(cheap|low.?cost|routine|summari[sz]e|classify|extract|simple task)\b", message):
         preferred = ["ollama", "gemini", "groq", "openrouter", "mistral", "deepseek", "openai", "claude"]
     else:
