@@ -46,7 +46,15 @@ def validate_plan(plan: dict[str, Any], *, approved_step_ids: set[str] | None = 
         deps = step.get("depends_on", [])
         if not isinstance(deps, list) or any(not isinstance(x, str) for x in deps):
             raise CognitivePlanError("depends_on must be a list of step ids")
-        by_id[step_id] = {"id": step_id, "task": task.strip(), "risk": risk, "depends_on": deps}
+        capabilities = step.get("required_capabilities", [])
+        if not isinstance(capabilities, list) or any(
+            not isinstance(x, str) or not x.strip() or len(x) > 60 for x in capabilities
+        ):
+            raise CognitivePlanError("required_capabilities must be a list of non-empty strings")
+        by_id[step_id] = {
+            "id": step_id, "task": task.strip(), "risk": risk,
+            "depends_on": deps, "required_capabilities": capabilities,
+        }
 
     for step in by_id.values():
         if len(step["depends_on"]) != len(set(step["depends_on"])):
