@@ -34,3 +34,14 @@ The cloud gateway does not import or expose these local Windows tools. There is 
 ## Limits
 
 The CI job can compile the desktop code and run unit tests, but it cannot test real Excel/Word installations, GUI automation, microphone permissions, or OCR engine availability on your PC. The packaged EXE is unsigned; SmartScreen may warn. Use only documents you trust and keep backups.
+
+## Approval and audit log
+
+Tools that change state (open an app, open a website, send a keyboard shortcut, edit an Excel cell) work in two steps:
+JARVIS first shows a preview, and only after you click **Yes** does it run the action using a one-time approval token.
+A token works only for the exact action it was issued for, expires after 120 seconds, and can be used once; changing
+the app, URL, shortcut, cell value, or modifying the workbook after the preview invalidates it.
+
+Every preview, approval, denial, execution and failure is appended to `~/.jarvis/audit.jsonl`
+(set `JARVIS_AUDIT_FILE` to change the path; the file rotates to `audit.jsonl.1` at about 1 MB).
+The log records sizes and hashes, not the text you typed into cells. Review it with any text editor.
