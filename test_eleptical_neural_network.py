@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from eleptical_neural_network import ElepticalMLP, NeuralNetworkError
+from eleptical_neural_network import ElepticalMLP, NeuralNetworkError, MAX_EPOCHS
 
 
 class NeuralNetworkTests(unittest.TestCase):
