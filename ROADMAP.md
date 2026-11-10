@@ -125,3 +125,15 @@ Goal: discover relevant conversations or communities and help prepare thoughtful
 ## Definition of “complete”
 
 JARVIS is release-ready only after automated checks pass, live cloud chat works, the deployed web/API flows are verified, and supported clients are tested on target devices. Features dependent on external provider keys, platform approvals, or quotas must be clearly documented.
+
+
+## 10 November 2026 — verified status update
+
+- **Verified on main:** PR #68 made scheduled live smoke health-only by default; latest main run `42718616017` returned health HTTP 200 and skipped AI chat because the no-charge attestation variable was empty. Live inference remains unverified.
+- **Verified on main:** PR #69 isolated gateway tests from deployment provider settings. Latest scheduled Eleptical CPU run `42723657239` passed 52 tests; knowledge refresh `42723473397` passed.
+- **Implemented and CI-verified on draft PR #70:** cross-platform manifest traversal rejection and inclusion of the distributed-worker suite (60 Eleptical tests). PR #70 is 10 commits ahead / 0 behind current main; review/merge is still required.
+- **Implemented and CI-verified on stacked draft PR #71:** unique private same-directory temp files, flush/fsync, atomic registry replacement and failure cleanup; 62 Eleptical tests passed on code/test head `be3e65e789353ff69ba0c0b359f836c91d99c1a1`. Gitleaks passed and CodeQL analysis completed successfully on PR #71's code/test head in run `42754500118`; SARIF remains ephemeral because repository code-scanning upload is unavailable. Later documentation-only commits were not separately CI-tested.
+- **Not verified:** actual volunteer-worker registration/remote execution, durable multi-process task queue, continuous heartbeat, Android/Windows device behavior, Render dashboard health, and live provider inference.
+- **Blocked:** task-engine implementation is not on main. PR #29/#44 are 91 commits behind current main; they require a careful current-main port, renewed security review and fresh CI rather than a direct merge.
+- **Training remains gated:** no reviewed/licensed fine-tuning corpus, held-out evaluation, free/self-managed GPU runner or trained weights are verified. Scheduled readiness is not training.
+- **Operations:** AppDeploy is ready with zero QA errors and no configured backend secrets; Render service inspection requires workspace selection and was not attempted. Daily development automation is periodic, not a 24/7 worker.

@@ -4,7 +4,7 @@ No network scanning, remote installation, or remote execution is performed.
 The coordinator only validates opt-in manifests and exports job descriptors.
 """
 from __future__ import annotations
-import json, re, time, uuid
+import json, os, re, tempfile, time, uuid
 from pathlib import Path, PureWindowsPath
 
 TASKS={"dataset_audit","evaluation","cpu_finetune","gpu_finetune"}
@@ -46,7 +46,22 @@ def save_registry(workers,path="data/eleptical_workers.json"):
     if not isinstance(workers,list) or len(workers)>500: raise WorkerRegistryError("registry limit exceeded")
     checked=[validate_worker(x) for x in workers]
     p=Path(path); p.parent.mkdir(parents=True,exist_ok=True)
-    tmp=p.with_name(p.name+".tmp"); tmp.write_text(json.dumps(checked,indent=2),encoding="utf-8"); tmp.replace(p)
+    # Use a unique same-directory temporary file so concurrent or interrupted
+    # writes cannot expose a partial registry or collide on a predictable name.
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{p.name}.", suffix=".tmp", dir=str(p.parent))
+    tmp = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            json.dump(checked, stream, indent=2)
+            stream.write("\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(tmp, p)
+    finally:
+        try:
+            tmp.unlink()
+        except FileNotFoundError:
+            pass
 
 def eligible_workers(workers,task,*,min_memory_gb=1,accelerator=None):
     if task not in TASKS: raise WorkerRegistryError("unsupported task")

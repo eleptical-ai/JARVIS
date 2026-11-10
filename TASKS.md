@@ -170,3 +170,28 @@ The importer has been committed, but no live Wikipedia article has yet been fetc
 - [ ] Build a human-reviewed, license-cleared fine-tuning dataset, verify free/self-managed GPU capacity, run gated training, and report held-out evaluation before claiming model training.
 
 **Status boundary:** scheduled automation and one live Wikipedia fetch/index run are verified; six records (three English and three Hindi) were persisted with canonical article URLs and API-returned license metadata. The run indexed 231 chunks and confirmed source-backed retrieval in both languages. YouTube transcript import found zero approved local transcripts. Live AppDeploy integration and actual fine-tuning remain unverified; no model weights are claimed as trained.
+
+
+### 10 November 2026 — Eleptical worker registry persistence hardening (PR #71)
+
+- [x] Replace the predictable shared `.tmp` registry path with a unique same-directory temporary file created by `tempfile.mkstemp`; POSIX temporary-file mode is 0600.
+- [x] Flush and `fsync` the complete JSON before atomic `os.replace`; clean up the temporary file on success and failure.
+- [x] Add regression tests for same-directory/private temporary-file behavior and for preserving an existing registry plus cleaning up when replacement fails.
+- [x] GitHub Actions Eleptical CPU run [42754499862](https://github.com/vivekshende812/JARVIS/actions/runs/42754499862) passed **62 tests**, including the distributed-worker suite and both new persistence cases.
+- [x] Gitleaks job in [security run 42754500118](https://github.com/vivekshende812/JARVIS/actions/runs/42754500118) passed.
+- [x] CodeQL analysis completed successfully on PR #71's code/test head in security run [42754500118](https://github.com/vivekshende812/JARVIS/actions/runs/42754500118); Gitleaks also passed. SARIF was retained on the ephemeral runner because repository code-scanning upload is unavailable. The later documentation-only commits were not separately CI-tested.
+- PR #71 head at code/test verification: `be3e65e789353ff69ba0c0b359f836c91d99c1a1`; it is stacked on PR #70 and must not be merged directly to main independently.
+- No volunteer worker execution, remote command execution, dataset ingestion, training, GPU allocation, hosted provider request, deployment, secret or billing change was performed.
+
+### 10 November 2026 — current-main audit
+
+- Current `main`: `c259937a7381886c7d50dec509926287609761d4`. PR #68 (health-only live smoke) and PR #69 (Render test isolation) are merged.
+- Main push CI after those merges passed on this SHA: [JARVIS 147 + 4 AI Council tests](https://github.com/vivekshende812/JARVIS/actions/runs/42464195279), [Python/Excel 49 tests](https://github.com/vivekshende812/JARVIS/actions/runs/42464195136), and [Eleptical CPU 52 tests](https://github.com/vivekshende812/JARVIS/actions/runs/42464195236). The main Eleptical command still omits the distributed-worker module until PR #70 is merged.
+- Main live smoke [42718616017](https://github.com/vivekshende812/JARVIS/actions/runs/42718616017) passed health with HTTP 200; `JARVIS_LIVE_CHAT_NO_CHARGE_CONFIRMED` was empty and AI chat was skipped. This is not live AI inference evidence.
+- Main Eleptical CPU job [42723657239](https://github.com/vivekshende812/JARVIS/actions/runs/42723657239) passed **52 tests**; its command still omits `tests.test_eleptical_distributed_workers` until PR #70 is reviewed and merged. Scheduled training-readiness passed; optional LoRA/GPU training was skipped.
+- Knowledge refresh [42723473397](https://github.com/vivekshende812/JARVIS/actions/runs/42723473397) completed successfully.
+- PR #70 head `d898c8ae3f4c9c41979d2a1052ade40e960dc506` is 10 commits ahead / 0 behind main; its Eleptical CI passed 60 tests, JARVIS passed 147 + 4 AI Council tests, Python/Excel passed 49, Gitleaks found no leaks and CodeQL analysis completed successfully. CodeQL SARIF remains on the ephemeral runner because repository code-scanning upload is unavailable.
+- AppDeploy returned ready at snapshot `1793768717244`, with zero frontend/network/backend QA errors and no backend secrets. This does not prove Render health or live AI inference.
+- Render workspace listing returned one workspace, but it was not selected in this non-interactive run; service/deploy/event/log inspection remains blocked.
+- Accessible owner repositories remain `desktop-tutorial`, `Sigma-Web-Dev-course`, and `JARVIS`; no separate Eleptical repository was found.
+- Task-engine source/tests are absent from current main. PRs #29/#44 are 91 commits behind main and must be reworked/rebased and revalidated before integration. No persistent 24/7 worker is verified; the daily automation is periodic only.

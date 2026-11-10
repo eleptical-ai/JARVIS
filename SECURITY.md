@@ -60,3 +60,14 @@ These changes are on a review branch and are not active in the production deploy
 - Authenticated API routes now have a per-client, per-process request limit (120 requests per 60 seconds by default); multi-instance production still needs a shared edge/WAF limiter.
 - The Windows local launcher generates a fresh random API token at each start instead of using a fixed known token.
 - Gitleaks has exact-value allowlist entries only for synthetic redaction-test strings and old local-only placeholder values; no broad path exclusions are used.
+
+
+## 10 November 2026 worker-registry hardening evidence
+
+- PR #70 adds cross-platform manifest path checks using both POSIX and Windows path semantics. Its Eleptical suite passed 60 tests; Gitleaks found no leaks and CodeQL analysis completed successfully. CodeQL SARIF could not be uploaded because code scanning is not enabled/available for this private repository; the workflow retained the SARIF only on its ephemeral runner.
+- Stacked draft PR #71 changes worker-registry persistence to a unique same-directory temporary file created with `mkstemp` (0600 on POSIX), flushes and fsyncs before atomic `os.replace`, and removes the temporary file on either outcome.
+- PR #71's Eleptical CI passed 62 tests, including regression cases for private atomic writes and failed replacement preserving the existing registry. Gitleaks and CodeQL analysis both completed successfully on the code/test head in run `42754500118`; SARIF remains ephemeral because repository code-scanning upload is unavailable. Later documentation-only commits were not separately CI-tested.
+- The registry remains a consent/metadata registry only. No volunteer worker, remote execution transport, task dispatch, dataset ingestion or training was activated.
+- Current main's scheduled live smoke is health-only: latest run `42718616017` returned HTTP 200 and skipped AI chat because the no-charge confirmation variable was empty. This does not establish live provider inference.
+- Main branch protection remains disabled (`protected=false`). Do not treat passing CI as branch protection or merge authorization.
+- Main-branch [security run 42464195230](https://github.com/vivekshende812/JARVIS/actions/runs/42464195230) completed successfully on `c259937a7381886c7d50dec509926287609761d4`: Gitleaks reported no leaks; CodeQL completed Python, GitHub Actions, JavaScript and HTML analysis. SARIF remains ephemeral because repository code-scanning upload is unavailable.
