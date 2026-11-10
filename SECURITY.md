@@ -70,3 +70,4 @@ These changes are on a review branch and are not active in the production deploy
 - The registry remains a consent/metadata registry only. No volunteer worker, remote execution transport, task dispatch, dataset ingestion or training was activated.
 - Current main's scheduled live smoke is health-only: latest run `42718616017` returned HTTP 200 and skipped AI chat because the no-charge confirmation variable was empty. This does not establish live provider inference.
 - Main branch protection remains disabled (`protected=false`). Do not treat passing CI as branch protection or merge authorization.
+- Main-branch [security run 42464195230](https://github.com/vivekshende812/JARVIS/actions/runs/42464195230) completed successfully on `c259937a7381886c7d50dec509926287609761d4`: Gitleaks reported no leaks; CodeQL completed Python, GitHub Actions, JavaScript and HTML analysis. SARIF remains ephemeral because repository code-scanning upload is unavailable.
