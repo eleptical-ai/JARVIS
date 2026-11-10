@@ -47,12 +47,12 @@ class LearningRecord:
 
 
 _SECRET_PATTERNS = (
-    re.compile(r"(?i)(api[_-]?key|access[_-]?token|password|secret)\\s*[:=]\\s*\\S+"),
-    re.compile(r"(?i)authorization\\s*[:=]\\s*bearer\\s+\\S+"),
+    re.compile(r"(?i)(api[_-]?key|access[_-]?token|password|secret)\s*[:=]\s*\S+"),
+    re.compile(r"(?i)authorization\s*[:=]\s*bearer\s+\S+"),
     re.compile(r"(?i)-----BEGIN [A-Z ]*PRIVATE KEY-----"),
 )
-_EMAIL_PATTERN = re.compile(r"(?i)\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b")
-_PHONE_PATTERN = re.compile(r"(?<!\\w)(?:\\+?\\d[\\d().\\s-]{7,}\\d)(?!\\w)")
+_EMAIL_PATTERN = re.compile(r"(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b")
+_PHONE_PATTERN = re.compile(r"(?<!\w)(?:\+?\d[\d().\s-]{7,}\d)(?!\w)")
 _ALLOWED_TRAINING_LICENSES = {
     "cc0-1.0",
     "cc-by-4.0",
