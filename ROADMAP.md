@@ -23,7 +23,7 @@
 - These are GitHub Actions results on the PR branch, not local test execution, a merge, a deployment, or live AI inference.
 This roadmap tracks completion evidence, not just implementation. A checked item means the stated work has been completed; deployment and device checks remain separate.
 
-## Current verified snapshot — 2026-10-22
+## Current verified snapshot — last repository baseline 2026-10-22; follow-up audit 2026-10-28
 
 - [x] AppDeploy JARVIS web dashboard is deployed and reports ready at https://jarvis-zv7efv.v2.appdeploy.ai/; latest QA snapshot reported no frontend or backend errors.
 - [x] Latest main-branch JARVIS tests passed on commit `d482d3a73724ca5cf3567eab2d50e99515c4f070` (Actions run [39812270016](https://github.com/vivekshende812/JARVIS/actions/runs/39812270016)).
@@ -101,6 +101,12 @@ Goal: discover relevant conversations or communities and help prepare thoughtful
 - [ ] Verify live chat and research requests against the selected provider/model.
 - [ ] Bound tool calls, response sizes, rate limits, and per-request cost.
 - [ ] Document API billing/quotas and rollback steps.
+
+## Eleptical dataset audit hardening — 2026-10-28
+
+- [x] Feature branch `security/eleptical-dataset-bounds-2026-10-28` adds bounded JSONL dataset auditing: 50 MiB source cap, 80,000-byte bounded line reads, 50,000 unique-example cap, capped diagnostics and provenance-summary output, invalid UTF-8 rejection, and prevention of overwriting the source dataset. Seven regression tests added. Pull-request path-filter fix: `c1da9203088f82e00ca084eb86c01452753183ed`. Verified against code commit `783a5352e3c89fb2556954b207721b20b03eb521` (subsequent branch commits update documentation only): [Eleptical CI run 40683206241](https://github.com/vivekshende812/JARVIS/actions/runs/40683206241) passed 48 tests; [JARVIS tests run 40683206080](https://github.com/vivekshende812/JARVIS/actions/runs/40683206080) passed 123 + 4 tests; [Python/Excel run 40683206223](https://github.com/vivekshende812/JARVIS/actions/runs/40683206223) passed 44 tests. GPU training jobs were skipped because gates are not enabled. PR #36 is still a draft and is not merged. The audit prepares a split only; it does not train weights.
+- [ ] No separate Eleptical repository was found among the authenticated account's owner repositories. Current Eleptical implementation, training workflow, and model-card documentation remain in JARVIS.
+- [ ] No trained Eleptical weights, reviewed production dataset, held-out benchmark report, or verified free GPU runner is evidenced. Keep training gates closed.
 
 ## 7. Release readiness
 

@@ -23,6 +23,12 @@
 - These are GitHub Actions results on the PR branch, not local test execution, a merge, a deployment, or live AI inference.
 Last audited: 2026-10-28. This checklist records evidence-backed status only; it is not a claim that JARVIS is production-complete.
 
+## Latest automation run — 2026-10-28
+
+- [x] **Eleptical dataset-audit resource limits** implemented on branch `security/eleptical-dataset-bounds-2026-10-28`: 50 MiB source cap, 80,000-byte line cap with chunked draining, 50,000 unique-example cap, capped error diagnostics and provenance summary, and source-overwrite prevention. Seven regression tests added. The pull-request path-filter omission was fixed in commit `c1da9203088f82e00ca084eb86c01452753183ed`. Verified against code commit `783a5352e3c89fb2556954b207721b20b03eb521` (subsequent branch commits update documentation only): [Eleptical CI run 40683206241](https://github.com/vivekshende812/JARVIS/actions/runs/40683206241) passed 48 tests; [JARVIS tests run 40683206080](https://github.com/vivekshende812/JARVIS/actions/runs/40683206080) passed 123 + 4 tests; [Python/Excel run 40683206223](https://github.com/vivekshende812/JARVIS/actions/runs/40683206223) passed 44 tests. Optional GPU training was skipped as intended. Changes remain in draft PR #36, not merged.
+- [ ] **Live AI inference remains blocked:** AppDeploy reports ready at snapshot `1793158371568`, but `list_app_secrets` currently returns an empty list. No live provider call was made because no provider configuration/quota was verified.
+- [ ] **Eleptical repository discovery:** the authenticated account's owner repositories are `desktop-tutorial`, `Sigma-Web-Dev-course`, and `JARVIS`; no separate Eleptical repository was found. Eleptical work remains within JARVIS.
+
 ## P0 — Release blockers
 
 - [ ] **Live AI provider configuration and inference** — GitHub issue #15 remains open. AppDeploy app `jarvis-zv7efv` is reported ready, but its backend secret list is empty. The prior secure-entry request expired; no provider key is bound and live inference has not been verified. Configure a valid server-side provider through the host's secure secret workflow, then verify a non-empty live answer and safe failover. Do not put keys in Git or chat.
@@ -66,8 +72,9 @@ Last audited: 2026-10-28. This checklist records evidence-backed status only; it
 ## Verified baseline at audit
 
 - Repository: `vivekshende812/JARVIS`, private, default branch `main`; authenticated GitHub integration reports admin/push access.
-- Latest commit observed: `5a57330821a03ac76bfb39947f3258a550a4a3a2` — “Keep verified release workflow green when legacy assets are absent” (2026-10-28).
-- `README.md` and `ROADMAP.md` exist on main. `TASKS.md` was missing at this audit.
+- Main branch base observed for this run: `d00a3053f2b6ead59e30c880f67cf09b9d18e587` — “Record Eleptical training gate hardening in task tracker”.
+- `README.md`, `ROADMAP.md`, and `TASKS.md` exist on main; the checklist is maintained in `TASKS.md`.
+- Draft PR #36 contains the Eleptical dataset-audit resource-bound change and is not merged; see its CI evidence above.
 - Latest open issue found: #15, live hybrid AI provider configuration and chat verification.
 - Open pull requests found include #25 (Claude review safety tests), #23 (multi-server deployment plan), #20 (AppDeploy companion parity documentation), and #19 (AI ecosystem registry). Review status and CI before merge; do not merge automatically without validating their current state.
 - AppDeploy app `jarvis-zv7efv` status returned “ready” at snapshot `1793158371568`, with no frontend/network/backend QA errors in that snapshot. This is not proof of live provider inference.
