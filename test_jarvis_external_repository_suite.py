@@ -50,8 +50,7 @@ class ExternalRepositorySuiteTests(unittest.TestCase):
             build_agent_browser_args("snapshot")
         with self.assertRaises(PermissionError):
             build_agent_browser_args("open", url="https://example.com",
-                                     allowed_domains={"example.com"}, approved=True) if False else build_agent_browser_args(
-                                         "open", url="https://example.com", allowed_domains={"other.com"}, approved=True)
+                                     allowed_domains={"other.com"}, approved=True)
         self.assertEqual(build_agent_browser_args(
             "open", url="https://docs.example.com/a", allowed_domains={"example.com"}, approved=True),
             ["open", "https://docs.example.com/a"])
