@@ -53,7 +53,7 @@ def save_registry(workers,path="data/eleptical_workers.json"):
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as stream:
             json.dump(checked, stream, indent=2)
-            stream.write("\\n")
+            stream.write("\n")
             stream.flush()
             os.fsync(stream.fileno())
         os.replace(tmp, p)
