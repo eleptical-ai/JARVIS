@@ -106,6 +106,23 @@ class CloudGatewayTests(unittest.TestCase):
                 self.assertFalse(cloud.ai_is_configured())
             with patch.dict(os.environ, {"JARVIS_AI_FREE_ONLY": "true", "JARVIS_OLLAMA_ENABLED": "true"}, clear=True):
                 self.assertTrue(cloud.ai_is_configured())
+            with patch.dict(os.environ, {
+                "JARVIS_AI_FREE_ONLY": "true",
+                "CLOUDFLARE_API_TOKEN": "cf-test",
+                "CLOUDFLARE_ACCOUNT_ID": "account_12345678",
+            }, clear=True):
+                self.assertTrue(cloud.ai_is_configured())
+            with patch.dict(os.environ, {
+                "JARVIS_AI_FREE_ONLY": "true",
+                "COHERE_API_KEY": "cohere-test",
+                "JARVIS_ENABLE_COHERE_FREE_TIER": "true",
+            }, clear=True):
+                self.assertTrue(cloud.ai_is_configured())
+            with patch.dict(os.environ, {
+                "JARVIS_AI_FREE_ONLY": "true",
+                "COHERE_API_KEY": "cohere-test",
+            }, clear=True):
+                self.assertFalse(cloud.ai_is_configured())
         finally:
             cloud.AI_PROVIDER = old_provider
 
