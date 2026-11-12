@@ -40,10 +40,14 @@ class HybridRouterTests(unittest.TestCase):
             "GROQ_API_KEY": "groq-test",
             "OPENROUTER_API_KEY": "openrouter-test",
             "MISTRAL_API_KEY": "mistral-test",
+            "CLOUDFLARE_API_TOKEN": "cf-test",
+            "CLOUDFLARE_ACCOUNT_ID": "account_12345678",
+            "COHERE_API_KEY": "cohere-test",
+            "JARVIS_ENABLE_COHERE_FREE_TIER": "true",
         }
         with patch.dict(os.environ, env, clear=True):
             configured = router._configured_providers()
-        self.assertEqual(set(configured), {"ollama", "gemini", "groq", "openrouter", "mistral"})
+        self.assertEqual(set(configured), {"ollama", "gemini", "groq", "openrouter", "mistral", "cloudflare", "cohere"})
         self.assertEqual(configured["openrouter"]["model"], "openrouter/free")
 
     def test_free_mode_does_not_assume_ollama_exists_on_cloud_host(self):
@@ -67,6 +71,40 @@ class HybridRouterTests(unittest.TestCase):
         self.assertEqual((answer, error, provider), ("gemini answer", None, "gemini"))
         self.assertEqual(mocked.call_count, 2)
         self.assertIn("generativelanguage.googleapis.com", mocked.call_args.args[0])
+
+
+    def test_cloudflare_provider_uses_account_scoped_openai_compatible_endpoint(self):
+        with patch.dict(os.environ, {
+            "CLOUDFLARE_API_TOKEN": "cf-test",
+            "CLOUDFLARE_ACCOUNT_ID": "account_12345678",
+            "JARVIS_AI_FREE_ONLY": "true",
+        }, clear=True), patch.object(router, "_openai_compatible", return_value="cf answer") as mocked:
+            answer, error, provider = router.route_chat("hello", "system")
+        self.assertEqual((answer, error, provider), ("cf answer", None, "cloudflare"))
+        self.assertIn("/accounts/account_12345678/ai/v1", mocked.call_args.args[0])
+
+    def test_cohere_requires_explicit_free_tier_opt_in(self):
+        with patch.dict(os.environ, {
+            "COHERE_API_KEY": "cohere-test",
+            "JARVIS_AI_FREE_ONLY": "true",
+        }, clear=True):
+            self.assertNotIn("cohere", router._configured_providers())
+        with patch.dict(os.environ, {
+            "COHERE_API_KEY": "cohere-test",
+            "JARVIS_ENABLE_COHERE_FREE_TIER": "true",
+            "JARVIS_AI_FREE_ONLY": "true",
+        }, clear=True):
+            self.assertIn("cohere", router._configured_providers())
+
+    def test_paid_providers_never_enter_free_only_registry(self):
+        with patch.dict(os.environ, {
+            "JARVIS_AI_FREE_ONLY": "true",
+            "OPENAI_API_KEY": "paid-openai",
+            "ANTHROPIC_API_KEY": "paid-claude",
+            "DEEPSEEK_API_KEY": "paid-deepseek",
+        }, clear=True):
+            configured = router._configured_providers()
+        self.assertEqual(configured, {})
 
     def test_prefers_claude_for_code_tasks_when_configured(self):
         with patch.dict(os.environ, {
