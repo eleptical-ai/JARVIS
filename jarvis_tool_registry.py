@@ -470,6 +470,8 @@ _TOOLS = {
     "rea_status": {"description": "Check whether the optional local REA reverse-engineering CLI is installed on this JARVIS host", "input": {}, "run": lambda args: __import__("jarvis_rea_integration").status(args)},
     "rea_analyze": {"description": "Run an allowlisted REA static-analysis workflow on a local absolute path: android_apk, managed_artifact, managed_members, generic_artifact, javascript_application, elf_notes, sqlite_database. Requires REA installed on the JARVIS host.", "input": {"workflow": "allowlisted workflow name", "target": "absolute local file/directory path"}, "run": lambda args: __import__("jarvis_rea_integration").analyze(args)},
     "reverse_engagement": {"description": "Create user-reviewed, suggestion-only replies and an engagement plan for user-supplied public-post text; never publishes or contacts anyone", "input": {"post_text": "string", "goal": "optional goal", "tone": "optional tone", "platform": "optional string", "audience_context": "optional string"}, "run": _reverse_engagement},
+    "freefield_catalog": {"description": "Read the configured Freefield creative-app catalog without waking a GPU or running workflows", "input": {}, "run": lambda args: __import__("jarvis_freefield").catalog(args)},
+    "freefield_status": {"description": "Read passive status from the configured Freefield server; never wakes its GPU", "input": {}, "run": lambda args: __import__("jarvis_freefield").status(args)},
 }
 
 
