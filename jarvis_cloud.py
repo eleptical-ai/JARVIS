@@ -82,6 +82,10 @@ def ai_is_configured():
             "GEMINI_API_KEY", "GOOGLE_API_KEY", "GROQ_API_KEY",
             "OPENROUTER_API_KEY", "MISTRAL_API_KEY",
         )
+        if os.getenv("CLOUDFLARE_ACCOUNT_ID", "").strip():
+            hosted_key_names += ("CLOUDFLARE_API_TOKEN",)
+        if os.getenv("JARVIS_ENABLE_COHERE_FREE_TIER", "false").strip().lower() in ("1", "true", "yes", "on"):
+            hosted_key_names += ("COHERE_API_KEY",)
         if os.getenv("JARVIS_AI_FREE_ONLY", "false").strip().lower() not in ("1", "true", "yes", "on"):
             hosted_key_names += ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "DEEPSEEK_API_KEY")
         has_hosted_key = any(os.getenv(name, "").strip() for name in hosted_key_names)
