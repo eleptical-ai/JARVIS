@@ -46,3 +46,40 @@ This document turns the provider shortlist into an operational policy. Quotas ar
 - Hugging Face currently documents a 5-minute daily quota for free accounts; this is a demo-sized allowance.
 - Modal's Starter page currently advertises $30 monthly compute credits, but charges can apply when covered compute is exceeded or for excluded products. This is not equivalent to an unconditional no-billing guarantee.
 - Paperspace's free-tier documentation says free notebooks are public and automatically shut down after six hours; treat that as a privacy and durability constraint.
+
+
+## AI API providers and multimodal service catalogue
+
+JARVIS/ELEPTICAL now has a provider discovery catalogue in `jarvis_ai_provider_catalog.py`. It groups LLM inference, image/video, speech, embeddings, vision/OCR, search, translation, music, safety, and local-model services. The catalogue is metadata only: a provider marked `catalog_only` is **not** installed, connected, or callable by JARVIS.
+
+### Runtime-supported LLM routes
+
+- Google AI Studio / Gemini
+- GroqCloud
+- OpenRouter (free-model route in free-only mode)
+- Mistral
+- Cloudflare Workers AI (requires account ID and API token)
+- Cohere (evaluation-tier route requires explicit `JARVIS_ENABLE_COHERE_FREE_TIER=true`)
+- Ollama (local, explicitly enabled)
+
+Existing OpenAI, Anthropic Claude, and DeepSeek adapters remain available only outside free-only mode. The free-only router excludes them even if their keys are present.
+
+### Additional configuration
+
+- `CLOUDFLARE_ACCOUNT_ID`
+- `CLOUDFLARE_API_TOKEN`
+- Optional `CLOUDFLARE_AI_MODEL` (default `@cf/meta/llama-3.1-8b-instruct`)
+- `COHERE_API_KEY` and explicit `JARVIS_ENABLE_COHERE_FREE_TIER=true`
+- Optional `COHERE_MODEL` (default `command-r7b-12-2024`)
+
+Cloudflare and Cohere account eligibility, model availability, free allowance, and data policies must be checked in the account dashboard before use. Cohere is evaluation/prototyping-oriented; it should not be assumed suitable for production. No account keys are stored in the repository.
+
+### What "all free AI apps" means here
+
+The public directory contains many unrelated services and categories. They cannot safely be enabled as one giant API fallback: some are local software, some are paid-per-generation, some are promotional-credit offers, and others are APIs with separate data/model licenses. The catalogue records candidates without activating them. Each additional service needs a working adapter, tests, verified current no-billing conditions, and an explicit data/privacy review before runtime enablement.
+
+No service is guaranteed unlimited. No paid fallback, trial-credit spend, cloud GPU allocation, or automatic billing is enabled by this change. Run the provider-router and catalogue tests with:
+
+```bash
+python -m unittest -v test_jarvis_multi_model_router test_jarvis_ai_provider_catalog
+```
