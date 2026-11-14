@@ -148,8 +148,8 @@ class HybridRouterTests(unittest.TestCase):
             "FREELLMAPI_API_KEY": "must-not-leak",
             "FREELLMAPI_BASE_URL": "http://gateway.example/v1",
         }
-        with patch.dict(os.environ, env, clear=True), \\
-             patch.object(router, "_openai_compatible") as mocked:
+        with (patch.dict(os.environ, env, clear=True),
+              patch.object(router, "_openai_compatible") as mocked):
             answer, error, provider = router.route_chat("hello", "system")
         self.assertIsNone(answer)
         self.assertEqual(provider, None)
