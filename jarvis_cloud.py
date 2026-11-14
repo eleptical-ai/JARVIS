@@ -85,6 +85,9 @@ def ai_is_configured():
         if os.getenv("JARVIS_AI_FREE_ONLY", "false").strip().lower() not in ("1", "true", "yes", "on"):
             hosted_key_names += ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "DEEPSEEK_API_KEY")
         has_hosted_key = any(os.getenv(name, "").strip() for name in hosted_key_names)
+        freellmapi_key = bool(os.getenv("FREELLMAPI_API_KEY", "").strip())
+        freellmapi_free_confirmed = os.getenv("JARVIS_FREELLMAPI_FREE_ONLY_CONFIRMED", "false").strip().lower() in ("1", "true", "yes", "on")
+        has_hosted_key = has_hosted_key or (freellmapi_key and (not os.getenv("JARVIS_AI_FREE_ONLY", "false").strip().lower() in ("1", "true", "yes", "on") or freellmapi_free_confirmed))
         local_ollama_enabled = os.getenv("JARVIS_OLLAMA_ENABLED", "false").strip().lower() in ("1", "true", "yes", "on")
         return has_hosted_key or local_ollama_enabled
     return bool(AI_API_KEY)
