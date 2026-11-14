@@ -7,6 +7,8 @@ JARVIS supports FreeLLMAPI as an optional OpenAI-compatible gateway inside the e
 - One additional provider route named `freellmapi`.
 - Uses the existing bounded OpenAI-compatible HTTP client and timeout.
 - Configurable gateway URL and model; defaults to `http://127.0.0.1:3001/v1` and `auto`.
+- Remote gateway URLs must use HTTPS; plaintext HTTP is allowed only for loopback hosts (`localhost`, `127.0.0.1`, or `::1`).
+- URLs containing embedded credentials, query strings, or fragments are rejected before the bearer token is sent.
 - Uses the FreeLLMAPI unified bearer token only on server-side requests.
 - Normal hybrid fallback can continue to the next configured provider when FreeLLMAPI is unavailable.
 
@@ -35,6 +37,10 @@ To use it in strict free-only mode:
 4. Only then set `JARVIS_FREELLMAPI_FREE_ONLY_CONFIRMED=true` in JARVIS.
 
 That variable is an operator confirmation gate, not a technical proof of zero cost. If it is absent, JARVIS excludes FreeLLMAPI from strict free-only routing. JARVIS never enables a paid fallback on its own.
+
+## Gateway transport security
+
+The adapter sends the unified bearer token only after validating the configured base URL. A remote gateway must use HTTPS. Plain HTTP is permitted only for local loopback addresses, where it does not traverse the network. Invalid schemes, remote HTTP endpoints, embedded URL credentials, query strings, and fragments fail closed and are eligible for normal provider fallback. This protects the token in transit but does not establish that a remote HTTPS gateway is trustworthy; connect only to a gateway you control.
 
 ## Network and deployment boundary
 
