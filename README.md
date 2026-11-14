@@ -233,3 +233,10 @@ python eleptical_knowledge_search.py index --input data/commoncrawl_retrieval.js
 ```
 
 The collector marks source licenses as unverified and the output as retrieval-only pending rights review. A public-web archive is not blanket permission to train on every source. No crawl or model training is claimed to have run merely because these tools are present.
+
+
+## Optional FreeLLMAPI gateway
+
+JARVIS can use a separately self-hosted [FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi) instance as one OpenAI-compatible provider in hybrid routing. This is an optional adapter: it does not install, deploy, start, or configure FreeLLMAPI, and it does not create provider accounts or API keys.
+
+See [docs/FREELLMAPI_INTEGRATION.md](docs/FREELLMAPI_INTEGRATION.md) for setup, security, strict free-only confirmation, and the important network boundary between a local FreeLLMAPI instance and a cloud-hosted JARVIS service.

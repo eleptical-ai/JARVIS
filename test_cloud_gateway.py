@@ -305,6 +305,23 @@ class CloudGatewayTests(unittest.TestCase):
         _, headers, _ = self.request("/api/health", origin="https://evil.example.test")
         self.assertIsNone(headers.get("Access-Control-Allow-Origin"))
 
+    def test_freellmapi_counts_as_configured_only_when_allowed_by_free_only_policy(self):
+        old_provider = cloud.AI_PROVIDER
+        try:
+            cloud.AI_PROVIDER = "hybrid"
+            with patch.dict(os.environ, {
+                "JARVIS_AI_FREE_ONLY": "true",
+                "FREELLMAPI_API_KEY": "unified-test-key",
+            }, clear=True):
+                self.assertFalse(cloud.ai_is_configured())
+            with patch.dict(os.environ, {
+                "JARVIS_AI_FREE_ONLY": "true",
+                "JARVIS_FREELLMAPI_FREE_ONLY_CONFIRMED": "true",
+                "FREELLMAPI_API_KEY": "unified-test-key",
+            }, clear=True):
+                self.assertTrue(cloud.ai_is_configured())
+        finally:
+            cloud.AI_PROVIDER = old_provider
 
 if __name__ == "__main__":
     unittest.main()

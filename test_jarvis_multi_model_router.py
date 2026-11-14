@@ -100,6 +100,49 @@ class HybridRouterTests(unittest.TestCase):
         with patch.dict(os.environ, {"JARVIS_AI_TIMEOUT_SECONDS": "not-a-number"}, clear=True):
             self.assertEqual(router._timeout_seconds(), 45)
 
+    def test_freellmapi_is_opt_in_in_free_only_mode_and_uses_auto_model(self):
+        env = {
+            "JARVIS_AI_FREE_ONLY": "true",
+            "FREELLMAPI_API_KEY": "unified-test-key",
+        }
+        with patch.dict(os.environ, env, clear=True):
+            self.assertNotIn("freellmapi", router._configured_providers())
+        env["JARVIS_FREELLMAPI_FREE_ONLY_CONFIRMED"] = "true"
+        with patch.dict(os.environ, env, clear=True), \
+             patch.object(router, "_openai_compatible", return_value="FreeLLMAPI answer") as mocked:
+            configured = router._configured_providers()
+            answer, error, provider = router.route_chat("hello", "system")
+        self.assertEqual(set(configured), {"freellmapi"})
+        self.assertEqual((answer, error, provider), ("FreeLLMAPI answer", None, "freellmapi"))
+        self.assertEqual(mocked.call_args.args[0], "http://127.0.0.1:3001/v1")
+        self.assertEqual(mocked.call_args.args[1], "unified-test-key")
+        self.assertEqual(mocked.call_args.args[2], "auto")
+
+    def test_freellmapi_uses_configured_remote_base_url_and_model(self):
+        env = {
+            "FREELLMAPI_API_KEY": "unified-test-key",
+            "FREELLMAPI_BASE_URL": "https://gateway.example/v1/",
+            "FREELLMAPI_MODEL": "qwen3-coder",
+        }
+        with patch.dict(os.environ, env, clear=True), \
+             patch.object(router, "_openai_compatible", return_value="ok") as mocked:
+            answer, error, provider = router.route_chat("hello", "system")
+        self.assertEqual((answer, error, provider), ("ok", None, "freellmapi"))
+        self.assertEqual(mocked.call_args.args[:3], ("https://gateway.example/v1", "unified-test-key", "qwen3-coder"))
+
+    def test_freellmapi_can_fall_back_to_next_free_provider(self):
+        from urllib.error import URLError
+        env = {
+            "JARVIS_AI_FREE_ONLY": "true",
+            "JARVIS_FREELLMAPI_FREE_ONLY_CONFIRMED": "true",
+            "FREELLMAPI_API_KEY": "unified-test-key",
+            "GEMINI_API_KEY": "gemini-test",
+        }
+        with patch.dict(os.environ, env, clear=True), \
+             patch.object(router, "_openai_compatible", side_effect=[URLError("offline"), "Gemini fallback"]) as mocked:
+            answer, error, provider = router.route_chat("hello", "system")
+        self.assertEqual((answer, error, provider), ("Gemini fallback", None, "gemini"))
+        self.assertEqual(mocked.call_count, 2)
 
 if __name__ == "__main__":
     unittest.main()

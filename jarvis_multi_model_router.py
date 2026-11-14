@@ -75,6 +75,9 @@ def _configured_providers():
     groq_key = os.getenv("GROQ_API_KEY", "")
     openrouter_key = os.getenv("OPENROUTER_API_KEY", "")
     mistral_key = os.getenv("MISTRAL_API_KEY", "")
+    freellmapi_key = os.getenv("FREELLMAPI_API_KEY", "")
+    freellmapi_base_url = os.getenv("FREELLMAPI_BASE_URL", "http://127.0.0.1:3001/v1").rstrip("/")
+    freellmapi_model = os.getenv("FREELLMAPI_MODEL", "auto")
     providers = {
         "ollama": {"key": "local", "model": ollama_model,
             "call": lambda system, message: _openai_compatible(ollama_url, "ollama", ollama_model, system, message)},
@@ -86,6 +89,8 @@ def _configured_providers():
             "call": lambda system, message: _openai_compatible("https://openrouter.ai/api/v1", openrouter_key, openrouter_model, system, message)},
         "mistral": {"key": mistral_key, "model": mistral_model,
             "call": lambda system, message: _openai_compatible("https://api.mistral.ai/v1", mistral_key, mistral_model, system, message)},
+        "freellmapi": {"key": freellmapi_key, "model": freellmapi_model,
+            "call": lambda system, message: _openai_compatible(freellmapi_base_url, freellmapi_key, freellmapi_model, system, message)},
         "openai": {"key": os.getenv("OPENAI_API_KEY", ""), "model": os.getenv("OPENAI_MODEL", "gpt-4.1"),
             "call": lambda system, message: _openai_compatible(os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1"), os.getenv("OPENAI_API_KEY", ""), os.getenv("OPENAI_MODEL", "gpt-4.1"), system, message)},
         "claude": {"key": os.getenv("ANTHROPIC_API_KEY", ""), "model": os.getenv("CLAUDE_MODEL", "claude-sonnet-4-5"),
@@ -96,8 +101,12 @@ def _configured_providers():
     if free_only:
         # Local inference is opt-in: on a cloud host, loopback is not the user's PC.
         # Include only local Ollama when explicitly enabled, plus configured hosted free-tier options.
-        names = ("gemini", "groq", "openrouter", "mistral")
-        selected = {name: providers[name] for name in names if providers[name]["key"]}
+        names = ("freellmapi", "gemini", "groq", "openrouter", "mistral")
+        # FreeLLMAPI can route to custom or paid endpoints too. In strict free-only
+        # mode it is eligible only after the operator confirms its own chain is free-only.
+        freellmapi_free_confirmed = _enabled("JARVIS_FREELLMAPI_FREE_ONLY_CONFIRMED")
+        selected = {name: providers[name] for name in names
+                    if providers[name]["key"] and (name != "freellmapi" or freellmapi_free_confirmed)}
         if _enabled("JARVIS_OLLAMA_ENABLED"):
             selected = {"ollama": providers["ollama"], **selected}
         return selected
@@ -109,8 +118,8 @@ def _configured_providers():
 
 def _preferred_order(message: str) -> list[str]:
     free_only = _enabled("JARVIS_AI_FREE_ONLY")
-    all_free = ["ollama", "gemini", "groq", "openrouter", "mistral"]
-    all_providers = ["ollama", "gemini", "groq", "openrouter", "mistral", "claude", "openai", "deepseek"]
+    all_free = ["ollama", "freellmapi", "gemini", "groq", "openrouter", "mistral"]
+    all_providers = ["ollama", "freellmapi", "gemini", "groq", "openrouter", "mistral", "claude", "openai", "deepseek"]
     forced = os.getenv("JARVIS_AI_PREFERRED_PROVIDER", "").strip().lower()
     if free_only:
         return all_free
