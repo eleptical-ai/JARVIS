@@ -185,10 +185,10 @@ HUMAN_CHECKS = (
 )
 
 AUDIT_SYSTEM_PROMPT += (
-    "\\n\\nCODE CHECK INVENTORY (run every applicable item; mark the rest NOT APPLICABLE):\\n"
-    + "\\n".join(AUDIT_CHECKS)
-    + "\\n\\nHUMAN CHECKLIST (ask only applicable items after code pass/fix round):\\n"
-    + "\\n".join(HUMAN_CHECKS)
+    "\n\nCODE CHECK INVENTORY (run every applicable item; mark the rest NOT APPLICABLE):\n"
+    + "\n".join(AUDIT_CHECKS)
+    + "\n\nHUMAN CHECKLIST (ask only applicable items after code pass/fix round):\n"
+    + "\n".join(HUMAN_CHECKS)
 )
 
 def is_security_audit_request(message: str) -> bool:
