@@ -32,6 +32,6 @@ jobs:
           distribution: temurin
           java-version: "17"
       - name: Compile Android debug client
-        run: bash ./gradlew --no-daemon assembleDebug
+        run: cd android && bash ./gradlew --no-daemon assembleDebug
       - name: Run all Python test suites
         run: python -m unittest -v test_agent_core_v3 test_cloud_gateway test_jarvis_tool_registry test_jarvis_cloud_api test_jarvis_openai_responses test_jarvis_multi_model_router test_eleptical_model_router test_jarvis_personal_model test_eleptical_benchmark test_eleptical_training test_jarvis_self_improvement test_security_hardening test_security_audit_mode test_windows_tools test_live_cloud_smoke && python -m unittest discover -s tests -p 'test_ai_council.py' -v
