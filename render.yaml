@@ -43,6 +43,10 @@ services:
         value: ministral-8b-latest
       - key: JARVIS_AI_FREE_ONLY
         value: "true"
+      # Hosted free-tier API keys can still incur charges after quota limits.
+      # Keep disabled until the owner verifies billing is disabled/capped.
+      - key: JARVIS_HOSTED_FREE_TIER_CONFIRMED
+        value: "false"
       - key: JARVIS_OLLAMA_ENABLED
         value: "false"
       - key: OLLAMA_BASE_URL
