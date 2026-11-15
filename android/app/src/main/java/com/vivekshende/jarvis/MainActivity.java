@@ -218,7 +218,9 @@ public class MainActivity extends Activity {
                 });
             }
             @Override public void onPermissionRequestCanceled(PermissionRequest request) {
-                if (pendingAudioPermissionRequest == request) pendingAudioPermissionRequest = null;
+                runOnUiThread(() -> {
+                    if (pendingAudioPermissionRequest == request) pendingAudioPermissionRequest = null;
+                });
             }
         });
         root.removeViewAt(1);
@@ -229,7 +231,7 @@ public class MainActivity extends Activity {
     private boolean isTrustedAudioRequest(PermissionRequest request) {
         Uri origin = Uri.parse(request.getOrigin().toString());
         String[] resources = request.getResources();
-        return "https".equals(origin.getScheme())
+        return resources != null && "https".equals(origin.getScheme())
             && ("jarvis-zv7efv.v2.appdeploy.ai".equals(origin.getHost())
                 || "jarvis-cloud-0s16.onrender.com".equals(origin.getHost()))
             && resources.length == 1
