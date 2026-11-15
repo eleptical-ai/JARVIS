@@ -6,7 +6,7 @@ repository-reading capability. Never imply that an audit ran when evidence was u
 from __future__ import annotations
 import re
 
-AUDIT_PREFIX = re.compile(r"^\\s*(?:/security-audit|security\\s+audit\\s*[:：])\\s*", re.IGNORECASE)
+AUDIT_PREFIX = re.compile(r"^\s*(?:/security-audit|security\s+audit\s*[:：])\s*", re.IGNORECASE)
 AUDIT_START_PHRASES = {"start the audit", "start security audit", "begin security audit", "security audit mode"}
 
 AUDIT_SYSTEM_PROMPT = """
