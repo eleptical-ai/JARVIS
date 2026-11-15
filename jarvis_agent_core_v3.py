@@ -134,7 +134,7 @@ def safe_calc(expr: str):
         raise ValueError(type(e).__name__)
 
 
-def ollama_chat(message: str, memory: dict):
+def local_ollama_chat(message: str, memory: dict):
     if security_audit_mode.is_security_audit_request(message):
         message = security_audit_mode.prepare_security_audit_message(message) or "Start the security audit intake for the JARVIS project."
         # Do not mix personal memory into a security-audit system prompt.
@@ -158,6 +158,10 @@ def ollama_chat(message: str, memory: dict):
         return None, "EMPTY_MODEL_RESPONSE"
     except (URLError, TimeoutError, OSError, json.JSONDecodeError) as e:
         return None, f"OLLAMA_UNAVAILABLE: {type(e).__name__}"
+
+
+# Keep a stable reference to local inference even when the cloud gateway wraps ollama_chat.
+ollama_chat = local_ollama_chat
 
 def handle_message(message: str, remember: bool = True):
     """remember=False: never write this exchange to the shared memory file (used for anonymous public chat)."""
