@@ -76,6 +76,12 @@ def local_inference_health():
 
 
 def ai_is_configured():
+    # Strict free-only mode must also block direct provider adapters; otherwise a
+    # config typo/change from "hybrid" to "openai"/"anthropic" could bypass the
+    # hybrid router's free-only provider filter and spend a paid API key.
+    free_only = os.getenv("JARVIS_AI_FREE_ONLY", "false").strip().lower() in ("1", "true", "yes", "on")
+    if free_only and AI_PROVIDER not in ("hybrid", "eleptical"):
+        return False
     if AI_PROVIDER == "eleptical":
         return True
     if AI_PROVIDER == "hybrid":
