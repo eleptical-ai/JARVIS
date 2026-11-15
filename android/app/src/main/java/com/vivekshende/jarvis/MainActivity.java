@@ -185,8 +185,13 @@ public class MainActivity extends Activity {
         webView.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri u=request.getUrl();
-                if ("https".equals(u.getScheme()) && ("jarvis-zv7efv.v2.appdeploy.ai".equals(u.getHost()) || "jarvis-cloud-0s16.onrender.com".equals(u.getHost()))) return false;
-                try { startActivity(new Intent(Intent.ACTION_VIEW,u)); } catch(Exception ignored) {}
+                boolean trustedHost = "jarvis-zv7efv.v2.appdeploy.ai".equals(u.getHost())
+                    || "jarvis-cloud-0s16.onrender.com".equals(u.getHost());
+                if ("https".equals(u.getScheme()) && trustedHost && (u.getPort() == -1 || u.getPort() == 443)
+                        && u.getUserInfo() == null) return false;
+                if ("https".equals(u.getScheme()) && u.getHost() != null && u.getUserInfo() == null) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW,u)); } catch(Exception ignored) {}
+                }
                 return true;
             }
             @Override public void onPageFinished(WebView view,String url) { status.setText("Online dashboard loaded • Home returns to offline tools"); }
@@ -232,6 +237,8 @@ public class MainActivity extends Activity {
         Uri origin = Uri.parse(request.getOrigin().toString());
         String[] resources = request.getResources();
         return resources != null && "https".equals(origin.getScheme())
+            && (origin.getPort() == -1 || origin.getPort() == 443)
+            && origin.getUserInfo() == null
             && ("jarvis-zv7efv.v2.appdeploy.ai".equals(origin.getHost())
                 || "jarvis-cloud-0s16.onrender.com".equals(origin.getHost()))
             && resources.length == 1
