@@ -1,5 +1,5 @@
 import unittest
-from jarvis_security_audit_mode import AUDIT_SYSTEM_PROMPT, is_security_audit_request, prepare_security_audit_message
+from jarvis_security_audit_mode import AUDIT_CHECKS, AUDIT_SYSTEM_PROMPT, HUMAN_CHECKS, is_security_audit_request, prepare_security_audit_message
 
 class SecurityAuditModeTests(unittest.TestCase):
     def test_explicit_start_phrases_enable_mode(self):
@@ -19,6 +19,12 @@ class SecurityAuditModeTests(unittest.TestCase):
     def test_ordinary_security_question_does_not_enable_mode(self):
         self.assertFalse(is_security_audit_request("How does rate limiting work?"))
         self.assertFalse(is_security_audit_request("Please explain API security."))
+
+    def test_checklist_matches_uploaded_guide_counts(self):
+        self.assertEqual(len(AUDIT_CHECKS), 67)
+        self.assertEqual(len(HUMAN_CHECKS), 18)
+        self.assertIn("13.7", AUDIT_SYSTEM_PROMPT)
+        self.assertIn("H18", AUDIT_SYSTEM_PROMPT)
 
     def test_prompt_preserves_approval_and_evidence_boundaries(self):
         self.assertIn("Read-only by default", AUDIT_SYSTEM_PROMPT)
