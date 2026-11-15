@@ -1,7 +1,6 @@
 const { app, BrowserWindow, shell } = require('electron');
 
 const JARVIS_URL = 'https://jarvis-zv7efv.v2.appdeploy.ai/';
-const JARVIS_ORIGIN = new URL(JARVIS_URL).origin;
 
 function openExternalHttps(rawUrl) {
   try {
@@ -31,10 +30,9 @@ function createWindow() {
 
   win.webContents.on('will-navigate', (event, url) => {
     try {
-      if (new URL(url).origin !== JARVIS_ORIGIN) {
-        event.preventDefault();
-        openExternalHttps(url);
-      }
+      const target = new URL(url);
+      // Preserve HTTPS identity-provider redirects; block unsafe schemes and credential URLs.
+      if (target.protocol !== 'https:' || target.username || target.password) event.preventDefault();
     } catch (_) {
       event.preventDefault();
     }
