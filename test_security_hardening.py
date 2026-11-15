@@ -3,12 +3,14 @@
 Categories: UNIT (pure functions) and LOOPBACK (real HTTP to a throw-away 127.0.0.1 server).
 No live cloud service and no real AI provider is contacted.
 """
+import io
 import json
 import os
 import tempfile
 import threading
 import time
 import unittest
+from unittest.mock import patch
 from http.server import ThreadingHTTPServer
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -16,6 +18,40 @@ from urllib.request import Request, urlopen
 os.environ.setdefault("JARVIS_MEMORY", os.path.join(tempfile.gettempdir(), "jarvis_hardening_test_memory.json"))
 import jarvis_agent_core_v3 as core
 import jarvis_cloud as cloud
+
+
+class SharedRateLimit(unittest.TestCase):
+    def setUp(self):
+        self.old = (cloud.RATE_LIMIT_REDIS_URL, cloud.RATE_LIMIT_REDIS_TOKEN)
+        cloud.RATE_LIMIT_REDIS_URL = "https://redis.example.test"
+        cloud.RATE_LIMIT_REDIS_TOKEN = "test-token-never-real"
+
+    def tearDown(self):
+        cloud.RATE_LIMIT_REDIS_URL, cloud.RATE_LIMIT_REDIS_TOKEN = self.old
+
+    def test_shared_limiter_uses_atomic_redis_sliding_window(self):
+        with patch.object(cloud, "urlopen", return_value=io.BytesIO(b'{"result":1}')) as mocked:
+            self.assertTrue(cloud._distributed_rate_limit("authenticated", "203.0.113.8", 4, 60))
+        request = mocked.call_args.args[0]
+        command = json.loads(request.data.decode("utf-8"))
+        self.assertEqual(command[0:3], ["EVAL", cloud._RATE_LIMIT_LUA, "1"])
+        self.assertIn("ZREMRANGEBYSCORE", command[1])
+        self.assertNotIn("203.0.113.8", command[3])
+        self.assertEqual(request.get_header("Authorization"), "Bearer test-token-never-real")
+
+    def test_shared_limiter_returns_denied_when_quota_is_full(self):
+        with patch.object(cloud, "urlopen", return_value=io.BytesIO(b'{"result":0}')):
+            self.assertFalse(cloud._distributed_rate_limit("public", "203.0.113.8", 2, 60))
+
+    def test_partial_configuration_fails_closed(self):
+        cloud.RATE_LIMIT_REDIS_TOKEN = ""
+        with self.assertRaises(cloud.RateLimitBackendUnavailable):
+            cloud._distributed_rate_limit("public", "203.0.113.8", 2, 60)
+
+    def test_redis_failure_fails_closed(self):
+        with patch.object(cloud, "urlopen", side_effect=OSError("offline")):
+            with self.assertRaises(cloud.RateLimitBackendUnavailable):
+                cloud._distributed_rate_limit("public", "203.0.113.8", 2, 60)
 
 
 class CalculatorResourceLimits(unittest.TestCase):
