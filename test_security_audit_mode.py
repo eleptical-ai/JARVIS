@@ -34,7 +34,7 @@ class SecurityAuditModeTests(unittest.TestCase):
                 return b'{"response":"Audit mode ready"}'
 
         with patch.object(core, "urlopen", return_value=FakeResponse()) as mocked:
-            answer, error = core.ollama_chat("Start the audit", {"facts": ["private-memory-marker"]})
+            answer, error = core.local_ollama_chat("Start the audit", {"facts": ["private-memory-marker"]})
         self.assertEqual((answer, error), ("Audit mode ready", None))
         payload = json.loads(mocked.call_args.args[0].data.decode("utf-8"))
         self.assertIn("CODE CHECK INVENTORY", payload["prompt"])
@@ -49,7 +49,7 @@ class SecurityAuditModeTests(unittest.TestCase):
     def test_prompt_preserves_approval_and_evidence_boundaries(self):
         self.assertIn("Read-only by default", AUDIT_SYSTEM_PROMPT)
         self.assertIn("CAN'T VERIFY", AUDIT_SYSTEM_PROMPT)
-        self.assertIn("Never claim an app is", AUDIT_SYSTEM_PROMPT)
+        self.assertIn("Do not claim an app is", AUDIT_SYSTEM_PROMPT)
         self.assertIn("Do not provision paid services", AUDIT_SYSTEM_PROMPT)
 
 if __name__ == "__main__":
