@@ -123,11 +123,8 @@ def cloud_chat(message: str, memory: dict):
     audit_mode = security_audit_mode.is_security_audit_request(message)
     if audit_mode:
         message = security_audit_mode.prepare_security_audit_message(message) or "Start the security audit intake for the JARVIS project."
-        system_prompt = (
-            security_audit_mode.AUDIT_SYSTEM_PROMPT
-            + "\\n\\nRelevant user memory facts: "
-            + json.dumps(memory.get("facts", [])[-12:], ensure_ascii=False)
-        )
+        # Keep personal memory out of security-audit prompts and reports.
+        system_prompt = security_audit_mode.AUDIT_SYSTEM_PROMPT
     else:
         system_prompt = (
             "You are JARVIS, a helpful personal AI assistant. Reply naturally in the user's "
