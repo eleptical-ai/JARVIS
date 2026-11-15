@@ -47,11 +47,66 @@ API_RATE_LIMIT = int(os.getenv("JARVIS_API_RATE_LIMIT", "120"))
 API_RATE_WINDOW = int(os.getenv("JARVIS_API_RATE_WINDOW_SECONDS", "60"))
 _API_HITS = {}
 _API_LOCK = threading.Lock()
+# Optional Upstash-compatible Redis REST backend. Configure both values to share limits
+# across processes/instances. No external service is provisioned automatically.
+RATE_LIMIT_REDIS_URL = os.getenv("JARVIS_RATE_LIMIT_REDIS_URL", "").strip().rstrip("/")
+RATE_LIMIT_REDIS_TOKEN = os.getenv("JARVIS_RATE_LIMIT_REDIS_TOKEN", "").strip()
 # Number of trusted reverse proxies in front of this server (Render = 1). Without it every
 # visitor shares the proxy's address, so one person can exhaust the public-chat quota for all.
 TRUSTED_PROXY_HOPS = max(0, int(os.getenv("JARVIS_TRUSTED_PROXY_HOPS", "0")))
 _PUBLIC_CHAT_HITS = {}
 _PUBLIC_CHAT_LOCK = threading.Lock()
+
+_RATE_LIMIT_LUA = """
+local key = KEYS[1]
+local now = tonumber(ARGV[1])
+local window = tonumber(ARGV[2])
+local limit = tonumber(ARGV[3])
+local member = ARGV[4]
+redis.call('ZREMRANGEBYSCORE', key, '-inf', now - window)
+local count = redis.call('ZCARD', key)
+if count >= limit then return 0 end
+redis.call('ZADD', key, now, member)
+redis.call('PEXPIRE', key, window)
+return 1
+"""
+
+class RateLimitBackendUnavailable(RuntimeError):
+    pass
+
+
+def _distributed_rate_limit(bucket: str, client_key: str, limit: int, window_seconds: int):
+    """Return None when shared Redis is not configured; otherwise use an atomic sliding window."""
+    if not RATE_LIMIT_REDIS_URL and not RATE_LIMIT_REDIS_TOKEN:
+        return None
+    if not RATE_LIMIT_REDIS_URL.startswith("https://") or not RATE_LIMIT_REDIS_TOKEN:
+        raise RateLimitBackendUnavailable("shared rate-limit backend is incompletely configured")
+    redis_key = "jarvis:ratelimit:" + bucket + ":" + __import__("hashlib").sha256(
+        str(client_key).encode("utf-8")
+    ).hexdigest()
+    now_ms = int(time.time() * 1000)
+    command = [
+        "EVAL", _RATE_LIMIT_LUA, "1", redis_key, str(now_ms),
+        str(max(1, int(window_seconds)) * 1000), str(max(1, int(limit))),
+        str(now_ms) + ":" + uuid.uuid4().hex,
+    ]
+    request = Request(
+        RATE_LIMIT_REDIS_URL,
+        data=json.dumps(command).encode("utf-8"),
+        headers={
+            "Authorization": "Bearer " + RATE_LIMIT_REDIS_TOKEN,
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    try:
+        with urlopen(request, timeout=2) as response:
+            result = json.loads(response.read().decode("utf-8")).get("result")
+        if result not in (0, 1):
+            raise ValueError("unexpected shared rate-limit response")
+        return bool(result)
+    except (HTTPError, URLError, TimeoutError, OSError, ValueError, TypeError, json.JSONDecodeError) as exc:
+        raise RateLimitBackendUnavailable(type(exc).__name__) from None
 STATIC_FILES = {
     "/excel/taskpane.html": "taskpane.html",
     "/excel/taskpane.css": "taskpane.css",
@@ -261,9 +316,11 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(raw)
 
     def _allow_authenticated_request(self):
-        # Per-process fallback limiter. Put a shared limiter/WAF in front of
-        # multi-instance deployments; this protects single-instance hosts now.
         key = self.client_ip()
+        shared = _distributed_rate_limit("authenticated", key, API_RATE_LIMIT, API_RATE_WINDOW)
+        if shared is not None:
+            return shared
+        # Safe single-process fallback when no shared backend is configured.
         now = time.monotonic()
         with _API_LOCK:
             recent = [stamp for stamp in _API_HITS.get(key, []) if now - stamp < API_RATE_WINDOW]
@@ -287,7 +344,12 @@ class Handler(BaseHTTPRequestHandler):
         if not secrets.compare_digest(supplied, ("Bearer " + API_TOKEN).encode("utf-8")):
             self.send_json(401, {"error": "unauthorized"})
             return False
-        if not self._allow_authenticated_request():
+        try:
+            allowed = self._allow_authenticated_request()
+        except RateLimitBackendUnavailable:
+            self.send_json(503, {"error": "rate_limit_backend_unavailable", "message": "Shared rate limiting is temporarily unavailable."})
+            return False
+        if not allowed:
             self.send_json(429, {"error": "rate_limited", "message": "Authenticated API request limit reached. Retry later."})
             return False
         return True
@@ -378,18 +440,27 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(503, {"error": "ai_not_configured", "message": "JARVIS AI provider is not configured on the server yet."})
                 return
             client_ip = self.client_ip()
-            now = time.time()
-            with _PUBLIC_CHAT_LOCK:
-                recent = [stamp for stamp in _PUBLIC_CHAT_HITS.get(client_ip, []) if now - stamp < PUBLIC_CHAT_WINDOW]
-                if len(recent) >= max(1, PUBLIC_CHAT_LIMIT):
-                    self.send_json(429, {"error": "rate_limited", "message": "Public chat limit reached. Please try again later."})
+            try:
+                shared_allowed = _distributed_rate_limit("public", client_ip, PUBLIC_CHAT_LIMIT, PUBLIC_CHAT_WINDOW)
+            except RateLimitBackendUnavailable:
+                self.send_json(503, {"error": "rate_limit_backend_unavailable", "message": "Shared rate limiting is temporarily unavailable."})
+                return
+            if shared_allowed is False:
+                self.send_json(429, {"error": "rate_limited", "message": "Public chat limit reached. Please try again later."})
+                return
+            if shared_allowed is None:
+                now = time.time()
+                with _PUBLIC_CHAT_LOCK:
+                    recent = [stamp for stamp in _PUBLIC_CHAT_HITS.get(client_ip, []) if now - stamp < PUBLIC_CHAT_WINDOW]
+                    if len(recent) >= max(1, PUBLIC_CHAT_LIMIT):
+                        self.send_json(429, {"error": "rate_limited", "message": "Public chat limit reached. Please try again later."})
+                        _PUBLIC_CHAT_HITS[client_ip] = recent
+                        return
+                    recent.append(now)
                     _PUBLIC_CHAT_HITS[client_ip] = recent
-                    return
-                recent.append(now)
-                _PUBLIC_CHAT_HITS[client_ip] = recent
-                if len(_PUBLIC_CHAT_HITS) > 5000:  # bound memory: drop idle clients
-                    for key in [k for k, v in _PUBLIC_CHAT_HITS.items() if not v or now - v[-1] >= PUBLIC_CHAT_WINDOW]:
-                        _PUBLIC_CHAT_HITS.pop(key, None)
+                    if len(_PUBLIC_CHAT_HITS) > 5000:  # bound memory: drop idle clients
+                        for key in [k for k, v in _PUBLIC_CHAT_HITS.items() if not v or now - v[-1] >= PUBLIC_CHAT_WINDOW]:
+                            _PUBLIC_CHAT_HITS.pop(key, None)
         elif not self.authorized():
             return
         try:
