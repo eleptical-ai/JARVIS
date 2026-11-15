@@ -36,6 +36,7 @@ class HybridRouterTests(unittest.TestCase):
         env = {
             "JARVIS_AI_FREE_ONLY": "true",
             "JARVIS_OLLAMA_ENABLED": "true",
+            "JARVIS_HOSTED_FREE_TIER_CONFIRMED": "true",
             "GEMINI_API_KEY": "gemini-test",
             "GROQ_API_KEY": "groq-test",
             "OPENROUTER_API_KEY": "openrouter-test",
@@ -50,7 +51,17 @@ class HybridRouterTests(unittest.TestCase):
         env = {"JARVIS_AI_FREE_ONLY": "true", "GEMINI_API_KEY": "gemini-test"}
         with patch.dict(os.environ, env, clear=True):
             configured = router._configured_providers()
-        self.assertEqual(set(configured), {"gemini"})
+        self.assertEqual(configured, {})
+
+    def test_strict_free_mode_blocks_hosted_keys_without_operator_attestation(self):
+        env = {
+            "JARVIS_AI_FREE_ONLY": "true",
+            "GEMINI_API_KEY": "gemini-test",
+            "GROQ_API_KEY": "groq-test",
+            "OPENROUTER_API_KEY": "openrouter-test",
+        }
+        with patch.dict(os.environ, env, clear=True):
+            self.assertEqual(router._configured_providers(), {})
 
     def test_free_mode_without_hosted_keys_and_without_ollama_is_unconfigured(self):
         with patch.dict(os.environ, {"JARVIS_AI_FREE_ONLY": "true"}, clear=True):
@@ -61,7 +72,7 @@ class HybridRouterTests(unittest.TestCase):
 
     def test_free_mode_automatically_falls_back_from_ollama_to_gemini(self):
         from urllib.error import URLError
-        env = {"JARVIS_AI_FREE_ONLY": "true", "JARVIS_OLLAMA_ENABLED": "true", "GEMINI_API_KEY": "gemini-test"}
+        env = {"JARVIS_AI_FREE_ONLY": "true", "JARVIS_OLLAMA_ENABLED": "true", "JARVIS_HOSTED_FREE_TIER_CONFIRMED": "true", "GEMINI_API_KEY": "gemini-test"}
         with patch.dict(os.environ, env, clear=True), patch.object(router, "_openai_compatible", side_effect=[URLError("offline"), "gemini answer"]) as mocked:
             answer, error, provider = router.route_chat("hello", "system")
         self.assertEqual((answer, error, provider), ("gemini answer", None, "gemini"))
@@ -108,6 +119,7 @@ class HybridRouterTests(unittest.TestCase):
         with patch.dict(os.environ, env, clear=True):
             self.assertNotIn("freellmapi", router._configured_providers())
         env["JARVIS_FREELLMAPI_FREE_ONLY_CONFIRMED"] = "true"
+        env["JARVIS_HOSTED_FREE_TIER_CONFIRMED"] = "true"
         with patch.dict(os.environ, env, clear=True), \
              patch.object(router, "_openai_compatible", return_value="FreeLLMAPI answer") as mocked:
             configured = router._configured_providers()
@@ -134,6 +146,7 @@ class HybridRouterTests(unittest.TestCase):
         from urllib.error import URLError
         env = {
             "JARVIS_AI_FREE_ONLY": "true",
+            "JARVIS_HOSTED_FREE_TIER_CONFIRMED": "true",
             "JARVIS_FREELLMAPI_FREE_ONLY_CONFIRMED": "true",
             "FREELLMAPI_API_KEY": "unified-test-key",
             "GEMINI_API_KEY": "gemini-test",

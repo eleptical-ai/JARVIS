@@ -22,6 +22,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
+import jarvis_security_audit_mode as security_audit_mode
+
 HOST = os.getenv("JARVIS_HOST", "127.0.0.1")
 PORT = int(os.getenv("JARVIS_PORT", "8081"))
 OLLAMA = os.getenv("JARVIS_OLLAMA", "http://127.0.0.1:11434").rstrip("/")
@@ -132,14 +134,19 @@ def safe_calc(expr: str):
         raise ValueError(type(e).__name__)
 
 
-def ollama_chat(message: str, memory: dict):
-    prompt = (
-        "You are JARVIS, a helpful personal AI assistant. Answer naturally in the user's language "
-        "(Hindi/Hinglish/English as appropriate). Do not invent current date/time or claim tools were used "
-        "unless the server actually used them. Be concise unless detail is requested.\n\n"
-        f"Recent memory: {json.dumps(memory.get('facts', [])[-12:], ensure_ascii=False)}\n"
-        f"User: {message}\nJARVIS:"
-    )
+def local_ollama_chat(message: str, memory: dict):
+    if security_audit_mode.is_security_audit_request(message):
+        message = security_audit_mode.prepare_security_audit_message(message) or "Start the security audit intake for the JARVIS project."
+        # Do not mix personal memory into a security-audit system prompt.
+        prompt = security_audit_mode.AUDIT_SYSTEM_PROMPT + "\n\nUser request: " + message
+    else:
+        prompt = (
+            "You are JARVIS, a helpful personal AI assistant. Answer naturally in the user's language "
+            "(Hindi/Hinglish/English as appropriate). Do not invent current date/time or claim tools were used "
+            "unless the server actually used them. Be concise unless detail is requested.\n\n"
+            f"Recent memory: {json.dumps(memory.get('facts', [])[-12:], ensure_ascii=False)}\n"
+            f"User: {message}\nJARVIS:"
+        )
     payload = json.dumps({"model": MODEL, "prompt": prompt, "stream": False}).encode()
     req = Request(OLLAMA + "/api/generate", data=payload, headers={"Content-Type": "application/json"}, method="POST")
     try:
@@ -151,6 +158,10 @@ def ollama_chat(message: str, memory: dict):
         return None, "EMPTY_MODEL_RESPONSE"
     except (URLError, TimeoutError, OSError, json.JSONDecodeError) as e:
         return None, f"OLLAMA_UNAVAILABLE: {type(e).__name__}"
+
+
+# Keep a stable reference to local inference even when the cloud gateway wraps ollama_chat.
+ollama_chat = local_ollama_chat
 
 def handle_message(message: str, remember: bool = True):
     """remember=False: never write this exchange to the shared memory file (used for anonymous public chat)."""

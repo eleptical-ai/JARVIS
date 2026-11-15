@@ -2,6 +2,17 @@ const { app, BrowserWindow, shell } = require('electron');
 
 const JARVIS_URL = 'https://jarvis-zv7efv.v2.appdeploy.ai/';
 
+function openExternalHttps(rawUrl) {
+  try {
+    const target = new URL(rawUrl);
+    if (target.protocol === 'https:' && !target.username && !target.password) {
+      shell.openExternal(target.toString());
+    }
+  } catch (_) {
+    // Ignore malformed or non-HTTPS external destinations.
+  }
+}
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 1280,
@@ -17,8 +28,17 @@ function createWindow() {
     }
   });
 
+  win.webContents.on('will-navigate', (event, url) => {
+    try {
+      const target = new URL(url);
+      // Preserve HTTPS identity-provider redirects; block unsafe schemes and credential URLs.
+      if (target.protocol !== 'https:' || target.username || target.password) event.preventDefault();
+    } catch (_) {
+      event.preventDefault();
+    }
+  });
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith('https://') || url.startsWith('http://')) shell.openExternal(url);
+    openExternalHttps(url);
     return { action: 'deny' };
   });
   win.loadURL(JARVIS_URL);
