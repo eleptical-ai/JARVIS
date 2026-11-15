@@ -26,6 +26,7 @@ import jarvis_openai_responses as openai_responses
 import jarvis_multi_model_router as multi_model_router
 import eleptical_model_router as local_model_router
 import jarvis_ai_council as ai_council
+import jarvis_security_audit_mode as security_audit_mode
 
 HOST = os.getenv("HOST", "0.0.0.0")
 PORT = int(os.getenv("PORT", os.getenv("JARVIS_PORT", "8080")))
@@ -107,12 +108,21 @@ def cloud_chat(message: str, memory: dict):
     if not ai_is_configured():
         return None, "CLOUD_AI_NOT_CONFIGURED"
 
-    system_prompt = (
-        "You are JARVIS, a helpful personal AI assistant. Reply naturally in the user's "
-        "language (Hindi/Hinglish/English). Do not claim to have used tools unless you did. "
-        "Ask before high-impact actions.\n\nRelevant user memory facts: "
-        + json.dumps(memory.get("facts", [])[-12:], ensure_ascii=False)
-    )
+    audit_mode = security_audit_mode.is_security_audit_request(message)
+    if audit_mode:
+        message = security_audit_mode.prepare_security_audit_message(message) or "Start the security audit intake for the JARVIS project."
+        system_prompt = (
+            security_audit_mode.AUDIT_SYSTEM_PROMPT
+            + "\\n\\nRelevant user memory facts: "
+            + json.dumps(memory.get("facts", [])[-12:], ensure_ascii=False)
+        )
+    else:
+        system_prompt = (
+            "You are JARVIS, a helpful personal AI assistant. Reply naturally in the user's "
+            "language (Hindi/Hinglish/English). Do not claim to have used tools unless you did. "
+            "Ask before high-impact actions.\\n\\nRelevant user memory facts: "
+            + json.dumps(memory.get("facts", [])[-12:], ensure_ascii=False)
+        )
     if AI_PROVIDER == "eleptical":
         try:
             result = local_model_router.chat(message, persona=system_prompt)
