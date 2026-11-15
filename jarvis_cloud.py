@@ -26,6 +26,7 @@ import jarvis_openai_responses as openai_responses
 import jarvis_multi_model_router as multi_model_router
 import eleptical_model_router as local_model_router
 import jarvis_ai_council as ai_council
+import jarvis_device_pairing as device_pairing
 
 HOST = os.getenv("HOST", "0.0.0.0")
 PORT = int(os.getenv("PORT", os.getenv("JARVIS_PORT", "8080")))
@@ -52,6 +53,17 @@ _API_LOCK = threading.Lock()
 TRUSTED_PROXY_HOPS = max(0, int(os.getenv("JARVIS_TRUSTED_PROXY_HOPS", "0")))
 _PUBLIC_CHAT_HITS = {}
 _PUBLIC_CHAT_LOCK = threading.Lock()
+
+# Device registry is single-owner under the existing bearer-token model. Configure a
+# persistent private path only when the host provides durable storage; otherwise it is
+# intentionally process-local and resets on restart.
+DEVICE_REGISTRY = device_pairing.DevicePairingRegistry(
+    os.getenv("JARVIS_DEVICE_REGISTRY_PATH") or None
+)
+_DEVICE_PAIR_HITS = {}
+_DEVICE_PAIR_LOCK = threading.Lock()
+_DEVICE_PAIR_LIMIT = max(1, int(os.getenv("JARVIS_DEVICE_PAIR_LIMIT", "10")))
+_DEVICE_PAIR_WINDOW = max(60, int(os.getenv("JARVIS_DEVICE_PAIR_WINDOW_SECONDS", "300")))
 STATIC_FILES = {
     "/excel/taskpane.html": "taskpane.html",
     "/excel/taskpane.css": "taskpane.css",
@@ -292,6 +304,23 @@ class Handler(BaseHTTPRequestHandler):
             return False
         return True
 
+    def _allow_pairing_exchange(self):
+        """Bound unauthenticated code exchanges per client IP."""
+        key = self.client_ip()
+        now = time.monotonic()
+        with _DEVICE_PAIR_LOCK:
+            recent = [stamp for stamp in _DEVICE_PAIR_HITS.get(key, []) if now - stamp < _DEVICE_PAIR_WINDOW]
+            if len(recent) >= _DEVICE_PAIR_LIMIT:
+                _DEVICE_PAIR_HITS[key] = recent
+                return False
+            recent.append(now)
+            _DEVICE_PAIR_HITS[key] = recent
+            if len(_DEVICE_PAIR_HITS) > 5000:
+                for address in [address for address, stamps in _DEVICE_PAIR_HITS.items()
+                                if not stamps or now - stamps[-1] >= _DEVICE_PAIR_WINDOW]:
+                    _DEVICE_PAIR_HITS.pop(address, None)
+        return True
+
     def _begin(self):
         rid = self.headers.get("X-Request-ID", "")
         self.request_id = rid if re.fullmatch(r"[A-Za-z0-9._-]{8,64}", rid) else uuid.uuid4().hex[:16]
@@ -336,6 +365,11 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(raw)
             return
+        if self.path == "/api/devices":
+            if not self.authorized():
+                return
+            self.send_json(200, {"devices": DEVICE_REGISTRY.list_devices()})
+            return
         if self.path == "/api/tools":
             if not self.authorized():
                 return
@@ -356,6 +390,7 @@ class Handler(BaseHTTPRequestHandler):
             "local_inference": local_inference_health(),
             "safe_mode": core.SAFE_MODE,
             "execution": "approval-only; no operating-system actions are executed",
+            "device_pairing": {"enabled": True, "storage": "persistent" if os.getenv("JARVIS_DEVICE_REGISTRY_PATH") else "process_memory", "remote_actions_enabled": False},
             "excel_taskpane": "/excel/taskpane.html"
         })
 
@@ -366,10 +401,14 @@ class Handler(BaseHTTPRequestHandler):
                                  "auth_required": True, "ai_provider": AI_PROVIDER, "safe_mode": core.SAFE_MODE,
                                  "execution": "approval-only; no operating-system actions are executed"})
             return
-        if self.path not in ("/api/chat", "/api/approve", "/api/public-chat", "/api/tools/run", "/api/documents/extract", "/api/documents/analyze", "/api/council"):
+        if self.path not in ("/api/chat", "/api/approve", "/api/public-chat", "/api/tools/run", "/api/documents/extract", "/api/documents/analyze", "/api/council", "/api/devices/pairing-code", "/api/devices/pair", "/api/devices/revoke"):
             self.send_json(404, {"error": "not_found"})
             return
         is_public_chat = self.path == "/api/public-chat"
+        is_device_pair = self.path == "/api/devices/pair"
+        if is_device_pair and not self._allow_pairing_exchange():
+            self.send_json(429, {"error": "pairing_rate_limited", "message": "Too many pairing attempts. Wait and try again."})
+            return
         if is_public_chat:
             if not PUBLIC_CHAT_ENABLED:
                 self.send_json(503, {"error": "public_chat_disabled", "message": "Public chat is disabled by the server owner."})
@@ -390,7 +429,7 @@ class Handler(BaseHTTPRequestHandler):
                 if len(_PUBLIC_CHAT_HITS) > 5000:  # bound memory: drop idle clients
                     for key in [k for k, v in _PUBLIC_CHAT_HITS.items() if not v or now - v[-1] >= PUBLIC_CHAT_WINDOW]:
                         _PUBLIC_CHAT_HITS.pop(key, None)
-        elif not self.authorized():
+        elif not is_device_pair and not self.authorized():
             return
         try:
             length = int(self.headers.get("Content-Length", "0"))
@@ -402,7 +441,37 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(body, dict):
                 self.send_json(400, {"error": "json_object_required"})
                 return
-            if self.path == "/api/council":
+            if self.path == "/api/devices/pairing-code":
+                requested = body.get("requested_capabilities", [])
+                approved = body.get("approved_capabilities", [])
+                try:
+                    issued = DEVICE_REGISTRY.create_pairing_code(requested, approved)
+                except (device_pairing.PairingError, TypeError, ValueError) as exc:
+                    self.send_json(400, {"error": str(exc)[:100] or "invalid_pairing_request"})
+                    return
+                self.send_json(201, issued)
+            elif self.path == "/api/devices/pair":
+                try:
+                    paired = DEVICE_REGISTRY.pair_device(
+                        body.get("code", ""), body.get("name", ""), body.get("platform", "")
+                    )
+                except (device_pairing.PairingError, TypeError, ValueError) as exc:
+                    self.send_json(400, {"error": str(exc)[:100] or "pairing_failed"})
+                    return
+                # Device credential is returned once and is never logged or listed.
+                self.send_json(201, paired)
+            elif self.path == "/api/devices/revoke":
+                device_id = body.get("device_id", "")
+                if not isinstance(device_id, str) or not device_id or len(device_id) > 64:
+                    self.send_json(400, {"error": "device_id_invalid"})
+                    return
+                try:
+                    revoked = DEVICE_REGISTRY.revoke_device(device_id)
+                except device_pairing.PairingError as exc:
+                    self.send_json(404, {"error": str(exc)[:100]})
+                    return
+                self.send_json(200, {"device": revoked})
+            elif self.path == "/api/council":
                 message = body.get("message") or body.get("text") or body.get("prompt")
                 if not isinstance(message, str) or not message.strip() or len(message) > 6000:
                     self.send_json(400, {"error": "message_required_or_too_long"})
