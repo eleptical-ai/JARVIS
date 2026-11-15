@@ -19,6 +19,7 @@ public class MainActivity extends Activity {
     private LinearLayout root, content;
     private WebView webView;
     private ValueCallback<Uri[]> uploadCallback;
+    private PermissionRequest pendingAudioPermissionRequest;
     private EditText editor;
     private Uri currentTextUri;
     private MediaPlayer audioPlayer;
@@ -30,11 +31,6 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         getWindow().setStatusBarColor(Color.rgb(8, 13, 27));
         getWindow().setNavigationBarColor(Color.rgb(8, 13, 27));
-        if (android.os.Build.VERSION.SDK_INT >= 23
-                && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
-                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[] { android.Manifest.permission.RECORD_AUDIO }, 702);
-        }
         showHome();
     }
 
@@ -207,22 +203,52 @@ public class MainActivity extends Activity {
             }
             @Override public void onPermissionRequest(PermissionRequest request) {
                 runOnUiThread(() -> {
-                    Uri origin = Uri.parse(request.getOrigin().toString());
-                    boolean trusted = "https".equals(origin.getScheme())
-                        && ("jarvis-zv7efv.v2.appdeploy.ai".equals(origin.getHost())
-                            || "jarvis-cloud-0s16.onrender.com".equals(origin.getHost()));
-                    if (trusted && request.getResources().length == 1
-                            && PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(request.getResources()[0])
-                            && android.os.Build.VERSION.SDK_INT >= 23
-                            && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    if (!isTrustedAudioRequest(request)) {
+                        request.deny();
+                        return;
+                    }
+                    if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                            == android.content.pm.PackageManager.PERMISSION_GRANTED) {
                         request.grant(new String[] { PermissionRequest.RESOURCE_AUDIO_CAPTURE });
-                    } else request.deny();
+                        return;
+                    }
+                    if (pendingAudioPermissionRequest != null) pendingAudioPermissionRequest.deny();
+                    pendingAudioPermissionRequest = request;
+                    requestPermissions(new String[] { android.Manifest.permission.RECORD_AUDIO }, 702);
                 });
+            }
+            @Override public void onPermissionRequestCanceled(PermissionRequest request) {
+                if (pendingAudioPermissionRequest == request) pendingAudioPermissionRequest = null;
             }
         });
         root.removeViewAt(1);
         root.addView(webView, 1, new LinearLayout.LayoutParams(-1, 0, 1));
         webView.loadUrl(APP_URL);
+    }
+
+    private boolean isTrustedAudioRequest(PermissionRequest request) {
+        Uri origin = Uri.parse(request.getOrigin().toString());
+        String[] resources = request.getResources();
+        return "https".equals(origin.getScheme())
+            && ("jarvis-zv7efv.v2.appdeploy.ai".equals(origin.getHost())
+                || "jarvis-cloud-0s16.onrender.com".equals(origin.getHost()))
+            && resources.length == 1
+            && PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resources[0]);
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != 702) return;
+        PermissionRequest pending = pendingAudioPermissionRequest;
+        pendingAudioPermissionRequest = null;
+        if (pending == null) return;
+        if (grantResults.length > 0
+                && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED
+                && isTrustedAudioRequest(pending)) {
+            pending.grant(new String[] { PermissionRequest.RESOURCE_AUDIO_CAPTURE });
+        } else {
+            pending.deny();
+        }
     }
 
     private void pickText() {
@@ -334,6 +360,7 @@ public class MainActivity extends Activity {
     }
     @Override protected void onDestroy() {
         if(uploadCallback!=null) uploadCallback.onReceiveValue(null);
+        if(pendingAudioPermissionRequest!=null) { pendingAudioPermissionRequest.deny(); pendingAudioPermissionRequest=null; }
         disposeWebView();
         stopMedia(); super.onDestroy();
     }
