@@ -65,6 +65,20 @@ class CloudApiTests(unittest.TestCase):
         finally:
             jarvis_cloud.AI_PROVIDER, jarvis_cloud.AI_API_KEY = original_provider, original_key
 
+    def test_hybrid_does_not_claim_ai_configured_for_unconfirmed_hosted_free_key(self):
+        original_provider = jarvis_cloud.AI_PROVIDER
+        try:
+            jarvis_cloud.AI_PROVIDER = "hybrid"
+            with patch.dict(os.environ, {
+                "JARVIS_AI_FREE_ONLY": "true",
+                "JARVIS_HOSTED_FREE_TIER_CONFIRMED": "false",
+                "GEMINI_API_KEY": "synthetic-test-key",
+                "JARVIS_OLLAMA_ENABLED": "false",
+            }, clear=True):
+                self.assertFalse(jarvis_cloud.ai_is_configured())
+        finally:
+            jarvis_cloud.AI_PROVIDER = original_provider
+
     def test_health_reports_local_inference_disabled_without_claiming_inference(self):
         with patch.dict(os.environ, {"JARVIS_OLLAMA_ENABLED": "false"}):
             status, data = self.request("GET", "/api/health")
