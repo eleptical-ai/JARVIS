@@ -18,6 +18,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 import jarvis_agent_core_v3 as core
@@ -75,12 +76,39 @@ class RateLimitBackendUnavailable(RuntimeError):
     pass
 
 
+def _validated_rate_limit_redis_url(value: str) -> str:
+    """Validate the HTTPS REST endpoint before attaching the Redis bearer token."""
+    if not isinstance(value, str) or not value or value != value.strip():
+        raise RateLimitBackendUnavailable("shared rate-limit backend URL is invalid")
+    if any(ord(char) <= 0x20 or ord(char) == 0x7f for char in value) or "\\" in value:
+        raise RateLimitBackendUnavailable("shared rate-limit backend URL is invalid")
+    try:
+        parsed = urlsplit(value)
+        port = parsed.port
+    except ValueError:
+        raise RateLimitBackendUnavailable("shared rate-limit backend URL is invalid") from None
+    if (
+        parsed.scheme.lower() != "https"
+        or not parsed.hostname
+        or parsed.username is not None
+        or parsed.password is not None
+        or parsed.query
+        or parsed.fragment
+        or "?" in value
+        or "#" in value
+        or port == 0
+    ):
+        raise RateLimitBackendUnavailable("shared rate-limit backend URL is invalid")
+    return parsed.geturl().rstrip("/")
+
+
 def _distributed_rate_limit(bucket: str, client_key: str, limit: int, window_seconds: int):
     """Return None when shared Redis is not configured; otherwise use an atomic sliding window."""
     if not RATE_LIMIT_REDIS_URL and not RATE_LIMIT_REDIS_TOKEN:
         return None
-    if not RATE_LIMIT_REDIS_URL.startswith("https://") or not RATE_LIMIT_REDIS_TOKEN:
+    if not RATE_LIMIT_REDIS_TOKEN:
         raise RateLimitBackendUnavailable("shared rate-limit backend is incompletely configured")
+    redis_url = _validated_rate_limit_redis_url(RATE_LIMIT_REDIS_URL)
     redis_key = "jarvis:ratelimit:" + bucket + ":" + __import__("hashlib").sha256(
         str(client_key).encode("utf-8")
     ).hexdigest()
@@ -91,7 +119,7 @@ def _distributed_rate_limit(bucket: str, client_key: str, limit: int, window_sec
         str(now_ms) + ":" + uuid.uuid4().hex,
     ]
     request = Request(
-        RATE_LIMIT_REDIS_URL,
+        redis_url,
         data=json.dumps(command).encode("utf-8"),
         headers={
             "Authorization": "Bearer " + RATE_LIMIT_REDIS_TOKEN,
