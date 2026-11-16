@@ -19,5 +19,5 @@
   against your provider's current list.
 * `/api/public-chat` is an open, unauthenticated proxy to your AI provider (8 requests/hour/client). Consider turning it off
   (`JARVIS_PUBLIC_CHAT=false`) or capping provider spend.
-* `android/` and `apps/android/` are near-duplicate projects; `apps/windows` (Electron) and `desktop/` (Python) are two Windows clients.
+* Legacy `apps/android/` and `apps/windows/` duplicate client implementations and their old build workflow have been removed; `android/` and `desktop/` are the maintained client paths.
 * The built EXE/APK were not downloaded or tested (artifact storage is unreachable from the review sandbox).
