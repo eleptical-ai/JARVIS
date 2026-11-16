@@ -43,6 +43,24 @@ class SharedRateLimit(unittest.TestCase):
         with patch.object(cloud, "urlopen", return_value=io.BytesIO(b'{"result":0}')):
             self.assertFalse(cloud._distributed_rate_limit("public", "203.0.113.8", 2, 60))
 
+    def test_shared_redis_url_rejects_unsafe_or_malformed_destinations(self):
+        unsafe_urls = (
+            "http://redis.example.test",
+            "https://user:password@redis.example.test",
+            "https://redis.example.test?token=secret",
+            "https://redis.example.test#fragment",
+            "https://redis.example.test:invalid",
+            "https://redis.example.test:70000",
+            "https://",
+        )
+        for url in unsafe_urls:
+            with self.subTest(url=url):
+                cloud.RATE_LIMIT_REDIS_URL = url
+                with patch.object(cloud, "urlopen") as mocked:
+                    with self.assertRaises(cloud.RateLimitBackendUnavailable):
+                        cloud._distributed_rate_limit("public", "203.0.113.8", 2, 60)
+                    mocked.assert_not_called()
+
     def test_partial_configuration_fails_closed(self):
         cloud.RATE_LIMIT_REDIS_TOKEN = ""
         with self.assertRaises(cloud.RateLimitBackendUnavailable):
