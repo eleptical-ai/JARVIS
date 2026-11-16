@@ -19,6 +19,10 @@ When either variable is configured, both must be valid. JARVIS fails closed with
 HTTP 503 if the shared limiter is unavailable; it does not silently fall back to a
 per-process quota that could be bypassed by routing across instances.
 
+The endpoint must be an HTTPS URL with a hostname. Embedded username/password, query
+strings, fragments, malformed ports and non-HTTPS schemes are rejected before the bearer
+token is sent. Keep credentials only in `JARVIS_RATE_LIMIT_REDIS_TOKEN`.
+
 The current API still uses a single owner token and shared personal memory by default.
 It is a single-owner deployment, not a multi-tenant account system. Do not issue the
 same token to unrelated users or expose authenticated endpoints as a public service.
