@@ -36,9 +36,11 @@ def run_council(message: str, system_prompt: str, max_models: int = 3) -> dict[s
         return {"status": "error", "error": "provider_configuration_error"}
 
     allow_paid = _enabled("JARVIS_AI_COUNCIL_ALLOW_PAID")
+    hosted_free_confirmed = _enabled("JARVIS_HOSTED_FREE_TIER_CONFIRMED")
     eligible = {
         name: provider for name, provider in configured.items()
-        if allow_paid or name in FREE_FIRST_PROVIDERS
+        if allow_paid or name == "ollama"
+        or (name in FREE_FIRST_PROVIDERS and hosted_free_confirmed)
     }
     selected = [name for name in order if name in eligible][:requested]
     if not selected:
