@@ -41,3 +41,8 @@ The token is kept only in session storage in this starter UI, but any browser-si
 - Persistent memory is file-based and not suitable for multi-instance/public multi-user production. A production service needs per-user authentication and isolated persistent storage.
 - The original local core has a local Ollama mode; this cloud gateway switches its model call to an OpenAI-compatible API configured by environment variables.
 - A provider's free quota/eligibility must be checked in that provider's dashboard before relying on it. Never assume unlimited free AI calls.
+
+
+## Strict free-only hosted provider guard
+
+When `JARVIS_AI_FREE_ONLY=true`, JARVIS now excludes hosted provider keys by default. A provider's "free" model label or free-tier quota does not prove that the account cannot incur charges after quota exhaustion. Set `JARVIS_HOSTED_FREE_TIER_CONFIRMED=true` only after the owner independently verifies the provider account's billing controls, quota behavior and auto-recharge settings. FreeLLMAPI additionally requires `JARVIS_FREELLMAPI_FREE_ONLY_CONFIRMED=true` because its configured gateway may route to arbitrary paid endpoints. Local Ollama remains available only when `JARVIS_OLLAMA_ENABLED=true`. No billing setting is changed by this code.

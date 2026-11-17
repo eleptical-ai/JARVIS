@@ -317,6 +317,7 @@ class CloudGatewayTests(unittest.TestCase):
             with patch.dict(os.environ, {
                 "JARVIS_AI_FREE_ONLY": "true",
                 "JARVIS_FREELLMAPI_FREE_ONLY_CONFIRMED": "true",
+            "JARVIS_HOSTED_FREE_TIER_CONFIRMED": "true",
                 "FREELLMAPI_API_KEY": "unified-test-key",
             }, clear=True):
                 self.assertTrue(cloud.ai_is_configured())

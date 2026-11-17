@@ -102,11 +102,15 @@ def _configured_providers():
         # Local inference is opt-in: on a cloud host, loopback is not the user's PC.
         # Include only local Ollama when explicitly enabled, plus configured hosted free-tier options.
         names = ("freellmapi", "gemini", "groq", "openrouter", "mistral")
-        # FreeLLMAPI can route to custom or paid endpoints too. In strict free-only
-        # mode it is eligible only after the operator confirms its own chain is free-only.
+        # A provider's model label or free-tier marketing does not prove that an API
+        # key cannot incur charges after quotas are exhausted. Require an explicit
+        # operator attestation before any hosted route is enabled in strict free-only
+        # mode. Local Ollama remains eligible when explicitly enabled.
+        hosted_free_confirmed = _enabled("JARVIS_HOSTED_FREE_TIER_CONFIRMED")
         freellmapi_free_confirmed = _enabled("JARVIS_FREELLMAPI_FREE_ONLY_CONFIRMED")
         selected = {name: providers[name] for name in names
-                    if providers[name]["key"] and (name != "freellmapi" or freellmapi_free_confirmed)}
+                    if hosted_free_confirmed and providers[name]["key"]
+                    and (name != "freellmapi" or freellmapi_free_confirmed)}
         if _enabled("JARVIS_OLLAMA_ENABLED"):
             selected = {"ollama": providers["ollama"], **selected}
         return selected

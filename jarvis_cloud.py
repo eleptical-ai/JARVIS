@@ -26,6 +26,7 @@ import jarvis_openai_responses as openai_responses
 import jarvis_multi_model_router as multi_model_router
 import eleptical_model_router as local_model_router
 import jarvis_ai_council as ai_council
+import jarvis_security_audit_mode as security_audit_mode
 
 HOST = os.getenv("HOST", "0.0.0.0")
 PORT = int(os.getenv("PORT", os.getenv("JARVIS_PORT", "8080")))
@@ -75,6 +76,12 @@ def local_inference_health():
 
 
 def ai_is_configured():
+    # Strict free-only mode must also block direct provider adapters; otherwise a
+    # config typo/change from "hybrid" to "openai"/"anthropic" could bypass the
+    # hybrid router's free-only provider filter and spend a paid API key.
+    free_only = os.getenv("JARVIS_AI_FREE_ONLY", "false").strip().lower() in ("1", "true", "yes", "on")
+    if free_only and AI_PROVIDER not in ("hybrid", "eleptical"):
+        return False
     if AI_PROVIDER == "eleptical":
         return True
     if AI_PROVIDER == "hybrid":
@@ -84,10 +91,16 @@ def ai_is_configured():
         )
         if os.getenv("JARVIS_AI_FREE_ONLY", "false").strip().lower() not in ("1", "true", "yes", "on"):
             hosted_key_names += ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "DEEPSEEK_API_KEY")
+        free_only = os.getenv("JARVIS_AI_FREE_ONLY", "false").strip().lower() in ("1", "true", "yes", "on")
+        hosted_free_confirmed = os.getenv("JARVIS_HOSTED_FREE_TIER_CONFIRMED", "false").strip().lower() in ("1", "true", "yes", "on")
         has_hosted_key = any(os.getenv(name, "").strip() for name in hosted_key_names)
+        if free_only and not hosted_free_confirmed:
+            has_hosted_key = False
         freellmapi_key = bool(os.getenv("FREELLMAPI_API_KEY", "").strip())
         freellmapi_free_confirmed = os.getenv("JARVIS_FREELLMAPI_FREE_ONLY_CONFIRMED", "false").strip().lower() in ("1", "true", "yes", "on")
-        has_hosted_key = has_hosted_key or (freellmapi_key and (not os.getenv("JARVIS_AI_FREE_ONLY", "false").strip().lower() in ("1", "true", "yes", "on") or freellmapi_free_confirmed))
+        has_hosted_key = has_hosted_key or (
+            freellmapi_key and (not free_only or (hosted_free_confirmed and freellmapi_free_confirmed))
+        )
         local_ollama_enabled = os.getenv("JARVIS_OLLAMA_ENABLED", "false").strip().lower() in ("1", "true", "yes", "on")
         return has_hosted_key or local_ollama_enabled
     return bool(AI_API_KEY)
@@ -107,12 +120,18 @@ def cloud_chat(message: str, memory: dict):
     if not ai_is_configured():
         return None, "CLOUD_AI_NOT_CONFIGURED"
 
-    system_prompt = (
-        "You are JARVIS, a helpful personal AI assistant. Reply naturally in the user's "
-        "language (Hindi/Hinglish/English). Do not claim to have used tools unless you did. "
-        "Ask before high-impact actions.\n\nRelevant user memory facts: "
-        + json.dumps(memory.get("facts", [])[-12:], ensure_ascii=False)
-    )
+    audit_mode = security_audit_mode.is_security_audit_request(message)
+    if audit_mode:
+        message = security_audit_mode.prepare_security_audit_message(message) or "Start the security audit intake for the JARVIS project."
+        # Keep personal memory out of security-audit prompts and reports.
+        system_prompt = security_audit_mode.AUDIT_SYSTEM_PROMPT
+    else:
+        system_prompt = (
+            "You are JARVIS, a helpful personal AI assistant. Reply naturally in the user's "
+            "language (Hindi/Hinglish/English). Do not claim to have used tools unless you did. "
+            "Ask before high-impact actions.\n\nRelevant user memory facts: "
+            + json.dumps(memory.get("facts", [])[-12:], ensure_ascii=False)
+        )
     if AI_PROVIDER == "eleptical":
         try:
             result = local_model_router.chat(message, persona=system_prompt)
