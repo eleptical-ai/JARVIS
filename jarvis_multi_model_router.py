@@ -4,9 +4,11 @@ For a zero-API-fee setup, enable JARVIS_AI_FREE_ONLY=true and run Ollama on the 
 """
 from __future__ import annotations
 
+import ipaddress
 import json
 import os
 import re
+from urllib.parse import urlsplit
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -63,6 +65,30 @@ def _anthropic(key: str, model: str, system: str, message: str) -> str:
 def _enabled(name: str) -> bool:
     return os.getenv(name, "false").strip().lower() in ("1", "true", "yes", "on")
 
+
+def _validated_freellmapi_base_url(base_url: str) -> str:
+    """Require TLS for remote gateways; allow plaintext only to a literal loopback host."""
+    try:
+        parsed = urlsplit(base_url)
+        hostname = parsed.hostname
+        # Accessing .port also validates malformed port syntax.
+        _ = parsed.port
+        loopback = hostname == "localhost"
+        if hostname and not loopback:
+            try:
+                loopback = ipaddress.ip_address(hostname).is_loopback
+            except ValueError:
+                loopback = False
+    except ValueError as exc:
+        raise ValueError("Invalid FreeLLMAPI gateway URL") from exc
+    if (parsed.scheme not in ("http", "https") or not hostname
+            or parsed.username is not None or parsed.password is not None
+            or parsed.query or parsed.fragment):
+        raise ValueError("Invalid FreeLLMAPI gateway URL")
+    if parsed.scheme == "http" and not loopback:
+        raise ValueError("Remote FreeLLMAPI gateways must use HTTPS")
+    return base_url.rstrip("/")
+
 def _configured_providers():
     free_only = _enabled("JARVIS_AI_FREE_ONLY")
     ollama_url = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434/v1")
@@ -90,7 +116,7 @@ def _configured_providers():
         "mistral": {"key": mistral_key, "model": mistral_model,
             "call": lambda system, message: _openai_compatible("https://api.mistral.ai/v1", mistral_key, mistral_model, system, message)},
         "freellmapi": {"key": freellmapi_key, "model": freellmapi_model,
-            "call": lambda system, message: _openai_compatible(freellmapi_base_url, freellmapi_key, freellmapi_model, system, message)},
+            "call": lambda system, message: _openai_compatible(_validated_freellmapi_base_url(freellmapi_base_url), freellmapi_key, freellmapi_model, system, message)},
         "openai": {"key": os.getenv("OPENAI_API_KEY", ""), "model": os.getenv("OPENAI_MODEL", "gpt-4.1"),
             "call": lambda system, message: _openai_compatible(os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1"), os.getenv("OPENAI_API_KEY", ""), os.getenv("OPENAI_MODEL", "gpt-4.1"), system, message)},
         "claude": {"key": os.getenv("ANTHROPIC_API_KEY", ""), "model": os.getenv("CLAUDE_MODEL", "claude-sonnet-4-5"),

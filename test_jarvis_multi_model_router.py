@@ -130,6 +130,32 @@ class HybridRouterTests(unittest.TestCase):
         self.assertEqual((answer, error, provider), ("ok", None, "freellmapi"))
         self.assertEqual(mocked.call_args.args[:3], ("https://gateway.example/v1", "unified-test-key", "qwen3-coder"))
 
+    def test_freellmapi_allows_plain_http_only_for_loopback(self):
+        self.assertEqual(router._validated_freellmapi_base_url("http://127.0.0.1:3001/v1/"), "http://127.0.0.1:3001/v1")
+        self.assertEqual(router._validated_freellmapi_base_url("http://localhost:3001/v1"), "http://localhost:3001/v1")
+        self.assertEqual(router._validated_freellmapi_base_url("http://[::1]:3001/v1"), "http://[::1]:3001/v1")
+
+    def test_freellmapi_requires_https_for_remote_gateways(self):
+        self.assertEqual(router._validated_freellmapi_base_url("https://gateway.example/v1/"), "https://gateway.example/v1")
+        for url in ("http://gateway.example/v1", "ftp://gateway.example/v1", "https:///missing-host",
+                    "https://user:password@gateway.example/v1", "https://gateway.example/v1?token=leak",
+                    "https://gateway.example/v1#fragment", "http://192.0.2.10/v1"):
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                router._validated_freellmapi_base_url(url)
+
+    def test_insecure_freellmapi_url_fails_closed_before_sending_token(self):
+        env = {
+            "FREELLMAPI_API_KEY": "must-not-leak",
+            "FREELLMAPI_BASE_URL": "http://gateway.example/v1",
+        }
+        with (patch.dict(os.environ, env, clear=True),
+              patch.object(router, "_openai_compatible") as mocked):
+            answer, error, provider = router.route_chat("hello", "system")
+        self.assertIsNone(answer)
+        self.assertEqual(provider, None)
+        self.assertIn("freellmapi:ValueError", error)
+        mocked.assert_not_called()
+
     def test_freellmapi_can_fall_back_to_next_free_provider(self):
         from urllib.error import URLError
         env = {
