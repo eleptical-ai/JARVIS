@@ -23,11 +23,11 @@ Personal AI assistant project with a free-first cloud gateway and cross-platform
 
 The repository contains the cloud gateway, web UI, allow-listed tools, document extraction/analysis routes, and automated Python test suites. CI is configured to compile the Python files and run the regression suites.
 
-A configured workflow is not the same as a passing workflow. Check the [GitHub Actions page](https://github.com/vivekshende812/JARVIS/actions) for the latest run result. A successful build does not prove that deployment, Excel sideloading, Android APK installation, or Windows EXE installation has passed end-to-end testing on your device.
+A configured workflow is not the same as a passing workflow. Check the [GitHub Actions page](https://github.com/eleptical-ai/JARVIS/actions) for the latest run result. A successful build does not prove that deployment, Excel sideloading, Android APK installation, or Windows EXE installation has passed end-to-end testing on your device.
 
 ## Download and run JARVIS on Windows
 
-1. Open [Build JARVIS clients](https://github.com/vivekshende812/JARVIS/actions/workflows/build-clients.yml).
+1. Open [Build JARVIS clients](https://github.com/eleptical-ai/JARVIS/actions/workflows/build-clients.yml).
 2. Open the newest successful run (green check mark).
 3. Download the `jarvis-windows-exe` artifact and extract its ZIP.
 4. Run `JARVIS.exe` from the extracted folder.
@@ -124,7 +124,7 @@ Guardrails: only HTTP(S) URLs ending in `.onion`, GET requests, HTML/plain text,
 
 ## Free-first next steps
 
-1. Review the latest [GitHub Actions result](https://github.com/vivekshende812/JARVIS/actions).
+1. Review the latest [GitHub Actions result](https://github.com/eleptical-ai/JARVIS/actions).
 2. Confirm Render build and live health status.
 3. Test authenticated API routes, public AI chat, tools, and document extraction against the deployed service.
 4. Replace Excel manifest placeholders and test the add-in in Excel.
