@@ -207,6 +207,42 @@ class GatewayHTTP(unittest.TestCase):
         for secret in ("sk-test-key-value-123456", "abcdefghijklmnop1234", "AIzaSyABCDEFGHIJKLMNOPQRSTUV"):
             self.assertNotIn(secret, out)
 
+class RepositoryWorkflowConfiguration(unittest.TestCase):
+    def test_claude_review_is_manual_read_only_and_scoped_to_canonical_repo(self):
+        root = os.path.dirname(os.path.abspath(__file__))
+        workflow_path = os.path.join(root, ".github", "workflows", "claude-review.yml")
+        with open(workflow_path, encoding="utf-8") as stream:
+            workflow = stream.read()
+
+        self.assertIn("workflow_dispatch:", workflow)
+        self.assertIn("if: github.repository == 'eleptical-ai/JARVIS'", workflow)
+        self.assertIn("contents: read", workflow)
+        self.assertNotIn("pull_request:", workflow)
+        self.assertNotIn("vivekshende812/JARVIS", workflow)
+
+    def test_active_build_and_deployment_docs_use_canonical_repo(self):
+        root = os.path.dirname(os.path.abspath(__file__))
+        expectations = {
+            "README.md": "https://github.com/eleptical-ai/JARVIS/actions",
+            os.path.join("desktop", "INSTALL_WINDOWS.md"):
+                "https://github.com/eleptical-ai/JARVIS/actions/workflows/build-clients.yml",
+            os.path.join("android", "DEVICE_SMOKE_TEST.md"):
+                "https://github.com/eleptical-ai/JARVIS/actions/workflows/build-clients.yml",
+            "FREE_DEPLOYMENT.md": "eleptical-ai/JARVIS",
+            os.path.join("excel-addin", "manifest.xml"):
+                'SupportUrl DefaultValue="https://github.com/eleptical-ai/JARVIS"',
+        }
+        for relative_path, expected in expectations.items():
+            path = os.path.join(root, relative_path)
+            with open(path, encoding="utf-8") as stream:
+                content = stream.read()
+            self.assertIn(expected, content, relative_path)
+            self.assertNotIn(
+                "https://github.com/vivekshende812/JARVIS/actions",
+                content,
+                relative_path,
+            )
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -23,7 +23,7 @@ concurrency:
 jobs:
   review:
     # Only run when explicitly dispatched in this repository; never on pull_request events.
-    if: github.repository == 'vivekshende812/JARVIS'
+    if: github.repository == 'eleptical-ai/JARVIS'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

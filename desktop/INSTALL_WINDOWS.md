@@ -4,7 +4,7 @@ This guide covers the repository's **portable desktop EXE**. It is not a signed 
 
 ## 1. Download the latest Windows build
 
-1. Open [JARVIS GitHub Actions](https://github.com/vivekshende812/JARVIS/actions/workflows/build-clients.yml).
+1. Open [JARVIS GitHub Actions](https://github.com/eleptical-ai/JARVIS/actions/workflows/build-clients.yml).
 2. Open the newest **Build JARVIS clients** run with a green check mark.
 3. In **Artifacts**, download `jarvis-windows-exe`.
 4. Extract the ZIP to a folder you control, for example `Documents\JARVIS`.
