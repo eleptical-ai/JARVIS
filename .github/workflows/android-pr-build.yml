@@ -1,0 +1,64 @@
+name: Android PR build
+
+on:
+  pull_request:
+    paths:
+      - "android/**"
+      - ".github/workflows/android-pr-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-debug-apk:
+    name: Build and verify Android debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install Android SDK packages
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Build debug APK
+        working-directory: android
+        run: gradle --no-daemon assembleDebug
+      - name: Verify APK package and signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$apk"
+          test "$(stat -c %s "$apk")" -ge 10240
+          unzip -t "$apk" >/dev/null
+          unzip -Z1 "$apk" | grep -Fx "classes.dex"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" | grep -F "package: name='com.vivekshende.jarvis'"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"
+      - name: Prepare APK checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          cp android/app/build/outputs/apk/debug/app-debug.apk release-assets/jarvis-android-debug.apk
+          (cd release-assets && sha256sum jarvis-android-debug.apk > jarvis-android-debug.apk.sha256 && sha256sum -c jarvis-android-debug.apk.sha256)
+      - name: Upload debug APK and checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: JARVIS-Android-debug-APK
+          path: |
+            release-assets/jarvis-android-debug.apk
+            release-assets/jarvis-android-debug.apk.sha256
+          if-no-files-found: error
+          retention-days: 14
