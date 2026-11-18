@@ -3,7 +3,7 @@
 This checklist is for a human tester with a physical Android device. A successful CI build proves that an APK was produced; it does not prove installation or runtime behavior on a real phone.
 
 ## 1. Get the APK
-1. Open the [Build JARVIS clients workflow](https://github.com/vivekshende812/JARVIS/actions/workflows/build-clients.yml).
+1. Open the [Build JARVIS clients workflow](https://github.com/eleptical-ai/JARVIS/actions/workflows/build-clients.yml).
 2. Choose the newest completed successful run for the intended commit.
 3. Download the `jarvis-android-debug-apk` artifact and extract the ZIP.
 4. Record the workflow run URL, commit SHA, Android version, and device model used for testing.
