@@ -9,7 +9,7 @@ This repo now includes a cloud gateway and an Excel task-pane starter. **Files i
 - Never commit API keys or the JARVIS token into GitHub, HTML, JavaScript, or chat. Store secrets only in the hosting provider's environment-variable settings.
 
 ## Deploy the API on a free tier
-1. Sign in to your hosting provider and choose its GitHub deployment flow for the private repository `vivekshende812/JARVIS`. Approve access only to this repository if the provider offers that choice.
+1. Sign in to your hosting provider and choose its GitHub deployment flow for the private repository `eleptical-ai/JARVIS`. Approve access only to this repository if the provider offers that choice.
 2. Create a Python web service using `render.yaml` or enter:
    - Build command: `python -m py_compile jarvis_agent_core_v3.py jarvis_cloud.py`
    - Start command: `python jarvis_cloud.py`
