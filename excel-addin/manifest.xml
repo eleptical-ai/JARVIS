@@ -8,7 +8,7 @@
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="JARVIS for Excel"/>
   <Description DefaultValue="Connect Excel to your JARVIS AI assistant."/>
-  <SupportUrl DefaultValue="https://github.com/vivekshende812/JARVIS"/>
+  <SupportUrl DefaultValue="https://github.com/eleptical-ai/JARVIS"/>
   <AppDomains><AppDomain>https://YOUR-JARVIS-SERVICE.onrender.com</AppDomain></AppDomains>
   <Hosts><Host Name="Workbook"/></Hosts>
   <DefaultSettings>
