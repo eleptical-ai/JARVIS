@@ -109,10 +109,7 @@ class LiveCloudSmokeTests(unittest.TestCase):
         workflow = workflow_path.read_text(encoding="utf-8")
         self.assertNotIn("vars.JARVIS_LIVE_CHAT_NO_CHARGE_CONFIRMED", workflow)
         self.assertNotIn("secrets.JARVIS_LIVE_CHAT_NO_CHARGE_CONFIRMED", workflow)
-        self.assertNotRegex(
-            workflow,
-            r"(?m)^\\s+JARVIS_LIVE_CHAT_NO_CHARGE_CONFIRMED\\s*:",
-        )
+        self.assertNotIn("JARVIS_LIVE_CHAT_NO_CHARGE_CONFIRMED:", workflow)
         self.assertIn("python scripts/live_cloud_smoke.py", workflow)
         self.assertIn("Verify live health only; no AI inference", workflow)
 
