@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   live-cloud-smoke:
-    name: Verify live health; optional AI chat
+    name: Verify live health only; no AI inference
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -31,7 +31,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Check live Render health; gate AI chat behind no-charge confirmation
-        env:
-          JARVIS_LIVE_CHAT_NO_CHARGE_CONFIRMED: ${{ vars.JARVIS_LIVE_CHAT_NO_CHARGE_CONFIRMED }}
+      # Keep every GitHub-triggered run health-only. Do not forward repository
+      # variables or secrets into the script's optional live-chat path.
+      - name: Check live Render health without AI inference
         run: python scripts/live_cloud_smoke.py
