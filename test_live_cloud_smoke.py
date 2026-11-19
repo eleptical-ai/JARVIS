@@ -2,6 +2,7 @@
 import contextlib
 import io
 import unittest
+from pathlib import Path
 from unittest.mock import call, patch
 
 from scripts import live_cloud_smoke as smoke
@@ -102,6 +103,18 @@ class LiveCloudSmokeTests(unittest.TestCase):
                 self.assertEqual(smoke.main(), 1)
         sleep.assert_not_called()
         self.assertEqual(fetch.call_count, 2)
+
+    def test_github_workflow_does_not_inject_live_chat_confirmation(self):
+        workflow_path = Path(__file__).parent / ".github" / "workflows" / "live-cloud-smoke.yml"
+        workflow = workflow_path.read_text(encoding="utf-8")
+        self.assertNotIn("vars.JARVIS_LIVE_CHAT_NO_CHARGE_CONFIRMED", workflow)
+        self.assertNotIn("secrets.JARVIS_LIVE_CHAT_NO_CHARGE_CONFIRMED", workflow)
+        self.assertNotRegex(
+            workflow,
+            r"(?m)^\\s+JARVIS_LIVE_CHAT_NO_CHARGE_CONFIRMED\\s*:",
+        )
+        self.assertIn("python scripts/live_cloud_smoke.py", workflow)
+        self.assertIn("Verify live health only; no AI inference", workflow)
 
 
 if __name__ == "__main__":
