@@ -62,8 +62,10 @@ def main():
         # the selected provider/model is no-charge and quota is available.
         if os.getenv(CHAT_CONFIRMATION_ENV, "").strip().lower() not in ("1", "true", "yes", "on"):
             print(
-                f"SKIP AI chat: set repository variable {CHAT_CONFIRMATION_ENV}=true "
-                "only after confirming provider use is no-charge and quota is available."
+                "SKIP AI chat: GitHub Actions runs remain health-only. For a separate local "
+                f"operator run, set {CHAT_CONFIRMATION_ENV}=true in the process environment "
+                "only after independently verifying the exact provider, account, model, quota, "
+                "and billing terms are no-charge."
             )
             print("PASS: health-only smoke verified; live AI inference was not tested.")
             return 0

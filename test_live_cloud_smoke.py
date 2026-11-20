@@ -2,6 +2,7 @@
 import contextlib
 import io
 import unittest
+from pathlib import Path
 from unittest.mock import call, patch
 
 from scripts import live_cloud_smoke as smoke
@@ -31,6 +32,9 @@ class LiveCloudSmokeTests(unittest.TestCase):
         self.assertEqual(fetch.call_args_list, [call("/api/health")])
         self.assertIn("SKIP AI chat", output.getvalue())
         self.assertIn("live AI inference was not tested", output.getvalue())
+        self.assertIn("GitHub Actions runs remain health-only", output.getvalue())
+        self.assertIn("in the process environment", output.getvalue())
+        self.assertNotIn("repository variable", output.getvalue())
 
     @patch.object(smoke, "fetch")
     def test_health_and_real_chat_are_both_required_after_no_charge_confirmation(self, fetch):
@@ -102,6 +106,22 @@ class LiveCloudSmokeTests(unittest.TestCase):
                 self.assertEqual(smoke.main(), 1)
         sleep.assert_not_called()
         self.assertEqual(fetch.call_count, 2)
+
+    def test_github_workflow_does_not_inject_live_chat_confirmation(self):
+        workflow_path = Path(__file__).parent / ".github" / "workflows" / "live-cloud-smoke.yml"
+        workflow = workflow_path.read_text(encoding="utf-8")
+        self.assertNotIn("vars.JARVIS_LIVE_CHAT_NO_CHARGE_CONFIRMED", workflow)
+        self.assertNotIn("secrets.JARVIS_LIVE_CHAT_NO_CHARGE_CONFIRMED", workflow)
+        self.assertNotIn("JARVIS_LIVE_CHAT_NO_CHARGE_CONFIRMED:", workflow)
+        self.assertIn("python scripts/live_cloud_smoke.py", workflow)
+        self.assertIn("Verify live health only; no AI inference", workflow)
+
+    def test_workflow_pins_node24_actions_and_does_not_persist_checkout_token(self):
+        workflow_path = Path(__file__).parent / ".github" / "workflows" / "live-cloud-smoke.yml"
+        workflow = workflow_path.read_text(encoding="utf-8")
+        self.assertIn("actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", workflow)
+        self.assertIn("actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0", workflow)
+        self.assertIn("persist-credentials: false", workflow)
 
 
 if __name__ == "__main__":
