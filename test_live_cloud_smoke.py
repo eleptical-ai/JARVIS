@@ -32,6 +32,9 @@ class LiveCloudSmokeTests(unittest.TestCase):
         self.assertEqual(fetch.call_args_list, [call("/api/health")])
         self.assertIn("SKIP AI chat", output.getvalue())
         self.assertIn("live AI inference was not tested", output.getvalue())
+        self.assertIn("GitHub Actions runs remain health-only", output.getvalue())
+        self.assertIn("in the process environment", output.getvalue())
+        self.assertNotIn("repository variable", output.getvalue())
 
     @patch.object(smoke, "fetch")
     def test_health_and_real_chat_are_both_required_after_no_charge_confirmation(self, fetch):
