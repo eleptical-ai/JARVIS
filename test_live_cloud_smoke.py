@@ -116,6 +116,13 @@ class LiveCloudSmokeTests(unittest.TestCase):
         self.assertIn("python scripts/live_cloud_smoke.py", workflow)
         self.assertIn("Verify live health only; no AI inference", workflow)
 
+    def test_workflow_pins_node24_actions_and_does_not_persist_checkout_token(self):
+        workflow_path = Path(__file__).parent / ".github" / "workflows" / "live-cloud-smoke.yml"
+        workflow = workflow_path.read_text(encoding="utf-8")
+        self.assertIn("actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", workflow)
+        self.assertIn("actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0", workflow)
+        self.assertIn("persist-credentials: false", workflow)
+
 
 if __name__ == "__main__":
     unittest.main()
