@@ -208,5 +208,17 @@ class GatewayHTTP(unittest.TestCase):
             self.assertNotIn(secret, out)
 
 
+class SecurityWorkflowPermissions(unittest.TestCase):
+    def test_local_only_codeql_does_not_request_security_events_write(self):
+        workflow_path = os.path.join(os.path.dirname(__file__), ".github", "workflows", "security.yml")
+        with open(workflow_path, encoding="utf-8") as stream:
+            workflow = stream.read()
+        # CodeQL explicitly keeps SARIF on the ephemeral runner. Neither job uploads
+        # code-scanning alerts, so a repository-wide write grant is unnecessary.
+        self.assertIn("upload: never", workflow)
+        self.assertNotIn("security-events: write", workflow)
+        self.assertRegex(workflow, r"(?m)^permissions:\n  contents: read\n  actions: read$")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
