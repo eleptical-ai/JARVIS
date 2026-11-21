@@ -60,3 +60,10 @@ These changes are on a review branch and are not active in the production deploy
 - Authenticated API routes now have a per-client, per-process request limit (120 requests per 60 seconds by default); multi-instance production still needs a shared edge/WAF limiter.
 - The Windows local launcher generates a fresh random API token at each start instead of using a fixed known token.
 - Gitleaks has exact-value allowlist entries only for synthetic redaction-test strings and old local-only placeholder values; no broad path exclusions are used.
+
+
+## GitHub Actions permission audit — 2026-11-21
+
+- `.github/workflows/security.yml` runs CodeQL with `upload: never`; SARIF remains on the ephemeral runner and persistent GitHub code-scanning alerts are not published.
+- Because neither the Gitleaks nor CodeQL job uploads findings, the workflow does not need `security-events: write`. That write permission has been removed; the workflow retains read-only `contents: read` and `actions: read` permissions.
+- If SARIF upload is enabled later, grant `security-events: write` only to the CodeQL job and only after verifying repository entitlement. Do not grant it to the Gitleaks job.
