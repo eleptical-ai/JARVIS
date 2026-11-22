@@ -216,6 +216,8 @@ class SecurityWorkflowPermissions(unittest.TestCase):
         # CodeQL explicitly keeps SARIF on the ephemeral runner. Neither job uploads
         # code-scanning alerts, so a repository-wide write grant is unnecessary.
         self.assertIn("upload: never", workflow)
+        self.assertIn("upload is explicitly disabled in this workflow", workflow)
+        self.assertIn("entitlement has not been verified", workflow)
         self.assertNotIn("security-events: write", workflow)
         self.assertRegex(workflow, r"(?m)^permissions:\n  contents: read\n  actions: read$")
 
