@@ -231,5 +231,16 @@ class GitleaksImagePin(unittest.TestCase):
         self.assertNotIn("ghcr.io/gitleaks/gitleaks:latest", workflow)
 
 
+class SecurityWorkflowCheckoutPin(unittest.TestCase):
+    def test_security_jobs_use_pinned_node24_checkout_without_persisted_credentials(self):
+        workflow_path = os.path.join(os.path.dirname(__file__), ".github", "workflows", "security.yml")
+        with open(workflow_path, encoding="utf-8") as stream:
+            workflow = stream.read()
+        checkout = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
+        self.assertEqual(workflow.count(checkout), 2)
+        self.assertEqual(workflow.count("persist-credentials: false"), 2)
+        self.assertNotIn("actions/checkout@v4", workflow)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
