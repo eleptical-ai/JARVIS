@@ -67,3 +67,10 @@ These changes are on a review branch and are not active in the production deploy
 - `.github/workflows/security.yml` runs CodeQL with `upload: never`; SARIF remains on the ephemeral runner and persistent GitHub code-scanning alerts are not published.
 - Because neither the Gitleaks nor CodeQL job uploads findings, the workflow does not need `security-events: write`. That write permission has been removed; the workflow retains read-only `contents: read` and `actions: read` permissions.
 - If SARIF upload is enabled later, grant `security-events: write` only to the CodeQL job and only after verifying repository entitlement. Do not grant it to the Gitleaks job.
+
+
+## Gitleaks image pin — 2026-11-22
+
+- The security workflow pins both history and working-tree scans to `ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:b109bc5f8f76a38196a3e413704fc5b9e3c32360bce4e4b603bd6f45b3721dbb` and explicitly selects `linux/amd64`, matching the GitHub-hosted Ubuntu runner used by this workflow.
+- The version and platform-specific SHA-256 digest were checked against the [official Gitleaks container package](https://github.com/gitleaks/gitleaks/pkgs/container/gitleaks/). The mutable `:latest` tag is no longer used.
+- When upgrading, verify the new release and platform digest from the upstream package page, update both references together, and keep the regression test in sync.
