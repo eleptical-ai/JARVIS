@@ -220,5 +220,16 @@ class SecurityWorkflowPermissions(unittest.TestCase):
         self.assertRegex(workflow, r"(?m)^permissions:\n  contents: read\n  actions: read$")
 
 
+class GitleaksImagePin(unittest.TestCase):
+    def test_secret_scans_use_verified_immutable_linux_amd64_image(self):
+        workflow_path = os.path.join(os.path.dirname(__file__), ".github", "workflows", "security.yml")
+        with open(workflow_path, encoding="utf-8") as stream:
+            workflow = stream.read()
+        image = "ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:b109bc5f8f76a38196a3e413704fc5b9e3c32360bce4e4b603bd6f45b3721dbb"
+        self.assertEqual(workflow.count(image), 2, "history and working-tree scans must share one pinned image")
+        self.assertEqual(workflow.count("--platform linux/amd64"), 2)
+        self.assertNotIn("ghcr.io/gitleaks/gitleaks:latest", workflow)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
