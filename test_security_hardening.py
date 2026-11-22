@@ -12,6 +12,7 @@ import unittest
 from http.server import ThreadingHTTPServer
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
+from pathlib import Path
 
 os.environ.setdefault("JARVIS_MEMORY", os.path.join(tempfile.gettempdir(), "jarvis_hardening_test_memory.json"))
 import jarvis_agent_core_v3 as core
@@ -206,6 +207,35 @@ class GatewayHTTP(unittest.TestCase):
             cloud.AI_API_KEY = old
         for secret in ("sk-test-key-value-123456", "abcdefghijklmnop1234", "AIzaSyABCDEFGHIJKLMNOPQRSTUV"):
             self.assertNotIn(secret, out)
+
+
+class ElepticalWorkflowCredentialIsolation(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        workflow_path = Path(__file__).resolve().parent / ".github" / "workflows" / "eleptical-execute.yml"
+        cls.workflow = workflow_path.read_text(encoding="utf-8")
+        collect_marker = "\n  collect:\n"
+        cls.collect_job = cls.workflow.split(collect_marker, 1)[1].split(
+            "\n# Deliberately no automatic fine-tuning", 1
+        )[0]
+        publish_marker = "      - name: Publish durable knowledge snapshot to private repository release\n"
+        cls.collection_steps, cls.publish_step = cls.collect_job.split(publish_marker, 1)
+
+    def test_collection_checkout_does_not_persist_credentials(self):
+        self.assertIn("persist-credentials: false", self.collect_job)
+
+    def test_public_collection_scripts_receive_no_github_token(self):
+        github_token_binding = "GITHUB_TOKEN: " + "$" + "{{ secrets.GITHUB_TOKEN }}"
+        gh_token_binding = "GH_TOKEN: " + "$" + "{{ secrets.GITHUB_TOKEN }}"
+        self.assertNotIn(github_token_binding, self.collection_steps)
+        self.assertNotIn(gh_token_binding, self.collection_steps)
+
+    def test_write_token_is_injected_only_for_release_upload(self):
+        token_binding = "GH_TOKEN: " + "$" + "{{ secrets.GITHUB_TOKEN }}"
+        self.assertIn(token_binding, self.publish_step)
+        self.assertEqual(self.workflow.count(token_binding), 1)
+        github_token_binding = "GITHUB_TOKEN: " + "$" + "{{ secrets.GITHUB_TOKEN }}"
+        self.assertNotIn(github_token_binding, self.workflow)
 
 
 if __name__ == "__main__":
