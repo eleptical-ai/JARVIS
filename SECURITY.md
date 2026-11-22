@@ -65,6 +65,7 @@ These changes are on a review branch and are not active in the production deploy
 ## GitHub Actions permission audit — 2026-11-21
 
 - `.github/workflows/security.yml` runs CodeQL with `upload: never`; SARIF remains on the ephemeral runner and persistent GitHub code-scanning alerts are not published.
+- The repository's GitHub code-scanning entitlement has not been verified. `upload: never` is an explicit workflow choice, not evidence that GitHub upload is unavailable.
 - Because neither the Gitleaks nor CodeQL job uploads findings, the workflow does not need `security-events: write`. That write permission has been removed; the workflow retains read-only `contents: read` and `actions: read` permissions.
 - If SARIF upload is enabled later, grant `security-events: write` only to the CodeQL job and only after verifying repository entitlement. Do not grant it to the Gitleaks job.
 
