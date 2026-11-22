@@ -40,4 +40,4 @@ jobs:
           output: codeql-results
           category: "/language:python-javascript"
       - name: Record CodeQL result handling
-        run: echo "CodeQL analysis completed; SARIF stays on the ephemeral runner because GitHub code-scanning upload is unavailable for this private repository."
+        run: echo "CodeQL analysis completed; SARIF stays on the ephemeral runner because upload is explicitly disabled in this workflow. Repository code-scanning entitlement has not been verified."
