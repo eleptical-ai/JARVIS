@@ -208,5 +208,41 @@ class GatewayHTTP(unittest.TestCase):
             self.assertNotIn(secret, out)
 
 
+class SecurityWorkflowPermissions(unittest.TestCase):
+    def test_local_only_codeql_does_not_request_security_events_write(self):
+        workflow_path = os.path.join(os.path.dirname(__file__), ".github", "workflows", "security.yml")
+        with open(workflow_path, encoding="utf-8") as stream:
+            workflow = stream.read()
+        # CodeQL explicitly keeps SARIF on the ephemeral runner. Neither job uploads
+        # code-scanning alerts, so a repository-wide write grant is unnecessary.
+        self.assertIn("upload: never", workflow)
+        self.assertIn("upload is explicitly disabled in this workflow", workflow)
+        self.assertIn("entitlement has not been verified", workflow)
+        self.assertNotIn("security-events: write", workflow)
+        self.assertRegex(workflow, r"(?m)^permissions:\n  contents: read\n  actions: read$")
+
+
+class GitleaksImagePin(unittest.TestCase):
+    def test_secret_scans_use_verified_immutable_linux_amd64_image(self):
+        workflow_path = os.path.join(os.path.dirname(__file__), ".github", "workflows", "security.yml")
+        with open(workflow_path, encoding="utf-8") as stream:
+            workflow = stream.read()
+        image = "ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:b109bc5f8f76a38196a3e413704fc5b9e3c32360bce4e4b603bd6f45b3721dbb"
+        self.assertEqual(workflow.count(image), 2, "history and working-tree scans must share one pinned image")
+        self.assertEqual(workflow.count("--platform linux/amd64"), 2)
+        self.assertNotIn("ghcr.io/gitleaks/gitleaks:latest", workflow)
+
+
+class SecurityWorkflowCheckoutPin(unittest.TestCase):
+    def test_security_jobs_use_pinned_node24_checkout_without_persisted_credentials(self):
+        workflow_path = os.path.join(os.path.dirname(__file__), ".github", "workflows", "security.yml")
+        with open(workflow_path, encoding="utf-8") as stream:
+            workflow = stream.read()
+        checkout = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
+        self.assertEqual(workflow.count(checkout), 2)
+        self.assertEqual(workflow.count("persist-credentials: false"), 2)
+        self.assertNotIn("actions/checkout@v4", workflow)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

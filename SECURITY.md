@@ -60,3 +60,25 @@ These changes are on a review branch and are not active in the production deploy
 - Authenticated API routes now have a per-client, per-process request limit (120 requests per 60 seconds by default); multi-instance production still needs a shared edge/WAF limiter.
 - The Windows local launcher generates a fresh random API token at each start instead of using a fixed known token.
 - Gitleaks has exact-value allowlist entries only for synthetic redaction-test strings and old local-only placeholder values; no broad path exclusions are used.
+
+
+## GitHub Actions permission audit — 2026-11-21
+
+- `.github/workflows/security.yml` runs CodeQL with `upload: never`; SARIF remains on the ephemeral runner and persistent GitHub code-scanning alerts are not published.
+- The repository's GitHub code-scanning entitlement has not been verified. `upload: never` is an explicit workflow choice, not evidence that GitHub upload is unavailable.
+- Because neither the Gitleaks nor CodeQL job uploads findings, the workflow does not need `security-events: write`. That write permission has been removed; the workflow retains read-only `contents: read` and `actions: read` permissions.
+- If SARIF upload is enabled later, grant `security-events: write` only to the CodeQL job and only after verifying repository entitlement. Do not grant it to the Gitleaks job.
+
+
+## Gitleaks image pin — 2026-11-22
+
+- The security workflow pins both history and working-tree scans to `ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:b109bc5f8f76a38196a3e413704fc5b9e3c32360bce4e4b603bd6f45b3721dbb` and explicitly selects `linux/amd64`, matching the GitHub-hosted Ubuntu runner used by this workflow.
+- The version and platform-specific SHA-256 digest were checked against the [official Gitleaks container package](https://github.com/gitleaks/gitleaks/pkgs/container/gitleaks/). The mutable `:latest` tag is no longer used.
+- When upgrading, verify the new release and platform digest from the upstream package page, update both references together, and keep the regression test in sync.
+
+
+## Security workflow checkout pin — 2026-11-22
+
+- Both security jobs use `actions/checkout` v7.0.1 pinned to the upstream release commit `3d3c42e5aac5ba805825da76410c181273ba90b1`, verified against the [official v7.0.1 tag](https://github.com/actions/checkout/tree/v7.0.1).
+- Both steps set `persist-credentials: false`; the jobs do not need authenticated Git operations after checkout.
+- The regression suite requires the same immutable checkout reference and credential-isolation setting in both jobs.

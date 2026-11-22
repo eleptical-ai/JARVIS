@@ -5,7 +5,6 @@ on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
   actions: read
-  security-events: write
 
 jobs:
   secret-scan:
@@ -13,20 +12,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Scan Git history
-        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest git /repo --config=/repo/.gitleaks.toml --redact --verbose --exit-code 1
+        run: docker run --platform linux/amd64 --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:b109bc5f8f76a38196a3e413704fc5b9e3c32360bce4e4b603bd6f45b3721dbb git /repo --config=/repo/.gitleaks.toml --redact --verbose --exit-code 1
       - name: Scan working tree
-        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest dir /repo --config=/repo/.gitleaks.toml --redact --exit-code 1
+        run: docker run --platform linux/amd64 --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:b109bc5f8f76a38196a3e413704fc5b9e3c32360bce4e4b603bd6f45b3721dbb dir /repo --config=/repo/.gitleaks.toml --redact --exit-code 1
 
   codeql:
     name: CodeQL security analysis
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: github/codeql-action/init@v4
         with:
           languages: python, javascript-typescript
@@ -38,4 +40,4 @@ jobs:
           output: codeql-results
           category: "/language:python-javascript"
       - name: Record CodeQL result handling
-        run: echo "CodeQL analysis completed; SARIF stays on the ephemeral runner because GitHub code-scanning upload is unavailable for this private repository."
+        run: echo "CodeQL analysis completed; SARIF stays on the ephemeral runner because upload is explicitly disabled in this workflow. Repository code-scanning entitlement has not been verified."
