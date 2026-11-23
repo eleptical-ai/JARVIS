@@ -24,7 +24,7 @@ on:
         default: "llm machine-learning python data-science"
 
 concurrency:
-  group: eleptical-execute-\${{ github.workflow }}-\${{ github.ref }}
+  group: eleptical-execute-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -70,8 +70,8 @@ jobs:
           python-version: "3.11"
       - name: Validate bounded inputs
         env:
-          MAX_REPOS: \${{ inputs.max_repos || '5' }}
-          SEARCH_TOPICS: \${{ inputs.topics || 'llm machine-learning python data-science' }}
+          MAX_REPOS: ${{ inputs.max_repos || '5' }}
+          SEARCH_TOPICS: ${{ inputs.topics || 'llm machine-learning python data-science' }}
         run: |
           python - <<'PY'
           import os, shlex
@@ -87,8 +87,8 @@ jobs:
       - name: Discover eligible public repositories
         # Bounded public search (at most 8 topics); do not expose the release token to discovery.
         env:
-          MAX_REPOS: \${{ inputs.max_repos || '5' }}
-          SEARCH_TOPICS: \${{ inputs.topics || 'llm machine-learning python data-science' }}
+          MAX_REPOS: ${{ inputs.max_repos || '5' }}
+          SEARCH_TOPICS: ${{ inputs.topics || 'llm machine-learning python data-science' }}
         run: |
           python - <<'PY'
           import os, shlex, subprocess, sys
@@ -157,7 +157,7 @@ jobs:
       - name: Publish durable knowledge snapshot to private repository release
         if: success() && github.ref == 'refs/heads/main'
         env:
-          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           tag="eleptical-knowledge-latest"
           if gh release view "$tag" >/dev/null 2>&1; then
