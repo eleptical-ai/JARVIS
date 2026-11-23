@@ -237,6 +237,19 @@ class ElepticalWorkflowCredentialIsolation(unittest.TestCase):
         github_token_binding = "GITHUB_TOKEN: " + "$" + "{{ secrets.GITHUB_TOKEN }}"
         self.assertNotIn(github_token_binding, self.workflow)
 
+    def test_workflow_actions_are_pinned_to_immutable_node24_commits(self):
+        checkout = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1"
+        setup_python = "actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0"
+        self.assertEqual(self.workflow.count(checkout), 2)
+        self.assertEqual(self.workflow.count(setup_python), 2)
+        self.assertNotIn("actions/checkout@v4", self.workflow)
+        self.assertNotIn("actions/setup-python@v5", self.workflow)
+
+    def test_every_checkout_disables_persistent_git_credentials(self):
+        checkout_count = self.workflow.count("uses: actions/checkout@")
+        self.assertEqual(checkout_count, 2)
+        self.assertEqual(self.workflow.count("persist-credentials: false"), checkout_count)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
