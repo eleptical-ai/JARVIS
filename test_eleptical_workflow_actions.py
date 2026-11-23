@@ -1,6 +1,5 @@
 """Tests for the Eleptical workflow's immutable, credential-safe actions."""
 
-import re
 import unittest
 from pathlib import Path
 
