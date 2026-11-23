@@ -4,11 +4,12 @@ The Eleptical Execute workflow samples a bounded set of public GitHub repositori
 
 ## Token handling
 
-- The `tests` job is read-only.
-- The `collect` job keeps its existing release-write permission because the final step updates the private `eleptical-knowledge-latest` release.
-- Checkout in `collect` uses `persist-credentials: false` so the checkout token is not left in the local Git configuration.
-- The discovery and documentation-collection scripts receive no `GITHUB_TOKEN` or `GH_TOKEN` environment variable. They only read bounded public metadata and documentation.
-- The release-upload step is the only step that receives `GH_TOKEN` from `secrets.GITHUB_TOKEN`.
+- The \`tests\` job is read-only.
+- The \`collect\` job keeps its existing release-write permission because the final step updates the private \`eleptical-knowledge-latest\` release.
+- Both jobs pin \`actions/checkout\` v7.0.1 and \`actions/setup-python\` v7.1.0 to immutable upstream commit SHAs. These releases use Node 24 rather than the deprecated Node 20 runtime.
+- Both checkout steps set \`persist-credentials: false\`; the checkout token is not left in local Git configuration.
+- The discovery and documentation-collection scripts receive no \`GITHUB_TOKEN\` or \`GH_TOKEN\` environment variable. They only read bounded public metadata and documentation.
+- The release-upload step is the only step that receives \`GH_TOKEN\` from \`secrets.GITHUB_TOKEN\`.
 - Do not add a token to the discovery or collection steps. If authenticated API access becomes necessary, redesign the permission boundary first rather than forwarding the release token.
 
 ## Request bounds and rate limits
