@@ -12,13 +12,13 @@ class KnowledgeSecretRedaction(unittest.TestCase):
         return cleaned
 
     def test_unquoted_and_environment_assignment_values_are_redacted(self):
-        secret = "sk-proj-abcdefghijklmnopqrstuvwxyz1234567890"
+        secret = "sk-proj-" + "a" * 36
         cleaned = self.assert_secret_removed(
             f"OPENAI_API_KEY={secret}\napi_key: {secret}\nTOKEN={secret}", secret
         )
         self.assertEqual(cleaned.count("[REDACTED]"), 3)
 
-    def test_quoted_json_and_shell_assignments_keep_valid_value_quotes(self):
+    def test_quoted_json_assignments_keep_valid_value_quotes(self):
         source = '{"api_key": "private-value-123", "password": "another-secret-456"}'
         cleaned = clean_text(source)
         self.assertEqual(
@@ -28,23 +28,20 @@ class KnowledgeSecretRedaction(unittest.TestCase):
 
     def test_authorization_headers_and_common_provider_tokens_are_redacted(self):
         samples = [
-            "Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.payload.signature",
-            "Slack xoxb-1234567890-abcdefghij",
-            "Google AIza123456789012345678901234567890123",
-            "AWS_ACCESS_KEY_ID=AKIA1234567890ABCDEF",
-            "GitLab glpat-abcdefghijklmnopqrstuvwxyz123456",
+            "Authorization: Bearer " + "b" * 40,
+            "Slack xoxb-" + "1" * 10 + "-" + "c" * 10,
+            "Google AIza" + "D" * 35,
+            "AWS_ACCESS_KEY_ID=AKIA" + "A" * 16,
+            "GitLab glpat-" + "e" * 30,
         ]
         for source in samples:
             with self.subTest(source=source):
                 cleaned = clean_text(source)
-                self.assertNotIn("eyJhbGci", cleaned)
-                self.assertNotIn("xoxb-", cleaned)
-                self.assertNotIn("AIza", cleaned)
-                self.assertNotIn("AKIA", cleaned)
-                self.assertNotIn("glpat-", cleaned)
+                for marker in ("Bearer " + "b" * 12, "xoxb-", "AIza", "AKIA", "glpat-"):
+                    self.assertNotIn(marker, cleaned)
 
     def test_github_tokens_and_private_key_blocks_are_redacted(self):
-        github_token = "ghp_abcdefghijklmnopqrstuvwxyz1234567890"
+        github_token = "ghp_" + "f" * 36
         private_key = (
             "-----BEGIN OPENSSH PRIVATE KEY-----\n"
             "synthetic-private-key-material\n"
