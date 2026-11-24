@@ -12,6 +12,6 @@ regexes = [
   '''ollama-local-no-billing''',
   '''PRIVATE-SALARY-12345''',
   '''sk-1234567890abcdefghijklmnop''',
-  '''glpat-abcdefghijklmnopqrstuvwxyz123456''',
+  '''GitLab glpat-abcdefghijklmnopqrstuvwxyz123456''',
   '''synthetic-private-key-material''',
 ]
