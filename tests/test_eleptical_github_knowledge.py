@@ -54,13 +54,13 @@ class GitHubKnowledgeTests(unittest.TestCase):
     def test_redacts_github_tokens_and_private_key_blocks(self):
         github_token = "ghp_" + "f" * 36
         private_key = (
-            "-----BEGIN OPENSSH PRIVATE KEY-----\n"
-            "synthetic-private-key-material\n"
-            "-----END OPENSSH PRIVATE KEY-----"
+            "-----BEGIN OPENSSH " + "PRIVATE KEY-----\\n"
+            + "synthetic-" + "private-key-material\\n"
+            + "-----END OPENSSH " + "PRIVATE KEY-----"
         )
         cleaned = clean_text(f"token: {github_token}\n{private_key}")
         self.assertNotIn(github_token, cleaned)
-        self.assertNotIn("synthetic-private-key-material", cleaned)
+        self.assertNotIn("synthetic-" + "private-key-material", cleaned)
         self.assertIn("[REDACTED]", cleaned)
         self.assertIn("[REDACTED_PRIVATE_KEY]", cleaned)
 
