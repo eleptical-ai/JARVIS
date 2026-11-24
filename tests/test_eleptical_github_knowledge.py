@@ -22,6 +22,55 @@ class GitHubKnowledgeTests(unittest.TestCase):
         cleaned = clean_text("token = 'github_pat_ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'")
         self.assertIn("[REDACTED", cleaned)
 
+
+    def test_redacts_unquoted_and_environment_secret_assignments(self):
+        secret = "sk-proj-" + "a" * 36
+        cleaned = clean_text(
+            f"OPENAI_API_KEY={secret}\\napi_key: {secret}\\nTOKEN={secret}"
+        )
+        self.assertNotIn(secret, cleaned)
+        self.assertEqual(cleaned.count("[REDACTED]"), 3)
+
+    def test_redacts_json_secret_values_and_preserves_valid_json(self):
+        source = '{"api_key": "private-value-123", "password": "another-secret-456"}'
+        self.assertEqual(
+            json.loads(clean_text(source)),
+            {"api_key": "[REDACTED]", "password": "[REDACTED]"},
+        )
+
+    def test_redacts_authorization_headers_and_common_provider_tokens(self):
+        samples = [
+            "Authorization: Bearer " + "b" * 40,
+            "Slack xoxb-" + "1" * 10 + "-" + "c" * 10,
+            "Google AIza" + "D" * 35,
+            "AWS_ACCESS_KEY_ID=AKIA" + "A" * 16,
+            "GitLab glpat-" + "e" * 30,
+        ]
+        markers = ("Bearer " + "b" * 12, "xoxb-", "AIza", "AKIA", "glpat-")
+        for source, marker in zip(samples, markers):
+            with self.subTest(source=source):
+                self.assertNotIn(marker, clean_text(source))
+
+    def test_redacts_github_tokens_and_private_key_blocks(self):
+        github_token = "ghp_" + "f" * 36
+        private_key = (
+            "-----BEGIN OPENSSH PRIVATE KEY-----\\n"
+            "synthetic-private-key-material\\n"
+            "-----END OPENSSH PRIVATE KEY-----"
+        )
+        cleaned = clean_text(f"token: {github_token}\\n{private_key}")
+        self.assertNotIn(github_token, cleaned)
+        self.assertNotIn("synthetic-private-key-material", cleaned)
+        self.assertIn("[REDACTED]", cleaned)
+        self.assertIn("[REDACTED_PRIVATE_KEY]", cleaned)
+
+    def test_preserves_ordinary_security_documentation(self):
+        source = (
+            "API key rotation is important. Keep a token budget of 4096. "
+            "Document secret management and use Authorization headers."
+        )
+        self.assertEqual(clean_text(source), source)
+
     def test_sha256_file_matches_standard_digest(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "sample.bin"
