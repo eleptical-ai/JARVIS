@@ -55,7 +55,7 @@ class KnowledgeSecretRedaction(unittest.TestCase):
             "synthetic-private-key-material",
         )
         self.assertNotIn(github_token, cleaned)
-        self.assertIn("[REDACTED_TOKEN]", cleaned)
+        self.assertIn("[REDACTED]", cleaned)
         self.assertIn("[REDACTED_PRIVATE_KEY]", cleaned)
 
     def test_ordinary_security_documentation_is_preserved(self):
