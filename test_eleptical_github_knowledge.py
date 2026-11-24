@@ -19,7 +19,7 @@ class KnowledgeSecretRedaction(unittest.TestCase):
         self.assertEqual(cleaned.count("[REDACTED]"), 3)
 
     def test_quoted_json_and_shell_assignments_keep_valid_value_quotes(self):
-        source = '{"api_key": "private-value-123", "password": \'another-secret-456\'}'
+        source = '{"api_key": "private-value-123", "password": "another-secret-456"}'
         cleaned = clean_text(source)
         self.assertEqual(
             json.loads(cleaned),
