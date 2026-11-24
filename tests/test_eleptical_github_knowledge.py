@@ -26,7 +26,7 @@ class GitHubKnowledgeTests(unittest.TestCase):
     def test_redacts_unquoted_and_environment_secret_assignments(self):
         secret = "sk-proj-" + "a" * 36
         cleaned = clean_text(
-            f"OPENAI_API_KEY={secret}\\napi_key: {secret}\\nTOKEN={secret}"
+            f"OPENAI_API_KEY={secret}\napi_key: {secret}\nTOKEN={secret}"
         )
         self.assertNotIn(secret, cleaned)
         self.assertEqual(cleaned.count("[REDACTED]"), 3)
@@ -54,11 +54,11 @@ class GitHubKnowledgeTests(unittest.TestCase):
     def test_redacts_github_tokens_and_private_key_blocks(self):
         github_token = "ghp_" + "f" * 36
         private_key = (
-            "-----BEGIN OPENSSH PRIVATE KEY-----\\n"
-            "synthetic-private-key-material\\n"
+            "-----BEGIN OPENSSH PRIVATE KEY-----\n"
+            "synthetic-private-key-material\n"
             "-----END OPENSSH PRIVATE KEY-----"
         )
-        cleaned = clean_text(f"token: {github_token}\\n{private_key}")
+        cleaned = clean_text(f"token: {github_token}\n{private_key}")
         self.assertNotIn(github_token, cleaned)
         self.assertNotIn("synthetic-private-key-material", cleaned)
         self.assertIn("[REDACTED]", cleaned)
