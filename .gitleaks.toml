@@ -12,6 +12,11 @@ regexes = [
   '''ollama-local-no-billing''',
   '''PRIVATE-SALARY-12345''',
   '''sk-1234567890abcdefghijklmnop''',
-  '''GitLab glpat-abcdefghijklmnopqrstuvwxyz123456''',
   '''synthetic-private-key-material''',
 ]
+
+[[allowlists]]
+description = "Only the synthetic GitLab-looking fixture in this exact test-file commit; no real credential is present."
+condition = "AND"
+commits = ["0cb28809645f013cf198616c3659adad8230f4fc"]
+paths = ["test_eleptical_github_knowledge.py"]
