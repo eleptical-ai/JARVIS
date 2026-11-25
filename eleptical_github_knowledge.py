@@ -29,6 +29,24 @@ MAX_TOTAL_BYTES = 10_000_000
 MAX_FILES = 500
 UA = "Eleptical-GitHub-Knowledge-Corpus/1.0"
 
+# Documentation is untrusted input. These heuristics remove common credential
+# formats before text is written to the local corpus or durable snapshot.
+_SECRET_ASSIGNMENT_RE = re.compile(
+    r"""(?i)(["']?)([A-Z0-9_]*(?:API[_-]?KEY|ACCESS[_-]?KEY(?:[_-]?ID)?|CLIENT[_-]?SECRET|PASSWORD|SECRET(?:[_-]?KEY)?|TOKEN))\1(\s*[:=]\s*)(["']?)([^\s'"]{6,})\4"""
+)
+_AUTH_HEADER_RE = re.compile(r"(?i)\b(Bearer|Basic)\s+[A-Za-z0-9._~+/-]{12,}={0,2}")
+_URL_USERINFO_RE = re.compile(r"(?i)\b(https?://)[^/\s:@]+:[^@\s/]+@")
+_JWT_RE = re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b")
+_COMMON_TOKEN_RE = re.compile(
+    r"(?i)\b(?:sk-(?:proj-)?[A-Za-z0-9_-]{20,}|sk_(?:live|test)_[A-Za-z0-9]{16,}|"
+    r"xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{30,}|AKIA[0-9A-Z]{16}|"
+    r"glpat-[A-Za-z0-9_-]{20,})\b"
+)
+_PRIVATE_KEY_RE = re.compile(
+    r"-----BEGIN ([A-Z0-9 ]*PRIVATE KEY)-----[\s\S]*?-----END \1-----",
+    re.IGNORECASE,
+)
+
 
 def _request(url: str, token: str | None = None, timeout: float = 20.0) -> bytes:
     headers = {"User-Agent": UA, "Accept": "application/vnd.github+json"}
@@ -60,9 +78,18 @@ def sha256_file(path: Path) -> str:
 
 
 def clean_text(text: str) -> str:
+    """Remove common leaked credentials from untrusted public documentation.
+
+    This is defense in depth, not a guarantee that every secret format is found.
+    """
     text = text.replace("\x00", "")
+    text = _PRIVATE_KEY_RE.sub("[REDACTED_PRIVATE_KEY]", text)
+    text = _URL_USERINFO_RE.sub(r"\1[REDACTED]@", text)
+    text = _AUTH_HEADER_RE.sub(r"\1 [REDACTED_TOKEN]", text)
+    text = _SECRET_ASSIGNMENT_RE.sub(r"\1\2\1\3\4[REDACTED]\4", text)
+    text = _COMMON_TOKEN_RE.sub("[REDACTED_TOKEN]", text)
+    text = _JWT_RE.sub("[REDACTED_TOKEN]", text)
     text = re.sub(r"(?i)(gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,})", "[REDACTED_TOKEN]", text)
-    text = re.sub(r"(?i)(api[_-]?key|password|secret|token)\s*[:=]\s*['\"][^'\"\s]{6,}['\"]", r"\1=[REDACTED]", text)
     return text.strip()
 
 

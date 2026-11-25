@@ -60,3 +60,15 @@ These changes are on a review branch and are not active in the production deploy
 - Authenticated API routes now have a per-client, per-process request limit (120 requests per 60 seconds by default); multi-instance production still needs a shared edge/WAF limiter.
 - The Windows local launcher generates a fresh random API token at each start instead of using a fixed known token.
 - Gitleaks has exact-value allowlist entries only for synthetic redaction-test strings and old local-only placeholder values; no broad path exclusions are used.
+
+
+## Public knowledge corpus credential scrubbing — 2026-11-24
+
+The Eleptical public-documentation collector treats repository documentation as untrusted input and now redacts additional common credential formats before writing corpus records:
+
+- Unquoted and quoted assignments such as `OPENAI_API_KEY=...`, `AWS_SECRET_ACCESS_KEY=...`, JSON API-key fields, passwords, and tokens.
+- Bearer and Basic authorization header values.
+- Common GitHub, GitLab, Slack, Google API, OpenAI-style, AWS access-key-ID, and Stripe-style token patterns.
+- PEM/OpenSSH private-key blocks.
+
+Regression tests cover these formats and confirm ordinary security documentation is preserved. This is defense in depth, not a guarantee that every credential format is recognized. Public documentation must still be reviewed for secrets, personal data, license compatibility, attribution, factual quality, and prompt-injection content before reuse or training. The collector does not execute collected documentation.
