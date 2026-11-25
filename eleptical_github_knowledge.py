@@ -35,6 +35,8 @@ _SECRET_ASSIGNMENT_RE = re.compile(
     r"""(?i)(["']?)([A-Z0-9_]*(?:API[_-]?KEY|ACCESS[_-]?KEY(?:[_-]?ID)?|CLIENT[_-]?SECRET|PASSWORD|SECRET(?:[_-]?KEY)?|TOKEN))\1(\s*[:=]\s*)(["']?)([^\s'"]{6,})\4"""
 )
 _AUTH_HEADER_RE = re.compile(r"(?i)\b(Bearer|Basic)\s+[A-Za-z0-9._~+/-]{12,}={0,2}")
+_URL_USERINFO_RE = re.compile(r"(?i)\b(https?://)[^/\s:@]+:[^@\s/]+@")
+_JWT_RE = re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b")
 _COMMON_TOKEN_RE = re.compile(
     r"(?i)\b(?:sk-(?:proj-)?[A-Za-z0-9_-]{20,}|sk_(?:live|test)_[A-Za-z0-9]{16,}|"
     r"xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{30,}|AKIA[0-9A-Z]{16}|"
@@ -82,10 +84,12 @@ def clean_text(text: str) -> str:
     """
     text = text.replace("\x00", "")
     text = _PRIVATE_KEY_RE.sub("[REDACTED_PRIVATE_KEY]", text)
-    text = re.sub(r"(?i)(gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,})", "[REDACTED_TOKEN]", text)
+    text = _URL_USERINFO_RE.sub(r"\1[REDACTED]@", text)
     text = _AUTH_HEADER_RE.sub(r"\1 [REDACTED_TOKEN]", text)
     text = _SECRET_ASSIGNMENT_RE.sub(r"\1\2\1\3\4[REDACTED]\4", text)
     text = _COMMON_TOKEN_RE.sub("[REDACTED_TOKEN]", text)
+    text = _JWT_RE.sub("[REDACTED_TOKEN]", text)
+    text = re.sub(r"(?i)(gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,})", "[REDACTED_TOKEN]", text)
     return text.strip()
 
 
