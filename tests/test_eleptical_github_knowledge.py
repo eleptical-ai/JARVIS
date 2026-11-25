@@ -22,7 +22,6 @@ class GitHubKnowledgeTests(unittest.TestCase):
         cleaned = clean_text("token = 'github_pat_ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'")
         self.assertIn("[REDACTED", cleaned)
 
-
     def test_redacts_unquoted_and_environment_secret_assignments(self):
         secret = "sk-proj-" + "a" * 36
         cleaned = clean_text(
@@ -51,11 +50,11 @@ class GitHubKnowledgeTests(unittest.TestCase):
             with self.subTest(source=source):
                 self.assertNotIn(marker, clean_text(source))
 
-    def test_redacts_github_tokens_and_private_key_blocks(self):
+    def test_redacts_github_tokens_and_multiline_private_key_blocks(self):
         github_token = "ghp_" + "f" * 36
         private_key = (
-            "-----BEGIN OPENSSH " + "PRIVATE KEY-----\\n"
-            + "synthetic-" + "private-key-material\\n"
+            "-----BEGIN OPENSSH " + "PRIVATE KEY-----\n"
+            + "synthetic-" + "private-key-material\n"
             + "-----END OPENSSH " + "PRIVATE KEY-----"
         )
         cleaned = clean_text(f"token: {github_token}\n{private_key}")
@@ -63,6 +62,16 @@ class GitHubKnowledgeTests(unittest.TestCase):
         self.assertNotIn("synthetic-" + "private-key-material", cleaned)
         self.assertIn("[REDACTED]", cleaned)
         self.assertIn("[REDACTED_PRIVATE_KEY]", cleaned)
+
+    def test_redacts_url_userinfo_and_jwt_credentials(self):
+        password = "p" * 24
+        jwt = ".".join(("eyJ" + "a" * 16, "eyJ" + "b" * 16, "c" * 32))
+        source = f"https://automation-user:{password}@example.invalid/path\n{jwt}"
+        cleaned = clean_text(source)
+        self.assertNotIn(password, cleaned)
+        self.assertNotIn(jwt, cleaned)
+        self.assertIn("https://[REDACTED]@example.invalid/path", cleaned)
+        self.assertIn("[REDACTED_TOKEN]", cleaned)
 
     def test_preserves_ordinary_security_documentation(self):
         source = (
