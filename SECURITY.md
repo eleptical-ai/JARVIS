@@ -4,6 +4,40 @@ Updated: 25 October 2026
 
 This file records code-level hardening and remaining release risks. Passing automated tests is not a substitute for a full penetration test or a live deployment review.
 
+## Current mainline audit — 2026-11-27
+
+Audit baseline: `main` at `dd3fe44afd9fa5a3d10fef12b332baa0e600628d`. The following findings were rechecked against repository files and live PR metadata during this audit.
+
+### Security workflow on main
+
+- `.github/workflows/security.yml` currently grants workflow-wide `security-events: write`, although CodeQL uses `upload: never` and saves SARIF locally. Gitleaks does not publish code-scanning alerts. The excess permission and local-only alert limitation are still present on main.
+- Gitleaks is invoked with the mutable `ghcr.io/gitleaks/gitleaks:latest` image and workflow actions use version tags such as `actions/checkout@v4`. These references are not immutable pins.
+- [PR #94](https://github.com/eleptical-ai/JARVIS/pull/94) proposes least-privilege workflow permissions and immutable scanner/action pins. It is open and unmerged; do not treat its changes as active on main.
+
+### Live smoke and billing boundary
+
+- `.github/workflows/live-cloud-smoke.yml` passes the repository variable `JARVIS_LIVE_CHAT_NO_CHARGE_CONFIRMED` into the smoke script. The script defaults to health-only and skips chat unless that value is truthy; the optional chat branch calls the public-chat endpoint and may consume quota or incur charges.
+- This variable is an operator attestation, not proof that a provider/model/account is free. Keep it unset unless billing eligibility, quotas, and auto-recharge are independently confirmed.
+- [PR #93](https://github.com/eleptical-ai/JARVIS/pull/93) proposes removing repository-variable access from scheduled/push/manual smoke runs so they remain health-only. It is open and unmerged.
+
+### Security audit PR status
+
+- Original [PR #88](https://github.com/eleptical-ai/JARVIS/pull/88) (shared rate limiting and repository hygiene) remains open and conflicting. Its current-main refresh is [PR #91](https://github.com/eleptical-ai/JARVIS/pull/91).
+- Original [PR #89](https://github.com/eleptical-ai/JARVIS/pull/89) (Security Audit Mode and free-only guards) remains open, draft, and conflicting. Its current-main refresh is [PR #90](https://github.com/eleptical-ai/JARVIS/pull/90).
+- [PR #92](https://github.com/eleptical-ai/JARVIS/pull/92) fixes canonical repository links and the manual-review workflow guard.
+- [PR #95](https://github.com/eleptical-ai/JARVIS/pull/95) isolates the GitHub write token from public knowledge collection.
+- [PR #96](https://github.com/eleptical-ai/JARVIS/pull/96) adds heuristic credential redaction to collected documentation.
+- PRs #90–#96 are all open and unmerged in the latest PR metadata. Their proposals are not active on main until reviewed, merged, and deployed where applicable.
+
+### Repository protection and production deployment
+
+- The last successful branch-protection inspection (26 November 2026) reported main as unprotected with required checks disabled. The GitHub API returned 403 for branch-protection/ruleset reads during the 27 November audit, so this setting could not be freshly reconfirmed. An owner should verify and configure required checks in repository settings; this documentation change does not modify protection.
+- Render's service configuration currently reports the JARVIS Cloud service plan as `free`, auto-deploy on main, and the repository URL `https://github.com/vivekshende812/JARVIS`. The old URL resolves to the canonical repository identity. The service's `buildPlan` field separately reports `starter`; the API field semantics are unclear, so confirm billing details in the Render dashboard.
+- The latest deployment record retrieved during this audit is live on commit `c259937a7381886c7d50dec509926287609761d4` (8 November), 11 commits behind audited main. Do not infer that main or a merged PR has reached production.
+- The live health endpoint and real AI chat/failover could not be directly verified from this audit environment. The health-only smoke workflow is evidence of gateway reachability only; it does not prove provider inference.
+
+This audit section supersedes older status snapshots below where dates, PR numbers, workflow status, or deployment state conflict. Historical notes are retained for context.
+
 ## Live-smoke cost boundary — 2026-11-08
 
 - Current `main` still allows the scheduled smoke script to call `/api/public-chat` after a successful health response. This remains a release risk until [PR #68](https://github.com/vivekshende812/JARVIS/pull/68) is reviewed and merged.
