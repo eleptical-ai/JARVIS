@@ -1,5 +1,13 @@
 # JARVIS Security Notes
 
+Updated: 29 November 2026
+
+## Provider response body limit — 2026-11-29
+
+- The hybrid provider router reads at most 1 MiB plus one sentinel byte from each HTTP response. Responses larger than 1 MiB are rejected with a sanitized `ValueError`, which is handled as a provider failure and allows the configured fallback provider to run.
+- The body is bounded before JSON parsing to limit memory exposure to malformed or hostile endpoints. This does not replace request timeouts, provider quotas, or rate limiting.
+- Regression tests cover the bounded read and oversized-body rejection. Tests use mocked responses and do not contact providers.
+
 Updated: 25 October 2026
 
 This file records code-level hardening and remaining release risks. Passing automated tests is not a substitute for a full penetration test or a live deployment review.
