@@ -8,7 +8,7 @@ Updated: 29 November 2026
 - The body is bounded before JSON parsing to limit memory exposure to malformed or hostile endpoints. This does not replace request timeouts, provider quotas, or rate limiting.
 - Regression tests cover the bounded read and oversized-body rejection. Tests use mocked responses and do not contact providers.
 
-Updated: 25 October 2026
+Original audit date: 25 October 2026
 
 This file records code-level hardening and remaining release risks. Passing automated tests is not a substitute for a full penetration test or a live deployment review.
 
