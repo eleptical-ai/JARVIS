@@ -9,6 +9,8 @@ import tempfile
 import threading
 import time
 import unittest
+import tomllib
+from pathlib import Path
 from http.server import ThreadingHTTPServer
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -206,6 +208,28 @@ class GatewayHTTP(unittest.TestCase):
             cloud.AI_API_KEY = old
         for secret in ("sk-test-key-value-123456", "abcdefghijklmnop1234", "AIzaSyABCDEFGHIJKLMNOPQRSTUV"):
             self.assertNotIn(secret, out)
+
+
+class GitleaksSyntheticHistoryAllowlist(unittest.TestCase):
+    def test_synthetic_fixture_exceptions_are_exact_commit_and_path_pairs(self):
+        config = tomllib.loads(Path(".gitleaks.toml").read_text(encoding="utf-8"))
+        expected = {
+            ("0cb28809645f013cf198616c3659adad8230f4fc", "test_eleptical_github_knowledge.py"),
+            ("ef69bebcee2f36baa04401d20f53d7d74db761f2", "tests/test_eleptical_github_knowledge.py"),
+        }
+        scoped = [
+            item for item in config.get("allowlists", [])
+            if item.get("commits") or item.get("paths")
+        ]
+        actual = []
+        for item in scoped:
+            self.assertEqual(item.get("condition"), "AND")
+            self.assertEqual(len(item.get("commits", [])), 1)
+            self.assertEqual(len(item.get("paths", [])), 1)
+            self.assertNotIn("regexes", item)
+            self.assertIn("synthetic", item.get("description", "").lower())
+            actual.append((item["commits"][0], item["paths"][0]))
+        self.assertEqual(set(actual), expected)
 
 
 if __name__ == "__main__":
