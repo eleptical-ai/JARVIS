@@ -10,6 +10,11 @@ import re
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+# Provider responses are normally much smaller than this (max_tokens is 1200).
+# Bound the body read so malformed or hostile endpoints cannot exhaust memory.
+MAX_PROVIDER_RESPONSE_BYTES = 1024 * 1024
+
+
 def _timeout_seconds() -> int:
     """Bound network waits even when deployment environment variables are malformed."""
     try:
@@ -23,7 +28,10 @@ def _request_json(url: str, payload: dict, headers: dict) -> dict:
     req = Request(url, data=json.dumps(payload).encode("utf-8"),
                   headers={"Content-Type": "application/json", **headers}, method="POST")
     with urlopen(req, timeout=_timeout_seconds()) as response:
-        data = json.loads(response.read().decode("utf-8"))
+        raw = response.read(MAX_PROVIDER_RESPONSE_BYTES + 1)
+    if len(raw) > MAX_PROVIDER_RESPONSE_BYTES:
+        raise ValueError("Provider response exceeded the size limit")
+    data = json.loads(raw.decode("utf-8"))
     if not isinstance(data, dict):
         raise ValueError("Provider returned a non-object JSON response")
     return data

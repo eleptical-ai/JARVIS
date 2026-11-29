@@ -144,5 +144,34 @@ class HybridRouterTests(unittest.TestCase):
         self.assertEqual((answer, error, provider), ("Gemini fallback", None, "gemini"))
         self.assertEqual(mocked.call_count, 2)
 
+    def test_provider_response_read_is_bounded(self):
+        class FakeResponse:
+            def __init__(self):
+                self.read_limit = None
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def read(self, size=-1):
+                self.read_limit = size
+                return b'{"ok": true}'
+        response = FakeResponse()
+        with patch.object(router, "urlopen", return_value=response):
+            result = router._request_json("https://provider.invalid", {}, {})
+        self.assertEqual(result, {"ok": True})
+        self.assertEqual(response.read_limit, router.MAX_PROVIDER_RESPONSE_BYTES + 1)
+
+    def test_oversized_provider_response_is_rejected(self):
+        class FakeResponse:
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def read(self, size=-1):
+                return b"x" * size
+        with patch.object(router, "urlopen", return_value=FakeResponse()):
+            with self.assertRaisesRegex(ValueError, "size limit"):
+                router._request_json("https://provider.invalid", {}, {})
+
 if __name__ == "__main__":
     unittest.main()
