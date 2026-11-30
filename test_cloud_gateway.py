@@ -171,6 +171,78 @@ class CloudGatewayTests(unittest.TestCase):
         finally:
             cloud.AI_API_KEY, cloud.AI_PROVIDER, cloud.AI_MODEL, cloud.ANTHROPIC_BASE_URL = old
 
+    def test_direct_cloud_provider_response_read_is_bounded(self):
+        from unittest.mock import patch
+
+        old = (cloud.AI_API_KEY, cloud.AI_PROVIDER, cloud.AI_MODEL,
+               cloud.AI_BASE_URL, cloud.ANTHROPIC_BASE_URL)
+        class FakeResponse:
+            def __init__(self, body):
+                self.body = body
+                self.read_size = None
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def read(self, size=-1):
+                self.read_size = size
+                return self.body[:size]
+        try:
+            cloud.AI_API_KEY = "synthetic-provider-test-key"
+            cloud.AI_MODEL = "bounded-response-test"
+            cloud.AI_BASE_URL = "https://provider.example.test/v1"
+            cloud.ANTHROPIC_BASE_URL = "https://anthropic.example.test"
+            for provider in ("openai_compatible", "anthropic"):
+                with self.subTest(provider=provider):
+                    cloud.AI_PROVIDER = provider
+                    body = (json.dumps({"choices": [{"message": {"content": "Bounded answer"}}]})
+                            if provider == "openai_compatible" else
+                            json.dumps({"content": [{"type": "text", "text": "Bounded answer"}}))
+                    response = FakeResponse(body.encode("utf-8"))
+                    with patch.object(cloud, "urlopen", return_value=response):
+                        answer, error = cloud.cloud_chat("Hello", {"facts": []})
+                    self.assertEqual(answer, "Bounded answer")
+                    self.assertIsNone(error)
+                    self.assertEqual(response.read_size,
+                                     cloud.MAX_CLOUD_PROVIDER_RESPONSE_BYTES + 1)
+        finally:
+            (cloud.AI_API_KEY, cloud.AI_PROVIDER, cloud.AI_MODEL,
+             cloud.AI_BASE_URL, cloud.ANTHROPIC_BASE_URL) = old
+
+    def test_direct_cloud_oversized_provider_response_is_rejected(self):
+        from unittest.mock import patch
+
+        old = (cloud.AI_API_KEY, cloud.AI_PROVIDER, cloud.AI_MODEL,
+               cloud.AI_BASE_URL, cloud.ANTHROPIC_BASE_URL)
+        class FakeResponse:
+            def __init__(self):
+                self.read_size = None
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def read(self, size=-1):
+                self.read_size = size
+                return b"x" * size
+        try:
+            cloud.AI_API_KEY = "synthetic-provider-test-key"
+            cloud.AI_MODEL = "bounded-response-test"
+            cloud.AI_BASE_URL = "https://provider.example.test/v1"
+            cloud.ANTHROPIC_BASE_URL = "https://anthropic.example.test"
+            for provider in ("openai_compatible", "anthropic"):
+                with self.subTest(provider=provider):
+                    cloud.AI_PROVIDER = provider
+                    response = FakeResponse()
+                    with patch.object(cloud, "urlopen", return_value=response):
+                        answer, error = cloud.cloud_chat("Hello", {"facts": []})
+                    self.assertIsNone(answer)
+                    self.assertEqual(error, "AI_PROVIDER_RESPONSE_TOO_LARGE")
+                    self.assertEqual(response.read_size,
+                                     cloud.MAX_CLOUD_PROVIDER_RESPONSE_BYTES + 1)
+        finally:
+            (cloud.AI_API_KEY, cloud.AI_PROVIDER, cloud.AI_MODEL,
+             cloud.AI_BASE_URL, cloud.ANTHROPIC_BASE_URL) = old
+
     def test_provider_http_failure_logs_sanitized_diagnostics(self):
         old = (cloud.AI_API_KEY, cloud.AI_PROVIDER, cloud.AI_MODEL, cloud.AI_BASE_URL)
         try:
