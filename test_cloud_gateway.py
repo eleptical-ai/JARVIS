@@ -197,7 +197,7 @@ class CloudGatewayTests(unittest.TestCase):
                     cloud.AI_PROVIDER = provider
                     body = (json.dumps({"choices": [{"message": {"content": "Bounded answer"}}]})
                             if provider == "openai_compatible" else
-                            json.dumps({"content": [{"type": "text", "text": "Bounded answer"}}))
+                            json.dumps({"content": [{"type": "text", "text": "Bounded answer"}]}))
                     response = FakeResponse(body.encode("utf-8"))
                     with patch.object(cloud, "urlopen", return_value=response):
                         answer, error = cloud.cloud_chat("Hello", {"facts": []})
