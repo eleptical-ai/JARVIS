@@ -37,6 +37,8 @@ AI_PROVIDER = os.getenv("AI_PROVIDER", "openai_compatible").strip().lower()
 AI_BASE_URL = os.getenv("AI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
 ANTHROPIC_BASE_URL = os.getenv("ANTHROPIC_BASE_URL", "https://api.anthropic.com").rstrip("/")
 AI_MODEL = os.getenv("AI_MODEL", "gpt-4o-mini")
+
+MAX_CLOUD_PROVIDER_RESPONSE_BYTES = 1024 * 1024
 ALLOWED_ORIGINS = {x.strip() for x in os.getenv("CORS_ALLOWED_ORIGINS", "").split(",") if x.strip()}
 STATIC_DIR = Path(__file__).resolve().parent / "excel-addin"
 WEB_INDEX = Path(__file__).resolve().parent / "web" / "index.html"
@@ -173,7 +175,10 @@ def cloud_chat(message: str, memory: dict):
         )
     try:
         with urlopen(req, timeout=45) as response:
-            data = json.loads(response.read().decode("utf-8", "replace"))
+            raw = response.read(MAX_CLOUD_PROVIDER_RESPONSE_BYTES + 1)
+        if len(raw) > MAX_CLOUD_PROVIDER_RESPONSE_BYTES:
+            return None, "AI_PROVIDER_RESPONSE_TOO_LARGE"
+        data = json.loads(raw.decode("utf-8", "replace"))
         if AI_PROVIDER == "anthropic":
             blocks = data.get("content", [])
             answer = "\n".join(
